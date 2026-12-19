@@ -100,6 +100,19 @@ jobs:
       - name: Give Gradle execution permission
         run: chmod +x ./gradlew
 
+      - name: Clean malformed baseline profile entries
+        shell: bash
+        run: |
+          PROFILE="app/src/release/generated/baselineProfiles/baseline-prof.txt"
+
+          if [ -f "$PROFILE" ]; then
+            sed -i '/ActivityFlags;/d' "$PROFILE"
+            sed -i "/^[[:space:]]*['\"]$/d" "$PROFILE"
+            echo "Baseline profile cleanup completed."
+          else
+            echo "Baseline profile not found. Skipping cleanup."
+          fi
+
       # The shared CI keystore lives in the CI_KEYSTORE_B64 + CI_KEYSTORE_PASSWORD
       # repo secrets so every workflow signs with the same stable key and builds
       # install over each other. Without the secrets we fall back to a throwaway
