@@ -280,7 +280,28 @@ Más</string>
     <string name="cloud_download_play_selected">Reproducir seleccionado</string>
     <string name="cloud_download_play_all">Reproducir todo</string>
     <string name="cloud_download_shuffle_all">Mezclar todo</string>
-    <string name="in_your_library">en tu biblioteca</string> <!-- Missing Player strings -->
+    <string name="in_your_library">en tu biblioteca</string> <!-- Missing Player strings --> 
+<!-- Missing Player strings -->
+<string name="player_could_not_add_albums_queue">No se pudieron agregar los álbumes a la cola.</string>
+<string name="batch_edit_success">Edición completada correctamente.</string>
+<string name="batch_edit_failed">Error al editar las canciones.</string>
+<string name="batch_edit_partial_success">Edición parcialmente completada.</string>
+
+<!-- MusicBrainz -->
+<string name="musicbrainz_search_failed_fallback">Error al buscar información de la canción.</string>
+<string name="musicbrainz_save_failed_fallback">Error al guardar la información de la canción.</string>
+
+<!-- Song Info -->
+<string name="song_info_ringtone_local_only">Esta función solo está disponible para canciones locales.</string>
+<string name="song_info_ringtone_missing_file">No se encontró el archivo de audio.</string>
+<string name="song_info_ringtone_permission_prompt">Debes conceder permiso para modificar los ajustes del sistema.</string>
+<string name="song_info_tone_success">Se estableció %1$s como %2$s.</string>
+<string name="song_info_ringtone_failed">No se pudo establecer el tono: %1$s</string>
+<string name="song_info_tone_ringtone_label">tono de llamada</string>
+<string name="song_info_tone_notification_label">tono de notificación</string>
+<string name="song_info_tone_alarm_label">tono de alarma</string>
+
+    
 <string name="player_could_not_add_albums_queue">No se pudieron agregar los álbumes a la cola.</string>
 <string name="batch_edit_success">Edición completada correctamente.</string>
 <string name="batch_edit_failed">Error al editar las canciones.</string>
