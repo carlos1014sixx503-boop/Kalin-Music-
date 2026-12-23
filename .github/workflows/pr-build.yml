@@ -78,6 +78,7 @@ jobs:
         run: >
           ./gradlew :app:assembleRelease
           -Ppixelplayer.enableAbiSplits=true
+          -Ppixelplayer.disableReleaseSigning=false
           -PAPP_VERSION_NAME=${{ steps.version.outputs.name }}
 
       - name: Verify and rename split APKs
