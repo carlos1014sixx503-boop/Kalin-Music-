@@ -41,10 +41,11 @@ import androidx.compose.ui.unit.dp
 import com.unshoo.pixelmusic.R
 import com.unshoo.pixelmusic.presentation.components.LocalMaterialTheme
 import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
-import com.unshoo.pixelmusic.ui.theme.kalinGlassBorderBrush
-import com.unshoo.pixelmusic.ui.theme.kalinGlassSurface
+import com.unshoo.pixelmusic.ui.theme.KalinChromaticIcon
+import com.unshoo.pixelmusic.ui.theme.KalinIridescentColors
+import com.unshoo.pixelmusic.ui.theme.kalinGlass3DSurface
 import com.unshoo.pixelmusic.ui.theme.kalinNeonAura
-import com.unshoo.pixelmusic.ui.theme.kalinPlayOrbBrush
+import com.unshoo.pixelmusic.ui.theme.rememberIridescentSweepAngle
 import kotlinx.coroutines.delay
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
@@ -78,6 +79,7 @@ fun AnimatedPlaybackControls(
     iconSize: Dp = 32.dp,
 ) {
     val isPlaying = isPlayingProvider()
+    val sweepAngle = rememberIridescentSweepAngle(durationMillis = 8500)
     var lastClicked by remember { mutableStateOf<PlaybackButtonType?>(null) }
     val latestIsPlayingProvider by rememberUpdatedState(newValue = isPlayingProvider)
     val latestLastClicked by rememberUpdatedState(newValue = lastClicked)
@@ -143,10 +145,11 @@ fun AnimatedPlaybackControls(
                 modifier = Modifier
                     .weight(prevWeight)
                     .fillMaxHeight()
-                    .kalinGlassSurface(
+                    .kalinGlass3DSurface(
                         shape = CircleShape,
-                        containerColor = KalinGlassColors.GlassFillDark,
-                        borderWidth = 1.1.dp
+                        angleDegrees = sweepAngle + 120f,
+                        isActive = lastClicked == PlaybackButtonType.PREVIOUS,
+                        borderWidth = 1.35.dp
                     )
                     .clickable {
                         lastClicked = PlaybackButtonType.PREVIOUS
@@ -154,11 +157,13 @@ fun AnimatedPlaybackControls(
                     },
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
+                KalinChromaticIcon(
                     imageVector = Icons.Rounded.SkipPrevious,
                     contentDescription = stringResource(R.string.previous_track),
-                    tint = KalinGlassColors.PearlText,
-                    modifier = Modifier.size(iconSize)
+                    size = iconSize,
+                    tint = KalinIridescentColors.SpecularWhite,
+                    aberrationOffset = 1.15.dp,
+                    aberrationAlpha = 0.56f
                 )
             }
 
@@ -187,16 +192,16 @@ fun AnimatedPlaybackControls(
                     .weight(playWeight)
                     .fillMaxHeight()
                     .kalinNeonAura(
-                        color = KalinGlassColors.NeonPurple,
-                        alpha = 0.68f,
-                        radiusScale = 1.45f
+                        color = if (playPauseVisualState) KalinIridescentColors.Violet else KalinIridescentColors.Cyan,
+                        alpha = if (playPauseVisualState) 0.72f else 0.48f,
+                        radiusScale = 1.55f
                     )
-                    .clip(playShape)
-                    .background(brush = kalinPlayOrbBrush(), shape = playShape)
-                    .border(
-                        width = 1.4.dp,
-                        brush = kalinGlassBorderBrush(brightAlpha = 0.80f, violetAlpha = 0.90f, cyanAlpha = 0.56f),
-                        shape = playShape
+                    .kalinGlass3DSurface(
+                        shape = playShape,
+                        angleDegrees = sweepAngle,
+                        isActive = true,
+                        borderWidth = 1.8.dp,
+                        glossIntensity = 1.1f
                     )
                     .clickable {
                         lastClicked = PlaybackButtonType.PLAY_PAUSE
@@ -207,7 +212,7 @@ fun AnimatedPlaybackControls(
             ) {
                 MorphingPlayPauseIcon(
                     isPlaying = playPauseVisualState,
-                    tint = KalinGlassColors.PearlText,
+                    tint = KalinIridescentColors.SpecularWhite,
                     size = playPauseIconSize
                 )
             }
@@ -221,10 +226,11 @@ fun AnimatedPlaybackControls(
                 modifier = Modifier
                     .weight(nextWeight)
                     .fillMaxHeight()
-                    .kalinGlassSurface(
+                    .kalinGlass3DSurface(
                         shape = CircleShape,
-                        containerColor = KalinGlassColors.GlassFillDark,
-                        borderWidth = 1.1.dp
+                        angleDegrees = sweepAngle + 240f,
+                        isActive = lastClicked == PlaybackButtonType.NEXT,
+                        borderWidth = 1.35.dp
                     )
                     .clickable {
                         lastClicked = PlaybackButtonType.NEXT
@@ -232,11 +238,13 @@ fun AnimatedPlaybackControls(
                     },
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
+                KalinChromaticIcon(
                     imageVector = Icons.Rounded.SkipNext,
                     contentDescription = stringResource(R.string.next_track),
-                    tint = KalinGlassColors.PearlText,
-                    modifier = Modifier.size(iconSize)
+                    size = iconSize,
+                    tint = KalinIridescentColors.SpecularWhite,
+                    aberrationOffset = 1.15.dp,
+                    aberrationAlpha = 0.56f
                 )
             }
         }

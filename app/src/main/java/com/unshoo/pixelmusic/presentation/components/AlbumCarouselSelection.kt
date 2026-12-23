@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.presentation.components
+package com.unshoo.pixelmusic.presentation.components
 
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -20,7 +20,11 @@ import com.unshoo.pixelmusic.presentation.components.scoped.PrefetchAlbumNeighbo
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.first
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import com.unshoo.pixelmusic.data.preferences.AlbumArtQuality
+import com.unshoo.pixelmusic.ui.theme.kalinIridescentFrame
+import com.unshoo.pixelmusic.ui.theme.rememberIridescentSweepAngle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -135,7 +139,8 @@ fun AlbumCarouselSection(
             }
     }
 
-    val corner = 18.dp
+    val corner = 22.dp
+    val sweepAngle = rememberIridescentSweepAngle(durationMillis = 11000)
 
     BoxWithConstraints(modifier = modifier) {
         val availableWidth = this.maxWidth
@@ -152,10 +157,31 @@ fun AlbumCarouselSection(
             content = { index ->
                 val song = queue[index]
                 val isFocusedItem = carouselState.pagerState.currentPage == index
+                val artShape = RoundedCornerShape(corner)
                 Box(
                     Modifier
                         .fillMaxSize()
                         .aspectRatio(1f)
+                        .clip(artShape)
+                        .then(
+                            if (isFocusedItem) {
+                                Modifier.kalinIridescentFrame(
+                                    shape = artShape,
+                                    angleDegrees = sweepAngle,
+                                    borderWidth = 1.9.dp,
+                                    alphaScale = 0.92f,
+                                    showCornerSheen = true
+                                )
+                            } else {
+                                Modifier.kalinIridescentFrame(
+                                    shape = artShape,
+                                    angleDegrees = sweepAngle + 140f,
+                                    borderWidth = 1.dp,
+                                    alphaScale = 0.35f,
+                                    showCornerSheen = false
+                                )
+                            }
+                        )
                         .clickable(
                             enabled = isFocusedItem && song.albumId != -1L,
                             interactionSource = remember { MutableInteractionSource() },

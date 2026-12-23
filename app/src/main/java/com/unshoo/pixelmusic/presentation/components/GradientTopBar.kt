@@ -46,10 +46,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.unshoo.pixelmusic.BuildConfig
 import com.unshoo.pixelmusic.R
+import com.unshoo.pixelmusic.ui.theme.KalinChromaticIcon
+import com.unshoo.pixelmusic.ui.theme.KalinChromaticPainterIcon
 import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
 import com.unshoo.pixelmusic.ui.theme.RoundedSans
 import com.unshoo.pixelmusic.ui.theme.PixelPlayerStatusBarStyle
-import com.unshoo.pixelmusic.ui.theme.kalinGlassSurface
+import com.unshoo.pixelmusic.ui.theme.kalinGlass3DSurface
+import com.unshoo.pixelmusic.ui.theme.kalinIridescentRimBrush
+import com.unshoo.pixelmusic.ui.theme.rememberIridescentSweepAngle
 import androidx.compose.ui.res.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -125,6 +129,8 @@ fun HomeGradientTopBar(
         label = "topbar_alpha_transition"
     )
 
+    val topBarSweepAngle = rememberIridescentSweepAngle(durationMillis = 9500)
+
     TopAppBar(
         modifier = Modifier.background(
             Color(0xFF070411).copy(alpha = animatedAlpha * 0.85f)
@@ -137,11 +143,12 @@ fun HomeGradientTopBar(
                 color = Color.Transparent,
                 modifier = Modifier
                     .padding(start = 12.dp)
-                    .kalinGlassSurface(
+                    .kalinGlass3DSurface(
                         shape = CircleShape,
-                        containerColor = KalinGlassColors.GlassFillElevated,
-                        borderWidth = 1.dp,
-                        highlightGlow = true
+                        angleDegrees = topBarSweepAngle,
+                        isActive = false,
+                        borderWidth = 1.25.dp,
+                        glossIntensity = 0.85f
                     )
             ) {
                 Row(
@@ -156,7 +163,14 @@ fun HomeGradientTopBar(
                         modifier = Modifier
                             .size(34.dp)
                             .clip(CircleShape)
-                            .border(1.2.dp, KalinGlassColors.RimGlowPurple, CircleShape)
+                            .border(
+                                width = 1.4.dp,
+                                brush = kalinIridescentRimBrush(
+                                    angleDegrees = topBarSweepAngle,
+                                    alphaScale = 0.9f
+                                ),
+                                shape = CircleShape
+                            )
                     )
                     Text(
                         text = stringResource(R.string.home_header_pill_title),
@@ -177,10 +191,12 @@ fun HomeGradientTopBar(
                 modifier = Modifier.padding(end = 14.dp)
             ) {
                 FilledIconButton(
-                    modifier = Modifier.kalinGlassSurface(
+                    modifier = Modifier.kalinGlass3DSurface(
                         shape = CircleShape,
-                        containerColor = KalinGlassColors.GlassFillDark,
-                        borderWidth = 1.dp
+                        angleDegrees = topBarSweepAngle,
+                        isActive = false,
+                        borderWidth = 1.2.dp,
+                        glossIntensity = 0.82f
                     ),
                     colors = IconButtonDefaults.filledIconButtonColors(
                         containerColor = Color.Transparent,
@@ -188,16 +204,21 @@ fun HomeGradientTopBar(
                     ),
                     onClick = onStreamingClick
                 ) {
-                    Icon(
+                    KalinChromaticIcon(
                         imageVector = Icons.Rounded.Cloud,
-                        contentDescription = stringResource(R.string.presentation_batch_g_streaming_title)
+                        contentDescription = stringResource(R.string.presentation_batch_g_streaming_title),
+                        size = 21.dp,
+                        aberrationOffset = 1.05.dp,
+                        aberrationAlpha = 0.52f
                     )
                 }
                 FilledIconButton(
-                    modifier = Modifier.kalinGlassSurface(
+                    modifier = Modifier.kalinGlass3DSurface(
                         shape = CircleShape,
-                        containerColor = KalinGlassColors.GlassFillDark,
-                        borderWidth = 1.dp
+                        angleDegrees = topBarSweepAngle + 40f,
+                        isActive = false,
+                        borderWidth = 1.2.dp,
+                        glossIntensity = 0.82f
                     ),
                     colors = IconButtonDefaults.filledIconButtonColors(
                         containerColor = Color.Transparent,
@@ -205,16 +226,21 @@ fun HomeGradientTopBar(
                     ),
                     onClick = onMoreOptionsClick
                 ) {
-                    Icon(
+                    KalinChromaticPainterIcon(
                         painter = painterResource(R.drawable.round_newspaper_24),
-                        contentDescription = stringResource(R.string.presentation_batch_g_topbar_cd_changelog)
+                        contentDescription = stringResource(R.string.presentation_batch_g_topbar_cd_changelog),
+                        size = 21.dp,
+                        aberrationOffset = 1.05.dp,
+                        aberrationAlpha = 0.52f
                     )
                 }
                 FilledIconButton(
-                    modifier = Modifier.kalinGlassSurface(
+                    modifier = Modifier.kalinGlass3DSurface(
                         shape = CircleShape,
-                        containerColor = KalinGlassColors.GlassFillDark,
-                        borderWidth = 1.dp
+                        angleDegrees = topBarSweepAngle + 80f,
+                        isActive = false,
+                        borderWidth = 1.2.dp,
+                        glossIntensity = 0.82f
                     ),
                     colors = IconButtonDefaults.filledIconButtonColors(
                         containerColor = Color.Transparent,
@@ -222,9 +248,12 @@ fun HomeGradientTopBar(
                     ),
                     onClick = onNavigationIconClick
                 ) {
-                    Icon(
+                    KalinChromaticPainterIcon(
                         painter = painterResource(R.drawable.rounded_settings_24),
-                        contentDescription = stringResource(R.string.settings_top_bar_title)
+                        contentDescription = stringResource(R.string.settings_top_bar_title),
+                        size = 21.dp,
+                        aberrationOffset = 1.05.dp,
+                        aberrationAlpha = 0.52f
                     )
                 }
             }

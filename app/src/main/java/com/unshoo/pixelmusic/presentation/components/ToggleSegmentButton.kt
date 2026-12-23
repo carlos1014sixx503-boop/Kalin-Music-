@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.presentation.components
+package com.unshoo.pixelmusic.presentation.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -35,6 +35,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.unshoo.pixelmusic.R
 import com.unshoo.pixelmusic.presentation.components.LocalMaterialTheme
+import com.unshoo.pixelmusic.ui.theme.KalinChromaticPainterIcon
+import com.unshoo.pixelmusic.ui.theme.KalinIridescentColors
+import com.unshoo.pixelmusic.ui.theme.kalinGlass3DSurface
+import com.unshoo.pixelmusic.ui.theme.rememberIridescentSweepAngle
 
 @Composable
 fun ToggleSegmentButton(
@@ -59,12 +63,23 @@ fun ToggleSegmentButton(
         activeCornerRadius = activeCornerRadius,
         onClick = onClick
     ) {
-        Icon(
-            painter = painterResource(iconId),
-            contentDescription = contentDesc,
-            tint = if (active) activeContentColor else inactiveContentColor,
-            modifier = Modifier.size(24.dp)
-        )
+        if (active) {
+            KalinChromaticPainterIcon(
+                painter = painterResource(iconId),
+                contentDescription = contentDesc,
+                size = 24.dp,
+                tint = KalinIridescentColors.SpecularWhite,
+                aberrationOffset = 1.1.dp,
+                aberrationAlpha = 0.62f
+            )
+        } else {
+            Icon(
+                painter = painterResource(iconId),
+                contentDescription = contentDesc,
+                tint = inactiveContentColor,
+                modifier = Modifier.size(24.dp)
+            )
+        }
     }
 }
 
@@ -194,20 +209,34 @@ private fun ToggleSegmentButtonContainer(
         animationSpec = tween(durationMillis = 250),
         label = ""
     )
+    val sweepAngle = rememberIridescentSweepAngle(durationMillis = 9000)
     val cornerRadius by animateDpAsState(
-        targetValue = if (active) activeCornerRadius else 8.dp,
+        targetValue = if (active) activeCornerRadius else 12.dp,
         animationSpec = spring(stiffness = Spring.StiffnessLow),
         label = ""
     )
 
     val stateOn = stringResource(R.string.a11y_toggle_on)
     val stateOff = stringResource(R.string.a11y_toggle_off)
+    val shape = RoundedCornerShape(cornerRadius)
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .clip(RoundedCornerShape(cornerRadius))
-            .background(bgColor)
+            .then(
+                if (active) {
+                    Modifier.kalinGlass3DSurface(
+                        shape = shape,
+                        angleDegrees = sweepAngle,
+                        isActive = true,
+                        borderWidth = 1.35.dp
+                    )
+                } else {
+                    Modifier
+                        .clip(shape)
+                        .background(inactiveColor.copy(alpha = if (enabled) 0.52f else 0.28f))
+                }
+            )
             .clickable(enabled = enabled, onClick = onClick)
             .semantics { stateDescription = if (active) stateOn else stateOff },
         contentAlignment = Alignment.Center

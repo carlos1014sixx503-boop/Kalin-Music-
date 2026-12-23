@@ -48,9 +48,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
-import com.unshoo.pixelmusic.ui.theme.kalinActivePillBrush
-import com.unshoo.pixelmusic.ui.theme.kalinGlassBorderBrush
+import com.unshoo.pixelmusic.ui.theme.KalinIridescentColors
+import com.unshoo.pixelmusic.ui.theme.kalinGlass3DSurface
 import com.unshoo.pixelmusic.ui.theme.kalinNeonAura
+import com.unshoo.pixelmusic.ui.theme.rememberIridescentSweepAngle
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -138,22 +139,21 @@ fun RowScope.CustomNavigationBarItem(
                 exit = fadeOut(animationSpec = tween(120)) +
                         scaleOut(animationSpec = tween(120, easing = EaseInQuart))
             ) {
+                val sweepAngle = rememberIridescentSweepAngle(durationMillis = 8500)
                 Box(
                     modifier = Modifier
-                        .size(width = 58.dp, height = 36.dp)
+                        .size(width = 60.dp, height = 38.dp)
                         .kalinNeonAura(
-                            color = KalinGlassColors.NeonOrchid,
-                            alpha = 0.72f,
-                            radiusScale = 1.45f
+                            color = KalinIridescentColors.Orchid,
+                            alpha = 0.84f,
+                            radiusScale = 1.55f
                         )
-                        .background(
-                            brush = kalinActivePillBrush(),
-                            shape = CircleShape
-                        )
-                        .border(
-                            width = 1.1.dp,
-                            brush = kalinGlassBorderBrush(brightAlpha = 0.72f, violetAlpha = 0.85f, cyanAlpha = 0.48f),
-                            shape = CircleShape
+                        .kalinGlass3DSurface(
+                            shape = CircleShape,
+                            angleDegrees = sweepAngle,
+                            isActive = true,
+                            borderWidth = 1.35.dp,
+                            glossIntensity = 1.0f
                         )
                 )
             }

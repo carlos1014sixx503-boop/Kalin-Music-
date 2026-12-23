@@ -136,6 +136,8 @@ import com.unshoo.pixelmusic.presentation.viewmodel.PlayerViewModel
 import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
 import com.unshoo.pixelmusic.ui.theme.PixelPlayerTheme
 import com.unshoo.pixelmusic.ui.theme.kalinGlassBorderBrush
+import com.unshoo.pixelmusic.ui.theme.kalinIridescentRimBrush
+import com.unshoo.pixelmusic.ui.theme.rememberIridescentSweepAngle
 import com.unshoo.pixelmusic.ui.theme.resolveAppWideNowPlayingColorSchemePair
 import com.unshoo.pixelmusic.utils.AppLocaleManager
 import com.unshoo.pixelmusic.utils.CrashHandler
@@ -848,6 +850,8 @@ class MainActivity : ComponentActivity() {
                                 { playerViewModel.onSearchNavIconDoubleTapped() }
                             }
 
+                            val dockSweepAngle = rememberIridescentSweepAngle(durationMillis = 12000)
+
                             Surface(
                                     modifier = Modifier
                                         .align(Alignment.BottomCenter)
@@ -889,8 +893,11 @@ class MainActivity : ComponentActivity() {
                                         },
                                     color = KalinGlassColors.GlassFillDock,
                                     border = androidx.compose.foundation.BorderStroke(
-                                        width = 1.15.dp,
-                                        brush = kalinGlassBorderBrush(brightAlpha = 0.42f, violetAlpha = 0.48f, cyanAlpha = 0.28f)
+                                        width = 1.35.dp,
+                                        brush = kalinIridescentRimBrush(
+                                            angleDegrees = dockSweepAngle,
+                                            alphaScale = 0.85f
+                                        )
                                     )
                                 ) {
                                 PlayerInternalNavigationBar(

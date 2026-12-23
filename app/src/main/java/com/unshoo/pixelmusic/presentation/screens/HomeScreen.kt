@@ -33,6 +33,7 @@ import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeExtendedFloatingActionButton
 import androidx.compose.material3.LoadingIndicator
@@ -106,11 +107,16 @@ import com.unshoo.pixelmusic.presentation.viewmodel.PlayerViewModel
 import com.unshoo.pixelmusic.presentation.viewmodel.SettingsViewModel
 import com.unshoo.pixelmusic.presentation.viewmodel.StatsViewModel
 import com.unshoo.pixelmusic.ui.theme.ExpTitleTypography
+import com.unshoo.pixelmusic.ui.theme.KalinChromaticPainterIcon
 import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
+import com.unshoo.pixelmusic.ui.theme.KalinIridescentColors
 import com.unshoo.pixelmusic.ui.theme.KalinLiquidBackdrop
+import com.unshoo.pixelmusic.ui.theme.kalinGlass3DSurface
 import com.unshoo.pixelmusic.ui.theme.kalinGlassSurface
+import com.unshoo.pixelmusic.ui.theme.kalinIridescentFrame
 import com.unshoo.pixelmusic.ui.theme.kalinNeonAura
 import com.unshoo.pixelmusic.ui.theme.kalinPlayOrbBrush
+import com.unshoo.pixelmusic.ui.theme.rememberIridescentSweepAngle
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
@@ -655,6 +661,8 @@ fun YourMixHeader(
 
     val titleStyle = rememberYourMixTitleStyle()
 
+    val sweepAngle = rememberIridescentSweepAngle(durationMillis = 10000)
+
     val cardShape = AbsoluteSmoothCornerShape(
         cornerRadiusTL = 28.dp,
         smoothnessAsPercentTR = 60,
@@ -666,6 +674,17 @@ fun YourMixHeader(
         smoothnessAsPercentBL = 60,
     )
 
+    val fabShape = AbsoluteSmoothCornerShape(
+        cornerRadiusTL = buttonCorners,
+        smoothnessAsPercentTR = 60,
+        cornerRadiusBR = buttonCorners,
+        smoothnessAsPercentTL = 60,
+        cornerRadiusBL = buttonCorners,
+        smoothnessAsPercentBR = 60,
+        cornerRadiusTR = buttonCorners,
+        smoothnessAsPercentBL = 60,
+    )
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -674,8 +693,15 @@ fun YourMixHeader(
             .kalinGlassSurface(
                 shape = cardShape,
                 containerColor = KalinGlassColors.GlassFillElevated,
-                borderWidth = 1.2.dp,
+                borderWidth = 0.dp,
                 highlightGlow = true
+            )
+            .kalinIridescentFrame(
+                shape = cardShape,
+                angleDegrees = sweepAngle,
+                borderWidth = 1.65.dp,
+                alphaScale = 0.88f,
+                showCornerSheen = true
             )
             .padding(20.dp)
     ) {
@@ -704,28 +730,34 @@ fun YourMixHeader(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .kalinNeonAura(
-                    color = if (isShuffleEnabled) KalinGlassColors.NeonOrchid else KalinGlassColors.ElectricViolet,
-                    alpha = 0.65f,
-                    radiusScale = 1.35f
+                    color = if (isShuffleEnabled) KalinIridescentColors.Orchid else KalinIridescentColors.Violet,
+                    alpha = if (isShuffleEnabled) 0.80f else 0.62f,
+                    radiusScale = 1.42f
+                )
+                .kalinGlass3DSurface(
+                    shape = fabShape,
+                    angleDegrees = sweepAngle,
+                    isActive = isShuffleEnabled,
+                    borderWidth = 1.7.dp,
+                    glossIntensity = 1.0f
                 ),
             onClick = onPlayShuffled,
-            containerColor = if (isShuffleEnabled) KalinGlassColors.NeonOrchid else KalinGlassColors.ElectricViolet.copy(alpha = 0.86f),
-            contentColor = KalinGlassColors.PearlText,
-            shape = AbsoluteSmoothCornerShape(
-                cornerRadiusTL = buttonCorners,
-                smoothnessAsPercentTR = 60,
-                cornerRadiusBR = buttonCorners,
-                smoothnessAsPercentTL = 60,
-                cornerRadiusBL = buttonCorners,
-                smoothnessAsPercentBR = 60,
-                cornerRadiusTR = buttonCorners,
-                smoothnessAsPercentBL = 60,
-            )
+            containerColor = Color.Transparent,
+            contentColor = KalinIridescentColors.SpecularWhite,
+            elevation = FloatingActionButtonDefaults.elevation(
+                defaultElevation = 0.dp,
+                pressedElevation = 0.dp,
+                focusedElevation = 0.dp,
+                hoveredElevation = 0.dp
+            ),
+            shape = fabShape
         ) {
-            Icon(
+            KalinChromaticPainterIcon(
                 painter = painterResource(R.drawable.rounded_shuffle_24),
                 contentDescription = stringResource(R.string.cd_shuffle_play),
-                modifier = Modifier.size(34.dp)
+                size = 32.dp,
+                aberrationOffset = 1.3.dp,
+                aberrationAlpha = 0.60f
             )
         }
     }

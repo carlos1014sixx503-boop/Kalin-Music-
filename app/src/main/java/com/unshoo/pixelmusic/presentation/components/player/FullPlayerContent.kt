@@ -143,10 +143,15 @@ import java.util.Locale
 import kotlin.math.roundToLong
 import com.unshoo.pixelmusic.presentation.components.WavySliderExpressive
 import com.unshoo.pixelmusic.presentation.components.ToggleSegmentButton
+import com.unshoo.pixelmusic.ui.theme.KalinChromaticIcon
+import com.unshoo.pixelmusic.ui.theme.KalinChromaticPainterIcon
 import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
+import com.unshoo.pixelmusic.ui.theme.KalinIridescentColors
 import com.unshoo.pixelmusic.ui.theme.KalinLiquidBackdrop
 import com.unshoo.pixelmusic.ui.theme.KalinWaveformSeekBar
+import com.unshoo.pixelmusic.ui.theme.kalinGlass3DSurface
 import com.unshoo.pixelmusic.ui.theme.kalinGlassSurface
+import com.unshoo.pixelmusic.ui.theme.rememberIridescentSweepAngle
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.withContext
@@ -730,6 +735,7 @@ fun FullPlayerContent(
                         }
                     },
                     navigationIcon = {
+                        val navAngle = rememberIridescentSweepAngle(durationMillis = 10000)
                         Box(
                             modifier = Modifier
                                 .width(56.dp)
@@ -738,24 +744,28 @@ fun FullPlayerContent(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(44.dp)
-                                    .kalinGlassSurface(
+                                    .size(46.dp)
+                                    .kalinGlass3DSurface(
                                         shape = CircleShape,
-                                        containerColor = KalinGlassColors.GlassFillDark,
-                                        borderWidth = 1.dp
+                                        angleDegrees = navAngle,
+                                        borderWidth = 1.25.dp
                                     )
                                     .clickable(onClick = onCollapse),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
+                                KalinChromaticPainterIcon(
                                     painter = painterResource(R.drawable.rounded_keyboard_arrow_down_24),
                                     contentDescription = stringResource(R.string.presentation_batch_g_player_cd_collapse),
-                                    tint = KalinGlassColors.PearlText
+                                    size = 24.dp,
+                                    tint = KalinIridescentColors.SpecularWhite,
+                                    aberrationOffset = 0.95.dp,
+                                    aberrationAlpha = 0.50f
                                 )
                             }
                         }
                     },
                     actions = {
+                        val actionAngle = rememberIridescentSweepAngle(durationMillis = 10000)
                         Row(
                             modifier = Modifier
                                 .padding(end = 14.dp),
@@ -764,28 +774,31 @@ fun FullPlayerContent(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(44.dp)
-                                    .kalinGlassSurface(
+                                    .size(46.dp)
+                                    .kalinGlass3DSurface(
                                         shape = CircleShape,
-                                        containerColor = KalinGlassColors.GlassFillDark,
-                                        borderWidth = 1.dp
+                                        angleDegrees = actionAngle + 90f,
+                                        borderWidth = 1.25.dp
                                     )
                                     .clickable { showSaveBookmarkDialog = true },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
+                                KalinChromaticIcon(
                                     imageVector = Icons.Rounded.Bookmark,
                                     contentDescription = stringResource(R.string.audio_bookmarks_cd_add),
-                                    tint = KalinGlassColors.PearlText
+                                    size = 20.dp,
+                                    tint = KalinIridescentColors.SpecularWhite,
+                                    aberrationOffset = 0.9.dp,
+                                    aberrationAlpha = 0.50f
                                 )
                             }
                             Box(
                                 modifier = Modifier
-                                    .size(44.dp)
-                                    .kalinGlassSurface(
+                                    .size(46.dp)
+                                    .kalinGlass3DSurface(
                                         shape = CircleShape,
-                                        containerColor = KalinGlassColors.GlassFillDark,
-                                        borderWidth = 1.dp
+                                        angleDegrees = actionAngle + 180f,
+                                        borderWidth = 1.25.dp
                                     )
                                     .clickable {
                                         showSongInfoBottomSheet = true
@@ -793,10 +806,13 @@ fun FullPlayerContent(
                                     },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
+                                KalinChromaticPainterIcon(
                                     painter = painterResource(R.drawable.rounded_queue_music_24),
                                     contentDescription = stringResource(R.string.presentation_batch_g_player_cd_queue),
-                                    tint = KalinGlassColors.PearlText
+                                    size = 22.dp,
+                                    tint = KalinIridescentColors.SpecularWhite,
+                                    aberrationOffset = 0.9.dp,
+                                    aberrationAlpha = 0.50f
                                 )
                             }
                         }

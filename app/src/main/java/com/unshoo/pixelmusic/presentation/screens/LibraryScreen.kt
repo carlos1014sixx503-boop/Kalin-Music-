@@ -257,9 +257,13 @@ import androidx.paging.LoadState
 import com.unshoo.pixelmusic.presentation.components.ExpressiveScrollBar
 import com.unshoo.pixelmusic.presentation.components.LibrarySortBottomSheet
 import com.unshoo.pixelmusic.presentation.components.subcomps.EnhancedSongListItem
+import com.unshoo.pixelmusic.ui.theme.KalinChromaticIcon
+import com.unshoo.pixelmusic.ui.theme.KalinChromaticPainterIcon
 import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
 import com.unshoo.pixelmusic.ui.theme.KalinLiquidBackdrop
+import com.unshoo.pixelmusic.ui.theme.kalinGlass3DSurface
 import com.unshoo.pixelmusic.ui.theme.kalinGlassSurface
+import com.unshoo.pixelmusic.ui.theme.rememberIridescentSweepAngle
 import timber.log.Timber
 import java.io.File
 import kotlin.math.abs
@@ -803,16 +807,19 @@ fun LibraryScreen(
                             }
                         },
                         actions = {
+                            val topBarSweepAngle = rememberIridescentSweepAngle(durationMillis = 9500)
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 modifier = Modifier.padding(end = 14.dp)
                             ) {
                                 FilledIconButton(
-                                    modifier = Modifier.kalinGlassSurface(
+                                    modifier = Modifier.kalinGlass3DSurface(
                                         shape = CircleShape,
-                                        containerColor = KalinGlassColors.GlassFillDark,
-                                        borderWidth = 1.dp
+                                        angleDegrees = topBarSweepAngle,
+                                        isActive = false,
+                                        borderWidth = 1.2.dp,
+                                        glossIntensity = 0.85f
                                     ),
                                     colors = IconButtonDefaults.filledIconButtonColors(
                                         containerColor = Color.Transparent,
@@ -822,16 +829,21 @@ fun LibraryScreen(
                                         navController.navigateSafely(Screen.AudioBookmarks.route)
                                     }
                                 ) {
-                                    Icon(
+                                    KalinChromaticIcon(
                                         imageVector = Icons.Rounded.Bookmark,
-                                        contentDescription = stringResource(R.string.audio_bookmarks_cd_open)
+                                        contentDescription = stringResource(R.string.audio_bookmarks_cd_open),
+                                        size = 21.dp,
+                                        aberrationOffset = 1.05.dp,
+                                        aberrationAlpha = 0.52f
                                     )
                                 }
                                 FilledIconButton(
-                                    modifier = Modifier.kalinGlassSurface(
+                                    modifier = Modifier.kalinGlass3DSurface(
                                         shape = CircleShape,
-                                        containerColor = KalinGlassColors.GlassFillDark,
-                                        borderWidth = 1.dp
+                                        angleDegrees = topBarSweepAngle + 60f,
+                                        isActive = false,
+                                        borderWidth = 1.2.dp,
+                                        glossIntensity = 0.85f
                                     ),
                                     colors = IconButtonDefaults.filledIconButtonColors(
                                         containerColor = Color.Transparent,
@@ -841,9 +853,12 @@ fun LibraryScreen(
                                         navController.navigateSafely(Screen.Settings.route)
                                     }
                                 ) {
-                                    Icon(
+                                    KalinChromaticPainterIcon(
                                         painter = painterResource(R.drawable.rounded_settings_24),
-                                        contentDescription = stringResource(R.string.presentation_batch_d_open_settings_cd)
+                                        contentDescription = stringResource(R.string.presentation_batch_d_open_settings_cd),
+                                        size = 21.dp,
+                                        aberrationOffset = 1.05.dp,
+                                        aberrationAlpha = 0.52f
                                     )
                                 }
                             }
