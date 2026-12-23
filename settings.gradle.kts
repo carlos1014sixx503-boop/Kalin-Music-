@@ -1,4 +1,4 @@
-﻿pluginManagement {
+pluginManagement {
     repositories {
         google {
             content {
@@ -11,23 +11,15 @@
         gradlePluginPortal()
     }
 }
-plugins {
-    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
-}
+
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
         mavenCentral()
-        maven("https://jitpack.io") {
-            content {
-                includeGroup("com.github.philburk")
-                includeGroup("com.github.racra")
-            }
-        }
+        maven { url = uri("https://jitpack.io") }
     }
 }
 
-rootProject.name = "PixelMusic"
+rootProject.name = "Kalin Music"
 include(":app")
-include(":baselineprofile")

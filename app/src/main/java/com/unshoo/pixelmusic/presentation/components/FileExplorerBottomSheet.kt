@@ -1,4 +1,4 @@
-﻿@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package com.unshoo.pixelmusic.presentation.components
 
@@ -223,7 +223,7 @@ fun FileExplorerContent(
     }
     val loadingHint = remember(isPriming, isReady) {
         if (isPriming || !isReady) {
-            "This can take a moment while PixelMusic scans the available subfolders."
+            "This can take a moment while Kalin Music scans the available subfolders."
         } else {
             null
         }

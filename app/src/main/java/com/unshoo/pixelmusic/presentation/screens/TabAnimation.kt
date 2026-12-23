@@ -1,16 +1,14 @@
-﻿package com.unshoo.pixelmusic.presentation.screens
+package com.unshoo.pixelmusic.presentation.screens
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Tab
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -19,13 +17,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
+import com.unshoo.pixelmusic.ui.theme.kalinActivePillBrush
+import com.unshoo.pixelmusic.ui.theme.kalinGlassBorderBrush
+import com.unshoo.pixelmusic.ui.theme.kalinNeonAura
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -33,10 +35,10 @@ import kotlin.math.abs
 fun TabAnimation(
     modifier: Modifier = Modifier,
     index: Int,
-    selectedColor: Color = MaterialTheme.colorScheme.primary,
-    onSelectedColor: Color = MaterialTheme.colorScheme.onPrimary,
-    unselectedColor: Color = MaterialTheme.colorScheme.surface,
-    onUnselectedColor: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f),
+    selectedColor: Color = KalinGlassColors.NeonPurple,
+    onSelectedColor: Color = KalinGlassColors.PearlText,
+    unselectedColor: Color = KalinGlassColors.GlassFillDark,
+    onUnselectedColor: Color = KalinGlassColors.InactiveIcon,
     title: String,
     selectedIndex: Int,
     onClick: () -> Unit,
@@ -51,11 +53,6 @@ fun TabAnimation(
 
     val animationSpec = tween<Float>(durationMillis = 250, easing = FastOutSlowInEasing)
 
-    val backgroundColor by animateColorAsState(
-        targetValue = if (isSelected) selectedColor else unselectedColor,
-        animationSpec = tween(durationMillis = 200),
-        label = "Tab Background Color"
-    )
     val contentColor by animateColorAsState(
         targetValue = if (isSelected) onSelectedColor else onUnselectedColor,
         animationSpec = tween(durationMillis = 200),
@@ -72,7 +69,7 @@ fun TabAnimation(
 
         if (isSelected) {
             launch {
-                scale.animateTo(1.05f, animationSpec = animationSpec)
+                scale.animateTo(1.06f, animationSpec = animationSpec)
                 scale.animateTo(1f, animationSpec = animationSpec)
             }
         } else {
@@ -96,19 +93,45 @@ fun TabAnimation(
         }
     }
 
+    val chipBrush = if (isSelected) {
+        kalinActivePillBrush()
+    } else {
+        Brush.verticalGradient(
+            colors = listOf(
+                Color(0xFF1F1739).copy(alpha = 0.42f),
+                unselectedColor.copy(alpha = 0.72f)
+            )
+        )
+    }
+
+    val rimBrush = if (isSelected) {
+        kalinGlassBorderBrush(brightAlpha = 0.72f, violetAlpha = 0.90f, cyanAlpha = 0.45f)
+    } else {
+        kalinGlassBorderBrush(brightAlpha = 0.30f, violetAlpha = 0.24f, cyanAlpha = 0.14f)
+    }
+
     Tab(
         modifier = modifier
-            .padding(all = 5.dp)
+            .padding(horizontal = 4.dp, vertical = 6.dp)
             .graphicsLayer {
                 scaleX = scale.value
                 translationX = offsetX.value
                 this.transformOrigin = transformOrigin
             }
+            .then(
+                if (isSelected) {
+                    Modifier.kalinNeonAura(
+                        color = KalinGlassColors.NeonOrchid,
+                        alpha = 0.50f,
+                        radiusScale = 1.25f
+                    )
+                } else {
+                    Modifier
+                }
+            )
             .clip(CircleShape)
-            .background(
-                color = backgroundColor,
-                shape = RoundedCornerShape(50)
-            ),
+            .background(brush = chipBrush, shape = CircleShape)
+            .border(width = if (isSelected) 1.2.dp else 0.9.dp, brush = rimBrush, shape = CircleShape),
         selected = isSelected,
         text = content,
         onClick = {

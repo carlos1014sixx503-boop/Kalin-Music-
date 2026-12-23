@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic
+package com.unshoo.pixelmusic
 
 import android.content.Intent
 import android.net.Uri
@@ -49,7 +49,7 @@ class ExternalPlayerActivity : ComponentActivity() {
 
         setContent {
             val systemDarkTheme = isSystemInDarkTheme()
-            val appThemeMode by themePreferencesRepository.appThemeModeFlow.collectAsStateWithLifecycle(initialValue = AppThemeMode.FOLLOW_SYSTEM)
+            val appThemeMode by themePreferencesRepository.appThemeModeFlow.collectAsStateWithLifecycle(initialValue = AppThemeMode.DARK)
             val useDarkTheme = when (appThemeMode) {
                 AppThemeMode.DARK -> true
                 AppThemeMode.LIGHT -> false

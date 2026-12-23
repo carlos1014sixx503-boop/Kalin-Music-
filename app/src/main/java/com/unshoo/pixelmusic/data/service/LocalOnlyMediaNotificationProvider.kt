@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.data.service
+package com.unshoo.pixelmusic.data.service
 
 import android.app.Notification
 import android.content.Context
@@ -51,7 +51,4 @@ class LocalOnlyMediaNotificationProvider(
         action: String,
         extras: Bundle,
     ): Boolean = delegate.handleCustomCommand(session, action, extras)
-
-    override fun getNotificationChannelInfo(): MediaNotification.Provider.NotificationChannelInfo =
-        delegate.getNotificationChannelInfo()
 }

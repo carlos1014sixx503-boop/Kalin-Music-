@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.presentation.components.scoped
+package com.unshoo.pixelmusic.presentation.components.scoped
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.CubicBezierEasing
@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LocalContentColor
@@ -45,6 +47,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
+import com.unshoo.pixelmusic.ui.theme.kalinActivePillBrush
+import com.unshoo.pixelmusic.ui.theme.kalinGlassBorderBrush
+import com.unshoo.pixelmusic.ui.theme.kalinNeonAura
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -122,23 +128,32 @@ fun RowScope.CustomNavigationBarItem(
         ) {
             androidx.compose.animation.AnimatedVisibility(
                 visible = selected,
-                enter = fadeIn(animationSpec = tween(100)) +
+                enter = fadeIn(animationSpec = tween(150)) +
                         scaleIn(
                             animationSpec = spring(
                                 dampingRatio = Spring.DampingRatioMediumBouncy,
                                 stiffness = Spring.StiffnessLow
                             ),
                         ),
-                exit = fadeOut(animationSpec = tween(100)) +
-                        scaleOut(animationSpec = tween(100, easing = EaseInQuart))
+                exit = fadeOut(animationSpec = tween(120)) +
+                        scaleOut(animationSpec = tween(120, easing = EaseInQuart))
             ) {
                 Box(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = indicatorPadding)
+                        .size(width = 58.dp, height = 36.dp)
+                        .kalinNeonAura(
+                            color = KalinGlassColors.NeonOrchid,
+                            alpha = 0.72f,
+                            radiusScale = 1.45f
+                        )
                         .background(
-                            color = indicatorColor,
-                            shape = indicatorShape
+                            brush = kalinActivePillBrush(),
+                            shape = CircleShape
+                        )
+                        .border(
+                            width = 1.1.dp,
+                            brush = kalinGlassBorderBrush(brightAlpha = 0.72f, violetAlpha = 0.85f, cyanAlpha = 0.48f),
+                            shape = CircleShape
                         )
                 )
             }

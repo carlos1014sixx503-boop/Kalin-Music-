@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.presentation.screens
+package com.unshoo.pixelmusic.presentation.screens
 
 import android.annotation.SuppressLint
 import androidx.compose.animation.core.Animatable
@@ -1417,10 +1417,21 @@ private fun IndividualEffectRow(
         
         Spacer(modifier = Modifier.height(8.dp))
         
+        val strengthSliderState = remember(maxStrength) {
+            androidx.compose.material3.SliderState(
+                value = strength.toFloat(),
+                trackRange = 0f..maxStrength.toFloat()
+            )
+        }
+        LaunchedEffect(strength) {
+            val target = strength.toFloat()
+            if (strengthSliderState.value != target) {
+                strengthSliderState.value = target
+            }
+        }
         Slider(
-            value = strength.toFloat(),
+            state = strengthSliderState,
             onValueChange = { onStrengthChange(it.roundToInt()) },
-            valueRange = 0f..maxStrength.toFloat(),
             enabled = isEnabled,
             modifier = Modifier.fillMaxWidth(),
             track = { sliderState ->
@@ -1473,8 +1484,16 @@ private fun VolumeControlCard(
                 )
                 
                 Column(modifier = Modifier.weight(1f)) {
+                    val volumeSliderState = remember {
+                        androidx.compose.material3.SliderState(value = volume)
+                    }
+                    LaunchedEffect(volume) {
+                        if (volumeSliderState.value != volume) {
+                            volumeSliderState.value = volume
+                        }
+                    }
                     Slider(
-                        value = volume,
+                        state = volumeSliderState,
                         onValueChange = { newValue ->
                             val currentPercent = (newValue * 100).roundToInt()
                             val lastPercent = (lastHapticValue * 100).roundToInt()
@@ -1684,18 +1703,29 @@ private fun HybridHorizontalSlider(
         }
 
         Box(modifier = Modifier.weight(1f)) {
+            val bandSliderState = remember {
+                androidx.compose.material3.SliderState(
+                    value = level.toFloat(),
+                    steps = 0,
+                    trackRange = -15f..15f
+                )
+            }
+            LaunchedEffect(level) {
+                val target = level.toFloat()
+                if (bandSliderState.value != target) {
+                    bandSliderState.value = target
+                }
+            }
             androidx.compose.material3.Slider(
-                value = level.toFloat(),
-                onValueChange = { 
+                state = bandSliderState,
+                onValueChange = {
                     val intVal = it.roundToInt()
                     if (intVal != lastHapticValue) {
                         hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         lastHapticValue = intVal
                     }
-                    onLevelChanged(intVal) 
+                    onLevelChanged(intVal)
                 },
-                valueRange = -15f..15f,
-                steps = 0,
                 enabled = isEnabled,
                 modifier = Modifier.fillMaxWidth(),
                 track = { sliderState ->

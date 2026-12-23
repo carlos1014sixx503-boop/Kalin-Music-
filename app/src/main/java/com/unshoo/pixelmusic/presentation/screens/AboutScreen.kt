@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.presentation.screens
+package com.unshoo.pixelmusic.presentation.screens
 
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -16,6 +16,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -103,6 +104,7 @@ import com.unshoo.pixelmusic.presentation.components.SmartImage
 import com.unshoo.pixelmusic.presentation.navigation.Screen
 import com.unshoo.pixelmusic.presentation.navigation.navigateSafely
 import com.unshoo.pixelmusic.presentation.viewmodel.PlayerViewModel
+import com.unshoo.pixelmusic.ui.theme.KalinGoldAccent
 import kotlinx.coroutines.launch
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import kotlin.math.roundToInt
@@ -120,10 +122,20 @@ private data class Contributor(
     val contributions: Int? = null,
 )
 
+private val KalinEditionMaintainer = Contributor(
+    id = "kalin_music",
+    displayName = "Kalin Music",
+    role = "Kalin Music Edition (GPL v3.0 Fork)",
+    detail = "Customized dark purple & gold edition by @carlos1014sixx503-boop, built with respect on the open-source PixelMusic / PixelPlayer foundation.",
+    badge = "This edition",
+    iconRes = R.drawable.round_developer_board_24,
+    githubUrl = "https://github.com/carlos1014sixx503-boop/Kalin-Music-",
+)
+
 private val CoreMaintainer = Contributor(
     id = "unshoo",
     displayName = "@unshoo",
-    role = "FOSS Maintainer",
+    role = "Original PixelMusic FOSS Maintainer",
     detail = "Maintains PixelMusic. GitHub and Telegram: @unshoo.",
     avatarUrl = "https://github.com/ianshulyadav.png",
     iconRes = R.drawable.round_developer_board_24,
@@ -143,6 +155,7 @@ private val NonFossMaintainer = Contributor(
 )
 
 private val AboutMaintainers = listOf(
+    KalinEditionMaintainer,
     CoreMaintainer,
     NonFossMaintainer,
 )
@@ -409,17 +422,15 @@ private fun AboutHeroCard(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.pixelplayer_base_monochrome),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(10.dp).size(28.dp),
-                        )
-                    }
+                    Image(
+                        painter = painterResource(R.drawable.kalin_music_logo),
+                        contentDescription = stringResource(R.string.app_name),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(CircleShape)
+                            .border(2.dp, KalinGoldAccent, CircleShape),
+                    )
 
                     Spacer(modifier = Modifier.width(12.dp))
 
@@ -431,6 +442,7 @@ private fun AboutHeroCard(
                             text = stringResource(R.string.about_app_name),
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.secondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )

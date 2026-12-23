@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.presentation.components.player
+package com.unshoo.pixelmusic.presentation.components.player
 
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,6 +40,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.unshoo.pixelmusic.R
 import com.unshoo.pixelmusic.presentation.components.LocalMaterialTheme
+import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
+import com.unshoo.pixelmusic.ui.theme.kalinGlassBorderBrush
+import com.unshoo.pixelmusic.ui.theme.kalinGlassSurface
+import com.unshoo.pixelmusic.ui.theme.kalinNeonAura
+import com.unshoo.pixelmusic.ui.theme.kalinPlayOrbBrush
 import kotlinx.coroutines.delay
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
@@ -137,8 +143,11 @@ fun AnimatedPlaybackControls(
                 modifier = Modifier
                     .weight(prevWeight)
                     .fillMaxHeight()
-                    .clip(CircleShape)
-                    .background(colorPreviousButton)
+                    .kalinGlassSurface(
+                        shape = CircleShape,
+                        containerColor = KalinGlassColors.GlassFillDark,
+                        borderWidth = 1.1.dp
+                    )
                     .clickable {
                         lastClicked = PlaybackButtonType.PREVIOUS
                         onPrevious()
@@ -148,7 +157,7 @@ fun AnimatedPlaybackControls(
                 Icon(
                     imageVector = Icons.Rounded.SkipPrevious,
                     contentDescription = stringResource(R.string.previous_track),
-                    tint = tintPreviousIcon,
+                    tint = KalinGlassColors.PearlText,
                     modifier = Modifier.size(iconSize)
                 )
             }
@@ -177,8 +186,18 @@ fun AnimatedPlaybackControls(
                 modifier = Modifier
                     .weight(playWeight)
                     .fillMaxHeight()
+                    .kalinNeonAura(
+                        color = KalinGlassColors.NeonPurple,
+                        alpha = 0.68f,
+                        radiusScale = 1.45f
+                    )
                     .clip(playShape)
-                    .background(colorPlayPause)
+                    .background(brush = kalinPlayOrbBrush(), shape = playShape)
+                    .border(
+                        width = 1.4.dp,
+                        brush = kalinGlassBorderBrush(brightAlpha = 0.80f, violetAlpha = 0.90f, cyanAlpha = 0.56f),
+                        shape = playShape
+                    )
                     .clickable {
                         lastClicked = PlaybackButtonType.PLAY_PAUSE
                         hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -188,7 +207,7 @@ fun AnimatedPlaybackControls(
             ) {
                 MorphingPlayPauseIcon(
                     isPlaying = playPauseVisualState,
-                    tint = tintPlayPauseIcon,
+                    tint = KalinGlassColors.PearlText,
                     size = playPauseIconSize
                 )
             }
@@ -202,8 +221,11 @@ fun AnimatedPlaybackControls(
                 modifier = Modifier
                     .weight(nextWeight)
                     .fillMaxHeight()
-                    .clip(CircleShape)
-                    .background(colorNextButton)
+                    .kalinGlassSurface(
+                        shape = CircleShape,
+                        containerColor = KalinGlassColors.GlassFillDark,
+                        borderWidth = 1.1.dp
+                    )
                     .clickable {
                         lastClicked = PlaybackButtonType.NEXT
                         onNext()
@@ -213,7 +235,7 @@ fun AnimatedPlaybackControls(
                 Icon(
                     imageVector = Icons.Rounded.SkipNext,
                     contentDescription = stringResource(R.string.next_track),
-                    tint = tintNextIcon,
+                    tint = KalinGlassColors.PearlText,
                     modifier = Modifier.size(iconSize)
                 )
             }

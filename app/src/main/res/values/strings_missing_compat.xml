@@ -1,0 +1,314 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_toggle_off">Off</string>
+    <string name="a11y_toggle_on">On</string>
+    <string name="about_link_fdroid_subtitle">Get updates via F-Droid</string>
+    <string name="about_link_fdroid_title">F-Droid</string>
+    <string name="about_link_source_subtitle">View the source repository on GitHub</string>
+    <string name="about_link_source_title">Source Code</string>
+    <string name="about_project_subtitle">Open-source music player</string>
+    <string name="about_project_title">About Project</string>
+    <string name="about_support_body">Kalin Music is free and open-source software maintained by the community.</string>
+    <string name="about_support_chip_ci">Nightly builds</string>
+    <string name="about_support_chip_foss">Open source</string>
+    <string name="about_support_chip_streaming">Cloud streaming</string>
+    <string name="about_support_cta">Support development</string>
+    <string name="about_support_eyebrow">Support</string>
+    <string name="about_support_title">Support Kalin Music</string>
+
+    <string name="accounts_listenbrainz_connect">Connect</string>
+    <string name="accounts_listenbrainz_connect_failed">Could not connect to ListenBrainz</string>
+    <string name="accounts_listenbrainz_custom_server">Scrobbling to %1$s</string>
+    <string name="accounts_listenbrainz_get_token">Get user token</string>
+    <string name="accounts_listenbrainz_invalid_url">Enter a valid server URL</string>
+    <string name="accounts_listenbrainz_needs_reauth">Reconnect required</string>
+    <string name="accounts_listenbrainz_now_playing_format">%1$s — %2$s</string>
+    <string name="accounts_listenbrainz_now_playing_idle">Nothing playing</string>
+    <string name="accounts_listenbrainz_now_playing_label">Now playing</string>
+    <string name="accounts_listenbrainz_reconnect">Reconnect</string>
+    <string name="accounts_listenbrainz_scrobble_jellyfin">Scrobble Jellyfin tracks</string>
+    <string name="accounts_listenbrainz_scrobble_local">Scrobble local tracks</string>
+    <string name="accounts_listenbrainz_scrobble_navidrome">Scrobble Navidrome tracks</string>
+    <string name="accounts_listenbrainz_server_hint">https://api.listenbrainz.org</string>
+    <string name="accounts_listenbrainz_server_supporting">Leave blank to use the official ListenBrainz server</string>
+    <string name="accounts_listenbrainz_stat_listens">Listens</string>
+    <string name="accounts_listenbrainz_stat_queued">Queued</string>
+    <string name="accounts_listenbrainz_title">ListenBrainz</string>
+    <string name="accounts_listenbrainz_toggle_hint">Send played tracks to your ListenBrainz history</string>
+    <string name="accounts_listenbrainz_token_dialog_body">Paste your ListenBrainz user token from your profile settings.</string>
+    <string name="accounts_listenbrainz_token_dialog_title">ListenBrainz Token</string>
+    <string name="accounts_listenbrainz_token_hint">User token</string>
+
+    <string name="audio_bookmarks_back_to_top">Back to top</string>
+    <string name="audio_bookmarks_cd_add">Add bookmark</string>
+    <string name="audio_bookmarks_cd_open">Open bookmark</string>
+    <string name="audio_bookmarks_clear_filter">Clear filter</string>
+    <string name="audio_bookmarks_name_label">Bookmark name</string>
+
+    <string name="auth_local_network_permission_denied">Local network permission denied</string>
+    <string name="auth_navidrome_server_placeholder">https://music.example.com</string>
+    <string name="auth_select_libraries_confirm">Confirm</string>
+    <string name="auth_select_libraries_subtitle">Choose which libraries to sync</string>
+    <string name="auth_select_libraries_title">Select libraries</string>
+    <string name="auth_use_http">Use HTTP (insecure)</string>
+
+    <string name="backup_encrypt_subtitle">Protect your backup file with a password</string>
+    <string name="backup_encrypt_title">Encrypt backup</string>
+    <string name="backup_encrypted_prompt_body">Enter the password used when this backup was created.</string>
+    <string name="backup_encrypted_prompt_title">Encrypted backup</string>
+    <string name="backup_password_confirm_hint">Confirm password</string>
+    <string name="backup_password_hint">Password</string>
+    <string name="backup_password_mismatch">Passwords do not match</string>
+    <string name="backup_password_too_short">Password is too short</string>
+    <string name="backup_unlock">Unlock</string>
+    <string name="backup_wrong_password">Incorrect password</string>
+
+    <string name="batch_edit_cover_art_heading">Cover art</string>
+    <string name="batch_edit_cover_art_hint">This will replace cover art for all %d selected songs</string>
+    <string name="batch_edit_failed">Failed to update songs</string>
+    <string name="batch_edit_info_message">Leave a field unchanged to keep each song\'s existing value.</string>
+    <string name="batch_edit_mixed_values">Mixed values</string>
+    <string name="batch_edit_multiple_covers">Multiple covers</string>
+    <string name="batch_edit_optional">Optional</string>
+    <string name="batch_edit_partial_success">Updated %1$d of %2$d songs</string>
+    <string name="batch_edit_remove_all_art">Remove all art</string>
+    <string name="batch_edit_set_cover_art">Set cover art</string>
+    <string name="batch_edit_success">Updated %1$d songs</string>
+    <string name="batch_edit_toolbar_title">Edit %d songs</string>
+
+    <string name="cd_about_open_link">Open %1$s</string>
+    <string name="cd_add_selected_albums_to_queue">Add selected albums to queue</string>
+    <string name="cd_album_art_of">Album art for %1$s</string>
+    <string name="cd_album_art_placeholder">Album art placeholder for %1$s</string>
+    <string name="cd_artist_format">Artist: %1$s</string>
+    <string name="cd_choose_song_tone">Choose tone type</string>
+    <string name="cd_cover_art">Cover art</string>
+    <string name="cd_genre_illustration">Genre illustration</string>
+    <string name="cd_open_telegram_profile">Open Telegram</string>
+    <string name="cd_play_artist">Play artist</string>
+    <string name="cd_play_playlist">Play playlist</string>
+    <string name="cd_play_selected_albums">Play selected albums</string>
+    <string name="cd_play_selected_albums_next">Play selected albums next</string>
+    <string name="cd_show_controls">Show controls</string>
+    <string name="cd_toggle_grid_list">Toggle grid or list view</string>
+
+    <string name="cloud_album_download">Download album</string>
+    <string name="cloud_album_remove_downloads">Remove album downloads</string>
+    <string name="cloud_download_action">Download</string>
+    <string name="cloud_download_selected">Download selected</string>
+    <string name="cloud_download_selected_count">Download %1$d tracks</string>
+    <string name="cloud_download_selected_started">Preparing %1$d tracks for offline listening</string>
+    <string name="cloud_playlist_download">Download playlist</string>
+
+    <string name="dash_last_synced_format">Last synced: %1$s</string>
+    <string name="dash_libraries_all">All libraries</string>
+    <string name="dash_libraries_all_subtitle">Sync music from every available library</string>
+    <string name="dash_libraries_change">Change</string>
+    <string name="dash_libraries_folder_subtitle">Music folder</string>
+    <string name="dash_libraries_load_failed">Failed to load libraries</string>
+    <string name="dash_libraries_more_count">+%1$d more</string>
+    <string name="dash_libraries_not_music">Not a music library</string>
+    <string name="dash_libraries_selected_count">%1$d of %2$d selected</string>
+    <string name="dash_libraries_sheet_subtitle">Choose libraries to include in sync</string>
+    <string name="dash_libraries_sync_needed">Sync needed to apply changes</string>
+    <string name="dash_libraries_title">Libraries</string>
+    <string name="dash_library_playlist_title">Playlists</string>
+
+    <string name="device_capabilities_advanced_diagnostics_description">Collect extra timing metrics to help diagnose playback or UI stalls.</string>
+    <string name="device_capabilities_advanced_diagnostics_expires">Active until %1$s</string>
+    <string name="device_capabilities_advanced_diagnostics_mark_lag">Mark lag event</string>
+    <string name="device_capabilities_advanced_diagnostics_marked">Lag event marked</string>
+    <string name="device_capabilities_advanced_diagnostics_title">Advanced diagnostics</string>
+    <string name="device_capabilities_report_copied">Report copied to clipboard</string>
+    <string name="device_capabilities_report_copy">Copy report</string>
+    <string name="device_capabilities_report_description">Generate a device capability and diagnostics summary.</string>
+    <string name="device_capabilities_report_generate">Generate report</string>
+    <string name="device_capabilities_report_regenerate">Regenerate report</string>
+    <string name="device_capabilities_report_share">Share report</string>
+    <string name="device_capabilities_report_share_title">Share diagnostics report</string>
+    <string name="device_capabilities_report_title">Diagnostics report</string>
+
+    <string name="duplicates_group_count">Copies: %1$d</string>
+    <string name="duplicates_group_title_format">%1$s — %2$s</string>
+    <string name="duplicates_none">No duplicate songs found</string>
+    <string name="duplicates_summary">Groups: %1$d · Tracks: %2$d</string>
+    <string name="duplicates_title">Duplicate Songs</string>
+
+    <string name="edit_song_add_custom_field">Add custom field</string>
+    <string name="edit_song_custom_field_name">Field name</string>
+    <string name="edit_song_custom_field_value">Field value</string>
+    <string name="edit_song_custom_metadata_description">Add or edit custom audio metadata tags.</string>
+    <string name="edit_song_custom_metadata_formats">Supported formats vary by container type.</string>
+    <string name="edit_song_custom_metadata_heading">Custom metadata</string>
+    <string name="edit_song_custom_metadata_invalid">Invalid metadata field name</string>
+    <string name="edit_song_rating">Rating</string>
+    <string name="edit_song_rating_not_set">Not set</string>
+    <string name="edit_song_remove_custom_field">Remove field</string>
+
+    <string name="equalizer_action_save_new">Save new</string>
+    <string name="folder_state_excluded">Excluded</string>
+    <string name="folder_state_included">Included</string>
+    <string name="language_zh_rCN">中文（简体）</string>
+
+    <string name="library_tab_albums">Albums</string>
+    <string name="library_tab_artists">Artists</string>
+    <string name="library_tab_folders">Folders</string>
+    <string name="library_tab_liked">Liked</string>
+    <string name="library_tab_playlists">Playlists</string>
+    <string name="library_tab_songs">Songs</string>
+
+    <string name="lyrics_remote_disabled">Online lyrics lookup is disabled in Settings.</string>
+
+    <string name="musicbrainz_applied">Metadata applied from MusicBrainz</string>
+    <string name="musicbrainz_choose_match">Choose a MusicBrainz match</string>
+    <string name="musicbrainz_lookup">Lookup metadata</string>
+    <string name="musicbrainz_lookup_failed">MusicBrainz lookup failed</string>
+    <string name="musicbrainz_match_score">%1$d%% match</string>
+    <string name="musicbrainz_no_results">No matching releases found</string>
+    <string name="musicbrainz_save_failed_fallback">Failed to save MusicBrainz metadata</string>
+    <string name="musicbrainz_search_failed_fallback">Failed to search MusicBrainz</string>
+    <string name="musicbrainz_searching">Searching MusicBrainz…</string>
+
+    <string name="player_albums_added_to_queue_format">%1$d albums added to queue</string>
+    <string name="player_albums_will_play_next_format">%1$d albums will play next</string>
+    <string name="player_could_not_add_albums_next">Could not queue selected albums next</string>
+    <string name="player_could_not_add_albums_queue">Could not add selected albums to queue</string>
+    <string name="player_error_skipping">Playback error, skipping to next track</string>
+    <string name="player_only_first_n_albums_added_queue">Only the first %1$d albums were added to queue</string>
+    <string name="player_only_first_n_albums_next">Only the first %1$d albums were set to play next</string>
+
+    <string name="playlist_created_songs_added_toast">Playlist created and songs added</string>
+    <string name="playlist_saved_toast">Playlist saved</string>
+    <string name="playlist_songs_added_toast">Songs added to playlist</string>
+
+    <string name="presentation_batch_b_playlist_empty_smart_body">No songs match this smart playlist\'s rules yet.</string>
+    <string name="presentation_batch_e_creation_mode_describe">Describe</string>
+    <string name="presentation_batch_e_creation_mode_describe_subtitle">Build a playlist from a short description</string>
+    <string name="presentation_batch_e_describe_generate">Generate</string>
+    <string name="presentation_batch_e_describe_no_matches">No matching songs found</string>
+    <string name="presentation_batch_e_describe_playlist_hint">e.g. upbeat late-night synthwave</string>
+    <string name="presentation_batch_e_describe_playlist_subtitle">Match songs in your library using keywords, genres, or mood.</string>
+    <string name="presentation_batch_e_describe_playlist_title">Describe playlist</string>
+    <string name="presentation_batch_e_describe_regenerate">Regenerate</string>
+    <string name="presentation_batch_e_describe_save">Save playlist</string>
+
+    <plurals name="presentation_batch_e_describe_result_count">
+        <item quantity="one">%d song matched</item>
+        <item quantity="other">%d songs matched</item>
+    </plurals>
+
+    <string name="presentation_batch_f_adjust_cover_hint">Pinch and drag to frame the cover image</string>
+    <string name="presentation_batch_f_adjust_cover_title">Adjust cover</string>
+    <string name="presentation_batch_f_change">Change</string>
+    <string name="presentation_batch_f_edit_cover_title">Edit cover</string>
+    <string name="presentation_batch_f_remove">Remove</string>
+
+    <string name="presentation_batch_g_beta_sheet_welcome_body_stable">Welcome to Kalin Music.</string>
+    <string name="presentation_batch_g_changelog_sec_initial_release">Initial release</string>
+    <string name="presentation_batch_g_changelog_sec_release_readiness">Release readiness</string>
+    <string name="presentation_batch_g_changelog_sec_removed_for_foss">Open-source build changes</string>
+    <string name="presentation_batch_g_changelog_sec_security_privacy">Security &amp; privacy</string>
+    <string name="presentation_batch_g_changelog_sec_under_the_hood">Under the hood</string>
+    <string name="presentation_batch_g_topbar_build_debug">Debug</string>
+    <string name="presentation_batch_g_topbar_build_stable">Stable</string>
+
+    <string name="setcat_about_pixelplayer_subtitle">Version, licenses, and project info</string>
+    <string name="setcat_about_pixelplayer_title">About Kalin Music</string>
+    <string name="setcat_app_language_desc">Choose the display language for the app</string>
+    <string name="setcat_app_language_label">App language</string>
+    <string name="setcat_audio_output_mode_description">Select how audio is routed to your output device</string>
+    <string name="setcat_audio_output_mode_direct">Direct</string>
+    <string name="setcat_audio_output_mode_direct_description">Bypass additional mixing where supported</string>
+    <string name="setcat_audio_output_mode_pcm_float">PCM float</string>
+    <string name="setcat_audio_output_mode_pcm_float_description">Higher precision floating-point audio output</string>
+    <string name="setcat_audio_output_mode_pcm_float_unsupported">Not supported on this device</string>
+    <string name="setcat_audio_output_mode_system_default">System default</string>
+    <string name="setcat_audio_output_mode_system_default_description">Use standard Android audio output</string>
+    <string name="setcat_audio_output_mode_title">Audio output mode</string>
+    <string name="setcat_external_artist_images_subtitle">Fetch artist photos from online sources</string>
+    <string name="setcat_external_artist_images_title">Online artist images</string>
+    <string name="setcat_external_lyrics_subtitle">Fetch synchronized lyrics from LRCLIB</string>
+    <string name="setcat_external_lyrics_title">Online lyrics</string>
+    <string name="setcat_find_duplicates_subtitle">Scan your library for duplicate audio tracks</string>
+    <string name="setcat_find_duplicates_title">Find duplicates</string>
+    <string name="setcat_global_now_playing_theme_subtitle">Apply the current track\'s palette across the whole app</string>
+    <string name="setcat_global_now_playing_theme_title">Global Now Playing theme</string>
+    <string name="setcat_keep_screen_awake_subtitle">Keep the screen on while music is playing</string>
+    <string name="setcat_keep_screen_awake_title">Keep screen awake</string>
+    <string name="setcat_language_arabic">العربية</string>
+    <string name="setcat_language_norwegian_bokmal">Norsk bokmål</string>
+    <string name="setcat_language_turkish">Türkçe</string>
+    <string name="setcat_m3u_sync_disabled_subtitle">Keep local playlists synced with an M3U folder</string>
+    <string name="setcat_m3u_sync_enabled_subtitle">Syncing with %1$s</string>
+    <string name="setcat_m3u_sync_now_subtitle">Run a two-way sync with the selected folder</string>
+    <string name="setcat_m3u_sync_now_title">Sync now</string>
+    <string name="setcat_m3u_sync_result">%1$d changed · %2$d conflicts · %3$d unresolved</string>
+    <string name="setcat_m3u_sync_section">M3U Playlist Sync</string>
+    <string name="setcat_m3u_sync_selected_folder">Selected folder</string>
+    <string name="setcat_m3u_sync_title">Sync M3U playlists</string>
+    <string name="setcat_online_services">Online services</string>
+    <string name="setcat_playback_speed">Playback speed</string>
+    <string name="setcat_smart_crossfade_subtitle">Adjust transition duration automatically between tracks</string>
+    <string name="setcat_smart_crossfade_title">Smart crossfade</string>
+
+    <string name="settings_search_hint">Search settings</string>
+    <string name="settings_search_no_results">No results for \"%1$s\"</string>
+    <string name="settings_search_section_related">Related</string>
+    <string name="settings_search_section_top_matches">Top matches</string>
+
+    <string name="setup_external_artist_images_description">Optionally download artist artwork from Deezer.</string>
+    <string name="setup_external_artist_images_title">Artist images</string>
+    <string name="setup_external_lyrics_description">Optionally fetch synced lyrics from LRCLIB.</string>
+    <string name="setup_external_lyrics_title">Online lyrics</string>
+    <string name="setup_external_services_footer">You can change these preferences later in Settings.</string>
+    <string name="setup_external_services_subtitle">Choose which optional online features to enable.</string>
+    <string name="setup_external_services_title">Online services</string>
+
+    <string name="song_info_choose_tone">Set as tone</string>
+    <string name="song_info_ringtone_failed">Could not set tone: %1$s</string>
+    <string name="song_info_ringtone_local_only">Only local audio files can be set as a tone</string>
+    <string name="song_info_ringtone_missing_file">Audio file could not be found</string>
+    <string name="song_info_ringtone_permission_missing">Permission to modify system settings is required</string>
+    <string name="song_info_ringtone_permission_prompt">Allow modifying system settings to set tones</string>
+    <string name="song_info_set_as_short">Set as</string>
+    <string name="song_info_tone_alarm_label">Alarm</string>
+    <string name="song_info_tone_alarm_subtitle">Use as your alarm sound</string>
+    <string name="song_info_tone_alarm_title">Alarm sound</string>
+    <string name="song_info_tone_confirm_action">Set tone</string>
+    <string name="song_info_tone_confirm_body">Set \"%1$s\" as your %2$s?</string>
+    <string name="song_info_tone_confirm_title">Confirm tone</string>
+    <string name="song_info_tone_notification_label">Notification</string>
+    <string name="song_info_tone_notification_subtitle">Use as your notification sound</string>
+    <string name="song_info_tone_notification_title">Notification sound</string>
+    <string name="song_info_tone_picker_body">Choose where to use this track as a system sound.</string>
+    <string name="song_info_tone_picker_title">Choose tone type</string>
+    <string name="song_info_tone_ringtone_label">Ringtone</string>
+    <string name="song_info_tone_ringtone_subtitle">Use as your default ringtone</string>
+    <string name="song_info_tone_ringtone_title">Ringtone</string>
+    <string name="song_info_tone_success">Set %1$s as %2$s.</string>
+
+    <string name="sync_failed_toast">Library sync failed. Pull down to refresh and try again.</string>
+    <string name="sync_preparing_library">Preparing library…</string>
+    <string name="sync_scanned_count">Scanned %1$d of %2$d songs</string>
+
+    <string-array name="presentation_batch_g_changelog_v020_whats_new">
+        <item>Kalin Music 0.2.0 release with refreshed Material 3 Expressive player and library views</item>
+        <item>Expanded cloud streaming and offline download support for Navidrome and Jellyfin</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_v020_improvements">
+        <item>Improved artwork caching, lyrics sync controls, and audio metadata editing</item>
+        <item>Refined adaptive navigation and smooth corner rendering</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_v020_under_the_hood">
+        <item>Updated Media3 audio engine and database synchronization pipeline</item>
+        <item>Added diagnostics reporting and M3U playlist sync reliability improvements</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_070_whats_new">
+        <item>Initial open-source Kalin Music release</item>
+        <item>Local Hi-Res audio playback, equalizer, synced lyrics, and smart playlists</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_070_added">
+        <item>Local-first privacy defaults and backup encryption support</item>
+        <item>Home screen Glance widgets and Quick Settings tiles</item>
+    </string-array>
+</resources>

@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.presentation.screens
+package com.unshoo.pixelmusic.presentation.screens
 
 import com.unshoo.pixelmusic.presentation.navigation.navigateSafely
 import com.unshoo.pixelmusic.presentation.navigation.navigateSafelyReplacing
@@ -106,6 +106,11 @@ import com.unshoo.pixelmusic.presentation.viewmodel.PlayerViewModel
 import com.unshoo.pixelmusic.presentation.viewmodel.SettingsViewModel
 import com.unshoo.pixelmusic.presentation.viewmodel.StatsViewModel
 import com.unshoo.pixelmusic.ui.theme.ExpTitleTypography
+import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
+import com.unshoo.pixelmusic.ui.theme.KalinLiquidBackdrop
+import com.unshoo.pixelmusic.ui.theme.kalinGlassSurface
+import com.unshoo.pixelmusic.ui.theme.kalinNeonAura
+import com.unshoo.pixelmusic.ui.theme.kalinPlayOrbBrush
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
@@ -290,8 +295,10 @@ fun HomeScreen(
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
+        KalinLiquidBackdrop(intensity = 1.0f)
         Scaffold(
             modifier = Modifier.fillMaxSize(),
+            containerColor = Color.Transparent,
             topBar = {
                 HomeGradientTopBar(
                     onNavigationIconClick = {
@@ -304,7 +311,7 @@ fun HomeScreen(
                         showBetaInfoBottomSheet = true
                     },
                     onStreamingClick = {
-                          showStreamingProviderSheet = true
+                        showStreamingProviderSheet = true
                     },
                     onMenuClick = {
                     },
@@ -316,7 +323,7 @@ fun HomeScreen(
                 state = listState,
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background),
+                    .background(Color.Transparent),
                 contentPadding = PaddingValues(
                     top = innerPadding.calculateTopPadding(),
                     bottom = paddingValuesParent.calculateBottomPadding()
@@ -480,9 +487,9 @@ fun HomeScreen(
                     brush = Brush.verticalGradient(
                         colorStops = arrayOf(
                             0.0f to Color.Transparent,
-                            0.2f to Color.Transparent,
-                            0.8f to MaterialTheme.colorScheme.surfaceContainerLowest,
-                            1.0f to MaterialTheme.colorScheme.surfaceContainerLowest
+                            0.35f to Color.Transparent,
+                            0.85f to KalinGlassColors.VoidBlack.copy(alpha = 0.72f),
+                            1.0f to KalinGlassColors.VoidBlack.copy(alpha = 0.90f)
                         )
                     )
                 )
@@ -648,38 +655,62 @@ fun YourMixHeader(
 
     val titleStyle = rememberYourMixTitleStyle()
 
+    val cardShape = AbsoluteSmoothCornerShape(
+        cornerRadiusTL = 28.dp,
+        smoothnessAsPercentTR = 60,
+        cornerRadiusBR = 28.dp,
+        smoothnessAsPercentTL = 60,
+        cornerRadiusBL = 28.dp,
+        smoothnessAsPercentBR = 60,
+        cornerRadiusTR = 28.dp,
+        smoothnessAsPercentBL = 60,
+    )
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(256.dp)
-            .padding(16.dp)
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .height(228.dp)
+            .kalinGlassSurface(
+                shape = cardShape,
+                containerColor = KalinGlassColors.GlassFillElevated,
+                borderWidth = 1.2.dp,
+                highlightGlow = true
+            )
+            .padding(20.dp)
     ) {
         Column(
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(top = 48.dp, start = 12.dp)
+                .padding(top = 12.dp, start = 4.dp, end = 88.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
                 text = stringResource(R.string.home_your_mix_title),
                 style = titleStyle,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier
+                color = KalinGlassColors.PearlText
             )
 
             Text(
                 text = song,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                modifier = Modifier.padding(start = 8.dp)
+                color = KalinGlassColors.LavenderMuted,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 4.dp)
             )
         }
         LargeExtendedFloatingActionButton(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = 12.dp),
+                .kalinNeonAura(
+                    color = if (isShuffleEnabled) KalinGlassColors.NeonOrchid else KalinGlassColors.ElectricViolet,
+                    alpha = 0.65f,
+                    radiusScale = 1.35f
+                ),
             onClick = onPlayShuffled,
-            containerColor = if (isShuffleEnabled) colors.primary else colors.tertiaryContainer,
-            contentColor = if (isShuffleEnabled) colors.onPrimary else colors.onTertiaryContainer,
+            containerColor = if (isShuffleEnabled) KalinGlassColors.NeonOrchid else KalinGlassColors.ElectricViolet.copy(alpha = 0.86f),
+            contentColor = KalinGlassColors.PearlText,
             shape = AbsoluteSmoothCornerShape(
                 cornerRadiusTL = buttonCorners,
                 smoothnessAsPercentTR = 60,
@@ -694,7 +725,7 @@ fun YourMixHeader(
             Icon(
                 painter = painterResource(R.drawable.rounded_shuffle_24),
                 contentDescription = stringResource(R.string.cd_shuffle_play),
-                modifier = Modifier.size(36.dp)
+                modifier = Modifier.size(34.dp)
             )
         }
     }

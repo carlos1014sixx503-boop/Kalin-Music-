@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.presentation.components
+package com.unshoo.pixelmusic.presentation.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -165,14 +165,24 @@ fun TimerOptionsBottomSheet(
                             )
                         )
                 ) {
+                    val timerSliderState = remember(predefinedTimes.size) {
+                        androidx.compose.material3.SliderState(
+                            value = timerSliderPosition,
+                            steps = predefinedTimes.size - 2,
+                            trackRange = 0f..(predefinedTimes.size - 1).toFloat(),
+                        )
+                    }
+                    LaunchedEffect(timerSliderPosition) {
+                        if (timerSliderState.value != timerSliderPosition) {
+                            timerSliderState.value = timerSliderPosition
+                        }
+                    }
                     Slider(
-                        value = timerSliderPosition,
+                        state = timerSliderState,
                         onValueChange = {
                             timerSliderPosition = it
                             isTimerMode = true
                         },
-                        valueRange = 0f..(predefinedTimes.size - 1).toFloat(),
-                        steps = predefinedTimes.size - 2,
                         enabled = isTimerMode || counterSliderPosition == 1f,
                         onValueChangeFinished = {
                             val selectedIndexOnFinish = timerSliderPosition.roundToInt()
@@ -246,14 +256,24 @@ fun TimerOptionsBottomSheet(
                             shape = RoundedCornerShape(18.dp)
                         )
                 ) {
+                    val counterSliderState = remember {
+                        androidx.compose.material3.SliderState(
+                            value = counterSliderPosition,
+                            steps = 8,
+                            trackRange = 1f..10f,
+                        )
+                    }
+                    LaunchedEffect(counterSliderPosition) {
+                        if (counterSliderState.value != counterSliderPosition) {
+                            counterSliderState.value = counterSliderPosition
+                        }
+                    }
                     Slider(
-                        value = counterSliderPosition,
+                        state = counterSliderState,
                         onValueChange = {
                             counterSliderPosition = it
                             isTimerMode = false
                         },
-                        valueRange = 1f..10f,
-                        steps = 8,
                         enabled = !isTimerMode || timerSliderPosition == 0f,
                         onValueChangeFinished = {
                             onCancelTimer()

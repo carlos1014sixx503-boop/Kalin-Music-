@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.presentation.components
+package com.unshoo.pixelmusic.presentation.components
 
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
@@ -126,7 +126,10 @@ fun SongPickerBottomSheet(
     }
 }
 
-@OptIn(UnstableApi::class)
+@OptIn(
+    UnstableApi::class,
+    androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class
+)
 @Composable
 fun SongPickerContent(
     selectedSongIds: MutableMap<String, Boolean>,

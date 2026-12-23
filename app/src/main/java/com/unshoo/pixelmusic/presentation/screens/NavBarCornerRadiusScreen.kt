@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.presentation.screens
+package com.unshoo.pixelmusic.presentation.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -267,8 +267,19 @@ fun NavBarCornerRadiusContent(
                             )
 
                             Box(modifier = Modifier.weight(1f)) {
+                                val radiusSliderState = remember {
+                                    androidx.compose.material3.SliderState(
+                                        value = sliderValue,
+                                        trackRange = MIN_NAV_BAR_CORNER_RADIUS.toFloat()..MAX_NAV_BAR_CORNER_RADIUS.toFloat()
+                                    )
+                                }
+                                LaunchedEffect(sliderValue) {
+                                    if (radiusSliderState.value != sliderValue) {
+                                        radiusSliderState.value = sliderValue
+                                    }
+                                }
                                 Slider(
-                                    value = sliderValue,
+                                    state = radiusSliderState,
                                     onValueChange = {
                                         if (sliderValue != it) {
                                             if (it.toInt() != sliderValue.toInt()) {
@@ -277,7 +288,6 @@ fun NavBarCornerRadiusContent(
                                             sliderValue = it.safeRadius()
                                         }
                                     },
-                                    valueRange = MIN_NAV_BAR_CORNER_RADIUS.toFloat()..MAX_NAV_BAR_CORNER_RADIUS.toFloat(),
                                     colors = SliderDefaults.colors(
                                         thumbColor = MaterialTheme.colorScheme.primary,
                                         activeTrackColor = MaterialTheme.colorScheme.primary,

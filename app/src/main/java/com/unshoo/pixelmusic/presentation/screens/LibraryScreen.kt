@@ -1,4 +1,4 @@
-﻿@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package com.unshoo.pixelmusic.presentation.screens
 
@@ -257,6 +257,9 @@ import androidx.paging.LoadState
 import com.unshoo.pixelmusic.presentation.components.ExpressiveScrollBar
 import com.unshoo.pixelmusic.presentation.components.LibrarySortBottomSheet
 import com.unshoo.pixelmusic.presentation.components.subcomps.EnhancedSongListItem
+import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
+import com.unshoo.pixelmusic.ui.theme.KalinLiquidBackdrop
+import com.unshoo.pixelmusic.ui.theme.kalinGlassSurface
 import timber.log.Timber
 import java.io.File
 import kotlin.math.abs
@@ -753,85 +756,103 @@ fun LibraryScreen(
     val currentTab = tabTitles.getOrNull(currentTabIndex)?.toLibraryTabIdOrNull() ?: currentTabId
     val currentTabTitle = currentTab.displayTitle()
 
-    val headerContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+    val headerContainerColor = Color.Transparent
 
-    Scaffold(
-        modifier = Modifier.background(brush = gradientBrush),
-        topBar = {
-            Column(
-                modifier = Modifier.background(headerContainerColor)
-            ) {
-                TopAppBar(
-                    title = {
-                        if (isCompactNavigation) {
-                            LibraryNavigationCompactTitle(
-                                modifier = Modifier.padding(start = 2.dp),
-                                title = currentTabTitle,
-                                pageIndex = pagerState.currentPage,
-                                onClick = {
-                                    showTabSwitcherSheet = true
-                                },
-                                onSwipeLeft = {
-                                    scope.launch {
-                                        pagerState.animateScrollToPage(pagerState.currentPage + 1)
-                                    }
-                                },
-                                onSwipeRight = {
-                                    scope.launch {
-                                        if (pagerState.currentPage > 0) {
-                                            pagerState.animateScrollToPage(pagerState.currentPage - 1)
+    Box(modifier = Modifier.fillMaxSize()) {
+        KalinLiquidBackdrop(intensity = 0.95f)
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = Color.Transparent,
+            topBar = {
+                Column(
+                    modifier = Modifier.background(headerContainerColor)
+                ) {
+                    TopAppBar(
+                        title = {
+                            if (isCompactNavigation) {
+                                LibraryNavigationCompactTitle(
+                                    modifier = Modifier.padding(start = 2.dp),
+                                    title = currentTabTitle,
+                                    pageIndex = pagerState.currentPage,
+                                    onClick = {
+                                        showTabSwitcherSheet = true
+                                    },
+                                    onSwipeLeft = {
+                                        scope.launch {
+                                            pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                                        }
+                                    },
+                                    onSwipeRight = {
+                                        scope.launch {
+                                            if (pagerState.currentPage > 0) {
+                                                pagerState.animateScrollToPage(pagerState.currentPage - 1)
+                                            }
                                         }
                                     }
+                                )
+                            } else {
+                                Text(
+                                    modifier = Modifier.padding(start = 8.dp),
+                                    text = stringResource(R.string.presentation_batch_d_library_title),
+                                    fontFamily = RoundedSans,
+                                    fontWeight = FontWeight.Bold,
+                                    color = KalinGlassColors.PearlText,
+                                    fontSize = 36.sp,
+                                    letterSpacing = 0.5.sp
+                                )
+                            }
+                        },
+                        actions = {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.padding(end = 14.dp)
+                            ) {
+                                FilledIconButton(
+                                    modifier = Modifier.kalinGlassSurface(
+                                        shape = CircleShape,
+                                        containerColor = KalinGlassColors.GlassFillDark,
+                                        borderWidth = 1.dp
+                                    ),
+                                    colors = IconButtonDefaults.filledIconButtonColors(
+                                        containerColor = Color.Transparent,
+                                        contentColor = KalinGlassColors.PearlText
+                                    ),
+                                    onClick = {
+                                        navController.navigateSafely(Screen.AudioBookmarks.route)
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Bookmark,
+                                        contentDescription = stringResource(R.string.audio_bookmarks_cd_open)
+                                    )
                                 }
-                            )
-                        } else {
-                            Text(
-                                modifier = Modifier.padding(start = 8.dp),
-                                text = stringResource(R.string.presentation_batch_d_library_title),
-                                fontFamily = RoundedSans,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontSize = 40.sp,
-                                letterSpacing = 1.sp
-                            )
-                        }
-                    },
-                    actions = {
-                        FilledIconButton(
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            ),
-                            onClick = {
-                                navController.navigateSafely(Screen.AudioBookmarks.route)
+                                FilledIconButton(
+                                    modifier = Modifier.kalinGlassSurface(
+                                        shape = CircleShape,
+                                        containerColor = KalinGlassColors.GlassFillDark,
+                                        borderWidth = 1.dp
+                                    ),
+                                    colors = IconButtonDefaults.filledIconButtonColors(
+                                        containerColor = Color.Transparent,
+                                        contentColor = KalinGlassColors.PearlText
+                                    ),
+                                    onClick = {
+                                        navController.navigateSafely(Screen.Settings.route)
+                                    }
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.rounded_settings_24),
+                                        contentDescription = stringResource(R.string.presentation_batch_d_open_settings_cd)
+                                    )
+                                }
                             }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Bookmark,
-                                contentDescription = stringResource(R.string.audio_bookmarks_cd_open)
-                            )
-                        }
-                        FilledIconButton(
-                            modifier = Modifier.padding(end = 14.dp),
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            ),
-                            onClick = {
-                                navController.navigateSafely(Screen.Settings.route)
-                            }
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.rounded_settings_24),
-                                contentDescription = stringResource(R.string.presentation_batch_d_open_settings_cd)
-                            )
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = Color.Transparent,
-                        scrolledContainerColor = Color.Transparent
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = Color.Transparent,
+                            scrolledContainerColor = Color.Transparent
+                        )
                     )
-                )
                 if (!isCompactNavigation) {
                     val showTabIndicator = false
                     PrimaryScrollableTabRow(
@@ -927,7 +948,7 @@ fun LibraryScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(horizontal = 0.dp, vertical = 0.dp),
-                    color = MaterialTheme.colorScheme.surface,
+                    color = Color.Transparent,
                     shape = AbsoluteSmoothCornerShape(
                         cornerRadiusTL = 34.dp,
                         smoothnessAsPercentBL = 60,
@@ -1532,6 +1553,7 @@ fun LibraryScreen(
 
             }
         }
+    }
     }
 
 

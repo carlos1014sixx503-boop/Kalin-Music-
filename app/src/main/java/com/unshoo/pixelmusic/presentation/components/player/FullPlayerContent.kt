@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.presentation.components.player
+package com.unshoo.pixelmusic.presentation.components.player
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -143,6 +143,10 @@ import java.util.Locale
 import kotlin.math.roundToLong
 import com.unshoo.pixelmusic.presentation.components.WavySliderExpressive
 import com.unshoo.pixelmusic.presentation.components.ToggleSegmentButton
+import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
+import com.unshoo.pixelmusic.ui.theme.KalinLiquidBackdrop
+import com.unshoo.pixelmusic.ui.theme.KalinWaveformSeekBar
+import com.unshoo.pixelmusic.ui.theme.kalinGlassSurface
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.withContext
@@ -729,21 +733,24 @@ fun FullPlayerContent(
                         Box(
                             modifier = Modifier
                                 .width(56.dp)
-                                .height(42.dp),
+                                .height(48.dp),
                             contentAlignment = Alignment.CenterEnd
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(42.dp)
-                                    .clip(CircleShape)
-                                    .background(playerOnAccentColor.copy(alpha = 0.7f))
+                                    .size(44.dp)
+                                    .kalinGlassSurface(
+                                        shape = CircleShape,
+                                        containerColor = KalinGlassColors.GlassFillDark,
+                                        borderWidth = 1.dp
+                                    )
                                     .clickable(onClick = onCollapse),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.rounded_keyboard_arrow_down_24),
                                     contentDescription = stringResource(R.string.presentation_batch_g_player_cd_collapse),
-                                    tint = playerAccentColor
+                                    tint = KalinGlassColors.PearlText
                                 )
                             }
                         }
@@ -752,28 +759,34 @@ fun FullPlayerContent(
                         Row(
                             modifier = Modifier
                                 .padding(end = 14.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(42.dp)
-                                    .clip(CircleShape)
-                                    .background(playerOnAccentColor.copy(alpha = 0.7f))
+                                    .size(44.dp)
+                                    .kalinGlassSurface(
+                                        shape = CircleShape,
+                                        containerColor = KalinGlassColors.GlassFillDark,
+                                        borderWidth = 1.dp
+                                    )
                                     .clickable { showSaveBookmarkDialog = true },
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Bookmark,
                                     contentDescription = stringResource(R.string.audio_bookmarks_cd_add),
-                                    tint = playerAccentColor
+                                    tint = KalinGlassColors.PearlText
                                 )
                             }
                             Box(
                                 modifier = Modifier
-                                    .size(42.dp)
-                                    .clip(CircleShape)
-                                    .background(playerOnAccentColor.copy(alpha = 0.7f))
+                                    .size(44.dp)
+                                    .kalinGlassSurface(
+                                        shape = CircleShape,
+                                        containerColor = KalinGlassColors.GlassFillDark,
+                                        borderWidth = 1.dp
+                                    )
                                     .clickable {
                                         showSongInfoBottomSheet = true
                                         onShowQueueClicked()
@@ -783,7 +796,7 @@ fun FullPlayerContent(
                                 Icon(
                                     painter = painterResource(R.drawable.rounded_queue_music_24),
                                     contentDescription = stringResource(R.string.presentation_batch_g_player_cd_queue),
-                                    tint = playerAccentColor
+                                    tint = KalinGlassColors.PearlText
                                 )
                             }
                         }
@@ -804,6 +817,7 @@ fun FullPlayerContent(
                 .fillMaxSize()
                 .graphicsLayer { alpha = contentAlpha }
         ) {
+            KalinLiquidBackdrop(intensity = 0.85f)
             if (isLandscape) {
                 FullPlayerLandscapeContent(
                     paddingValues = paddingValues,
@@ -1735,21 +1749,18 @@ private fun EfficientSlider(
         }
     }
 
-    WavySliderExpressive(
-        value = { valueState.value },
+    KalinWaveformSeekBar(
+        valueProvider = { valueState.value },
         onValueChange = onValueChangeWithHaptics,
         onValueCommit = onValueCommit,
-        interactionSource = interactionSource,
-        activeTrackColor = activeTrackColor,
-        inactiveTrackColor = inactiveTrackColor,
-        thumbColor = thumbColor,
         isPlaying = isPlaying,
-        isVisible = isVisible,
-        trackEdgePadding = trackEdgePadding,
+        playedColor = KalinGlassColors.PearlText,
+        unplayedColor = Color(0xFF6B628A).copy(alpha = 0.55f),
+        glowColor = KalinGlassColors.NeonPurple,
         semanticsLabel = "Playback position",
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp, horizontal = 0.dp)
+            .padding(vertical = 4.dp, horizontal = trackEdgePadding)
     )
 }
 
@@ -2408,19 +2419,22 @@ private fun BottomToggleRow(
     val inactiveContentColor = LocalMaterialTheme.current.onSurface
 
 
+    val toggleShape = AbsoluteSmoothCornerShape(
+        cornerRadiusBL = rowCorners,
+        smoothnessAsPercentTR = 60,
+        cornerRadiusBR = rowCorners,
+        smoothnessAsPercentBL = 60,
+        cornerRadiusTL = rowCorners,
+        smoothnessAsPercentBR = 60,
+        cornerRadiusTR = rowCorners,
+        smoothnessAsPercentTL = 60
+    )
+
     Box(
-        modifier = modifier.background(
-            color = LocalMaterialTheme.current.surfaceContainerLowest.copy(alpha = 0.7f),
-            shape = AbsoluteSmoothCornerShape(
-                cornerRadiusBL = rowCorners,
-                smoothnessAsPercentTR = 60,
-                cornerRadiusBR = rowCorners,
-                smoothnessAsPercentBL = 60,
-                cornerRadiusTL = rowCorners,
-                smoothnessAsPercentBR = 60,
-                cornerRadiusTR = rowCorners,
-                smoothnessAsPercentTL = 60
-            )
+        modifier = modifier.kalinGlassSurface(
+            shape = toggleShape,
+            containerColor = KalinGlassColors.GlassFillDark,
+            borderWidth = 1.dp
         )
     ) {
         Row(

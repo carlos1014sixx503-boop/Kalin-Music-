@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.presentation.viewmodel
+package com.unshoo.pixelmusic.presentation.viewmodel
 
 import android.content.Context
 import android.net.Uri
@@ -56,7 +56,7 @@ import kotlinx.collections.immutable.toImmutableList
 data class SettingsUiState(
     val isLoadingDirectories: Boolean = false,
     val appLanguageTag: String = AppLanguage.SYSTEM.tag,
-    val appThemeMode: String = AppThemeMode.FOLLOW_SYSTEM,
+    val appThemeMode: String = AppThemeMode.DARK,
     val globalNowPlayingThemeEnabled: Boolean = false,
     val playerThemePreference: String = ThemePreference.ALBUM_ART,
     val albumArtPaletteStyle: AlbumArtPaletteStyle = AlbumArtPaletteStyle.default,

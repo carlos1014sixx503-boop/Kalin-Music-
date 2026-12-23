@@ -1,4 +1,4 @@
-﻿
+
 package com.unshoo.pixelmusic.presentation.screens
 
 import android.Manifest
@@ -34,6 +34,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -115,6 +116,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -148,6 +150,7 @@ import com.unshoo.pixelmusic.presentation.viewmodel.SetupEvent
 import com.unshoo.pixelmusic.presentation.viewmodel.SetupUiState
 import com.unshoo.pixelmusic.presentation.viewmodel.SetupViewModel
 import com.unshoo.pixelmusic.ui.theme.ExpTitleTypography
+import com.unshoo.pixelmusic.ui.theme.KalinGoldAccent
 import com.unshoo.pixelmusic.ui.theme.RoundedSans
 import com.unshoo.pixelmusic.utils.StorageInfo
 import kotlinx.collections.immutable.ImmutableList
@@ -655,7 +658,7 @@ fun WelcomePage() {
                 style = MaterialTheme.typography.displayLarge.copy(
                     fontFamily = RoundedSans,
                     fontSize = 46.sp,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.secondary,
                     lineHeight = 1.1.em
                 ),
             )
@@ -692,9 +695,16 @@ fun WelcomePage() {
                 .height(240.dp)
                 .clip(RoundedCornerShape(20.dp))
         ){
-            MaterialYouVectorDrawable(
-                modifier = Modifier.fillMaxSize(),
-                drawableResId = R.drawable.welcome_art
+            Image(
+                painter = painterResource(R.drawable.kalin_music_logo),
+                contentDescription = stringResource(R.string.app_name),
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(bottom = 22.dp)
+                    .size(196.dp)
+                    .clip(CircleShape)
+                    .border(2.5.dp, KalinGoldAccent, CircleShape)
             )
             SineWaveLine(
                 modifier = Modifier

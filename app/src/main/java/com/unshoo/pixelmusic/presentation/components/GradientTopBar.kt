@@ -1,8 +1,11 @@
-﻿package com.unshoo.pixelmusic.presentation.components
+package com.unshoo.pixelmusic.presentation.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -23,6 +26,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults.topAppBarColors
@@ -32,15 +36,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.unshoo.pixelmusic.BuildConfig
 import com.unshoo.pixelmusic.R
+import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
 import com.unshoo.pixelmusic.ui.theme.RoundedSans
 import com.unshoo.pixelmusic.ui.theme.PixelPlayerStatusBarStyle
+import com.unshoo.pixelmusic.ui.theme.kalinGlassSurface
 import androidx.compose.ui.res.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -117,32 +126,46 @@ fun HomeGradientTopBar(
     )
 
     TopAppBar(
-        modifier = Modifier.background(surfaceContainerHigh.copy(alpha = animatedAlpha)),
+        modifier = Modifier.background(
+            Color(0xFF070411).copy(alpha = animatedAlpha * 0.85f)
+        ),
         title = { },
         navigationIcon = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(start = 12.dp)
+            Surface(
+                onClick = onBetaClick,
+                shape = CircleShape,
+                color = Color.Transparent,
+                modifier = Modifier
+                    .padding(start = 12.dp)
+                    .kalinGlassSurface(
+                        shape = CircleShape,
+                        containerColor = KalinGlassColors.GlassFillElevated,
+                        borderWidth = 1.dp,
+                        highlightGlow = true
+                    )
             ) {
-                FilledTonalButton(
-                    modifier = Modifier.padding(start = 4.dp),
-                    shape = CircleShape,
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurface
-                    ),
-                    onClick = onBetaClick
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(start = 6.dp, end = 14.dp, top = 6.dp, bottom = 6.dp)
                 ) {
+                    Image(
+                        painter = painterResource(R.drawable.kalin_music_logo),
+                        contentDescription = stringResource(R.string.app_name),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .border(1.2.dp, KalinGlassColors.RimGlowPurple, CircleShape)
+                    )
                     Text(
-                        text = when (BuildConfig.BUILD_TYPE) {
-                            "release" -> stringResource(R.string.presentation_batch_g_topbar_build_stable)
-                            "debug" -> stringResource(R.string.presentation_batch_g_topbar_build_debug)
-                            else -> BuildConfig.BUILD_TYPE.replaceFirstChar { it.uppercase() }
-                        },
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold
+                        text = stringResource(R.string.home_header_pill_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontFamily = RoundedSans,
+                        fontWeight = FontWeight.Bold,
+                        color = KalinGlassColors.PearlText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -150,24 +173,35 @@ fun HomeGradientTopBar(
         actions = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.padding(end = 14.dp)
             ) {
                 FilledIconButton(
+                    modifier = Modifier.kalinGlassSurface(
+                        shape = CircleShape,
+                        containerColor = KalinGlassColors.GlassFillDark,
+                        borderWidth = 1.dp
+                    ),
                     colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurface
+                        containerColor = Color.Transparent,
+                        contentColor = KalinGlassColors.PearlText
                     ),
                     onClick = onStreamingClick
                 ) {
                     Icon(
-                          imageVector = Icons.Rounded.Cloud,
-                          contentDescription = stringResource(R.string.presentation_batch_g_streaming_title)
+                        imageVector = Icons.Rounded.Cloud,
+                        contentDescription = stringResource(R.string.presentation_batch_g_streaming_title)
                     )
                 }
                 FilledIconButton(
+                    modifier = Modifier.kalinGlassSurface(
+                        shape = CircleShape,
+                        containerColor = KalinGlassColors.GlassFillDark,
+                        borderWidth = 1.dp
+                    ),
                     colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurface
+                        containerColor = Color.Transparent,
+                        contentColor = KalinGlassColors.PearlText
                     ),
                     onClick = onMoreOptionsClick
                 ) {
@@ -177,9 +211,14 @@ fun HomeGradientTopBar(
                     )
                 }
                 FilledIconButton(
+                    modifier = Modifier.kalinGlassSurface(
+                        shape = CircleShape,
+                        containerColor = KalinGlassColors.GlassFillDark,
+                        borderWidth = 1.dp
+                    ),
                     colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurface
+                        containerColor = Color.Transparent,
+                        contentColor = KalinGlassColors.PearlText
                     ),
                     onClick = onNavigationIconClick
                 ) {

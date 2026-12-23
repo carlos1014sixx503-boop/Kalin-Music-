@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.presentation.components.subcomps
+package com.unshoo.pixelmusic.presentation.components.subcomps
 
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.Spring
@@ -59,6 +59,9 @@ import com.unshoo.pixelmusic.presentation.components.ShimmerBox
 import androidx.compose.ui.res.stringResource
 import com.unshoo.pixelmusic.R
 import com.unshoo.pixelmusic.presentation.components.SmartImage
+import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
+import com.unshoo.pixelmusic.ui.theme.kalinGlassBorderBrush
+import com.unshoo.pixelmusic.ui.theme.kalinGlassSurface
 
 @Immutable
 private data class EnhancedSongAnimationTarget(
@@ -158,17 +161,17 @@ fun EnhancedSongListItem(
     }
 
     val colors = MaterialTheme.colorScheme
-    val baseContainerColor = containerColorOverride ?: colors.surfaceContainerLow
-    val playbackContainerColor = lerpColor(baseContainerColor, colors.primaryContainer, highlightProgress)
-    val containerColor = lerpColor(playbackContainerColor, colors.secondaryContainer, selectionVisualProgress)
+    val baseContainerColor = containerColorOverride ?: KalinGlassColors.GlassFillCard
+    val playbackContainerColor = lerpColor(baseContainerColor, colors.primaryContainer.copy(alpha = 0.62f), highlightProgress)
+    val containerColor = lerpColor(playbackContainerColor, colors.secondaryContainer.copy(alpha = 0.72f), selectionVisualProgress)
 
-    val baseContentColor = colors.onSurface
+    val baseContentColor = KalinGlassColors.PearlText
     val playbackContentColor = lerpColor(baseContentColor, colors.onPrimaryContainer, highlightProgress)
     val contentColor = lerpColor(playbackContentColor, colors.onSecondaryContainer, selectionVisualProgress)
 
     val selectionBorderColor = lerpColor(colors.primary.copy(alpha = 0f), colors.primary, selectionVisualProgress)
-    val mvContainerColor = lerpColor(colors.onSurface, colors.primaryContainer, highlightProgress)
-    val mvContentColor = lerpColor(colors.surfaceContainerHigh, colors.onPrimaryContainer, highlightProgress)
+    val mvContainerColor = lerpColor(KalinGlassColors.PearlText, colors.onPrimaryContainer, highlightProgress)
+    val mvContentColor = lerpColor(KalinGlassColors.GlassFillDark, colors.primaryContainer, highlightProgress)
     val selectionOverlayColor = lerpColor(
         Color.Transparent,
         colors.primary.copy(alpha = 0.7f),
@@ -252,7 +255,15 @@ fun EnhancedSongListItem(
                             shape = surfaceShape
                         )
                     } else {
-                        Modifier
+                        Modifier.border(
+                            width = 0.85.dp,
+                            brush = if (isHighlighted) {
+                                kalinGlassBorderBrush(brightAlpha = 0.50f, violetAlpha = 0.72f, cyanAlpha = 0.36f)
+                            } else {
+                                kalinGlassBorderBrush(brightAlpha = 0.22f, violetAlpha = 0.20f, cyanAlpha = 0.14f)
+                            },
+                            shape = surfaceShape
+                        )
                     }
                 )
                 .semantics(mergeDescendants = true) {
@@ -389,17 +400,22 @@ fun EnhancedSongListItem(
                     FilledIconButton(
                         onClick = { onMoreOptionsClick(song) },
                         colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = mvContentColor,
-                            contentColor = mvContainerColor
+                            containerColor = Color.Transparent,
+                            contentColor = if (isHighlighted) KalinGlassColors.IceBlueGlint else mvContainerColor
                         ),
                         modifier = Modifier
-                            .size(36.dp)
-                            .padding(end = 4.dp)
+                            .padding(end = 2.dp)
+                            .kalinGlassSurface(
+                                shape = CircleShape,
+                                containerColor = mvContentColor,
+                                borderWidth = 1.dp,
+                                highlightGlow = isHighlighted
+                            )
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.MoreVert,
                             contentDescription = stringResource(R.string.presentation_batch_g_list_cd_more_for_title, song.title),
-                            modifier = Modifier.size(24.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }

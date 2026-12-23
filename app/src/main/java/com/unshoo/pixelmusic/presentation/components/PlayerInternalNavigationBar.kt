@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.presentation.components
+package com.unshoo.pixelmusic.presentation.components
 
 import com.unshoo.pixelmusic.presentation.navigation.navigateToTopLevelSafely
 
@@ -30,6 +30,7 @@ import com.unshoo.pixelmusic.BottomNavItem
 import com.unshoo.pixelmusic.data.preferences.NavBarStyle
 import com.unshoo.pixelmusic.presentation.components.scoped.CustomNavigationBarItem
 import com.unshoo.pixelmusic.presentation.navigation.Screen
+import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -122,9 +123,9 @@ private fun PlayerInternalNavigationItemsRow(
         var lastSearchTapTimestamp by remember { mutableStateOf(0L) }
         navItems.forEach { item ->
             val isSelected = currentRoute != null && currentRoute == item.screen.route
-            val selectedColor = MaterialTheme.colorScheme.primary
-            val unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant
-            val indicatorColorFromTheme = MaterialTheme.colorScheme.secondaryContainer
+            val selectedColor = KalinGlassColors.PearlText
+            val unselectedColor = KalinGlassColors.InactiveIcon.copy(alpha = 0.72f)
+            val indicatorColorFromTheme = KalinGlassColors.NeonOrchid
 
             val iconPainterResId = if (isSelected && item.selectedIconResId != null && item.selectedIconResId != 0) {
                 item.selectedIconResId

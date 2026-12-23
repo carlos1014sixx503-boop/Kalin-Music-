@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.presentation.screens
+package com.unshoo.pixelmusic.presentation.screens
 
 import android.text.format.Formatter
 import androidx.compose.foundation.background
@@ -58,6 +58,7 @@ import com.unshoo.pixelmusic.data.offline.OfflineDownloadStatus
 import com.unshoo.pixelmusic.presentation.components.MiniPlayerHeight
 import com.unshoo.pixelmusic.presentation.viewmodel.CloudDownloadsViewModel
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun CloudDownloadsScreen(
     onBack: () -> Unit,

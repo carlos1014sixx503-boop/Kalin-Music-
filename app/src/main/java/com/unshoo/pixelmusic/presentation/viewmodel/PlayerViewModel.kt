@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.presentation.viewmodel
+package com.unshoo.pixelmusic.presentation.viewmodel
 
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -143,21 +143,21 @@ private fun ImmutableList<Song>.asPersistentPlaybackQueue(): PersistentList<Song
 private fun ImmutableList<Song>.replaceSong(updatedSong: Song): ImmutableList<Song> {
     val index = indexOfFirst { it.id == updatedSong.id }
     if (index == -1) return this
-    return asPersistentPlaybackQueue().replacingAt(index, updatedSong)
+    return asPersistentPlaybackQueue().set(index, updatedSong)
 }
 
 private fun ImmutableList<Song>.removeSongById(songId: String): ImmutableList<Song> {
     val index = indexOfFirst { it.id == songId }
     if (index == -1) return this
-    return asPersistentPlaybackQueue().removingAt(index)
+    return asPersistentPlaybackQueue().removeAt(index)
 }
 
 private fun ImmutableList<Song>.moveSong(fromIndex: Int, toIndex: Int): ImmutableList<Song> {
     if (fromIndex == toIndex || fromIndex !in indices || toIndex !in indices) return this
     val movedSong = this[fromIndex]
     return asPersistentPlaybackQueue()
-        .removingAt(fromIndex)
-        .addingAt(toIndex, movedSong)
+        .removeAt(fromIndex)
+        .add(toIndex, movedSong)
 }
 
 private fun moveQueueIndex(index: Int, fromIndex: Int, toIndex: Int): Int {

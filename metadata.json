@@ -1,0 +1,6 @@
+{
+  "name": "Kalin Music",
+  "description": "Kalin Music: dark purple and gold Android music player supporting local Hi-Res audio, synchronized lyrics, equalizer, smart playlists, Navidrome, Jellyfin, and ListenBrainz. Based on GPL v3.0 PixelMusic / PixelPlayer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.presentation.components.subcomps
+package com.unshoo.pixelmusic.presentation.components.subcomps
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -37,6 +37,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -127,6 +128,11 @@ fun FetchLyricsDialog(
                             message = uiState.message,
                             onDismiss = onDismiss
                         )
+                    }
+                    is LyricsSearchUiState.Success -> {
+                        LaunchedEffect(uiState.lyrics) {
+                            onDismiss()
+                        }
                     }
                 }
             }
@@ -275,6 +281,7 @@ private fun IdleContent(
     }
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun LoadingContent() {
     Column(

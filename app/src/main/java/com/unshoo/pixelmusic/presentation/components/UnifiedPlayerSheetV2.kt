@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.presentation.components
+package com.unshoo.pixelmusic.presentation.components
 
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -81,7 +81,9 @@ import com.unshoo.pixelmusic.presentation.components.scoped.rememberSheetVisualS
 import com.unshoo.pixelmusic.presentation.viewmodel.PlayerSheetState
 import com.unshoo.pixelmusic.presentation.viewmodel.PlayerViewModel
 import com.unshoo.pixelmusic.presentation.viewmodel.StablePlayerState
+import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
 import com.unshoo.pixelmusic.ui.theme.LocalPixelPlayerDarkTheme
+import com.unshoo.pixelmusic.ui.theme.kalinGlassBorderBrush
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -600,7 +602,11 @@ fun UnifiedPlayerSheetV2(
                                 clip = false
                             )
                             .background(
-                                color = playerAreaBackground,
+                                color = if (currentSheetContentState == PlayerSheetState.COLLAPSED) {
+                                    KalinGlassColors.GlassFillDock
+                                } else {
+                                    KalinGlassColors.MidnightBase
+                                },
                                 shape = sheetInteractionState.playerShadowShape
                             )
                             .clip(sheetInteractionState.playerShadowShape)

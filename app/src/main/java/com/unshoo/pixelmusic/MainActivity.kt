@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic
+package com.unshoo.pixelmusic
 
 import com.unshoo.pixelmusic.presentation.navigation.navigateSafely
 
@@ -133,7 +133,9 @@ import com.unshoo.pixelmusic.presentation.navigation.Screen
 import com.unshoo.pixelmusic.presentation.screens.SetupScreen
 import com.unshoo.pixelmusic.presentation.viewmodel.MainViewModel
 import com.unshoo.pixelmusic.presentation.viewmodel.PlayerViewModel
+import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
 import com.unshoo.pixelmusic.ui.theme.PixelPlayerTheme
+import com.unshoo.pixelmusic.ui.theme.kalinGlassBorderBrush
 import com.unshoo.pixelmusic.ui.theme.resolveAppWideNowPlayingColorSchemePair
 import com.unshoo.pixelmusic.utils.AppLocaleManager
 import com.unshoo.pixelmusic.utils.CrashHandler
@@ -256,7 +258,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val systemDarkTheme = isSystemInDarkTheme()
-            val appThemeMode by themePreferencesRepository.appThemeModeFlow.collectAsStateWithLifecycle(initialValue = AppThemeMode.FOLLOW_SYSTEM)
+            val appThemeMode by themePreferencesRepository.appThemeModeFlow.collectAsStateWithLifecycle(initialValue = AppThemeMode.DARK)
             val useDarkTheme = when (appThemeMode) {
                 AppThemeMode.DARK -> true
                 AppThemeMode.LIGHT -> false
@@ -847,46 +849,50 @@ class MainActivity : ComponentActivity() {
                             }
 
                             Surface(
-                                modifier = Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .fillMaxWidth()
-                                    .padding(bottom = bottomBarPadding)
-                                    .onSizeChanged { componentHeightPx = it.height }
-                                    .graphicsLayer {
-                                        val expansionHide = if (showPlayerContentArea) {
-                                            playerViewModel.playerContentExpansionFraction.value.coerceIn(0f, 1f)
-                                        } else {
-                                            0f
-                                        }
-                                        val routeHide = (1f - navBarVisibilityProgressState.value).coerceIn(0f, 1f)
-                                        val hideFraction = maxOf(expansionHide, routeHide)
-                                        translationY = (componentHeightPx + shadowOverflowPx + bottomBarPaddingPx) * hideFraction
-                                        alpha = 1f
-                                    }
-                                    .height(navBarHeight)
-                                    .padding(horizontal = horizontalPadding)
-                                    .graphicsLayer {
-                                        val fraction = playerViewModel.playerContentExpansionFraction.value
-                                        val topDp = when {
-                                            navBarStyle == NavBarStyle.DEFAULT -> animatedDefaultTopCornerRadius.value
-                                            navBarStyle == NavBarStyle.FULL_WIDTH -> lerp(navBarCornerRadius.dp, 26.dp, fraction)
-                                            showPlayerContentArea -> if (fraction < 0.2f) {
-                                                lerp(navBarCornerRadius.dp, 26.dp, (fraction / 0.2f).coerceIn(0f, 1f))
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .fillMaxWidth()
+                                        .padding(bottom = bottomBarPadding)
+                                        .onSizeChanged { componentHeightPx = it.height }
+                                        .graphicsLayer {
+                                            val expansionHide = if (showPlayerContentArea) {
+                                                playerViewModel.playerContentExpansionFraction.value.coerceIn(0f, 1f)
                                             } else {
-                                                26.dp
+                                                0f
                                             }
-                                            else -> navBarCornerRadius.dp
+                                            val routeHide = (1f - navBarVisibilityProgressState.value).coerceIn(0f, 1f)
+                                            val hideFraction = maxOf(expansionHide, routeHide)
+                                            translationY = (componentHeightPx + shadowOverflowPx + bottomBarPaddingPx) * hideFraction
+                                            alpha = 1f
                                         }
-                                        val bottomDp = when (navBarStyle) {
-                                            NavBarStyle.FULL_WIDTH -> 0.dp
-                                            else -> animatedNavBarCornerRadius.value
-                                        }
-                                        shape = navBarShapeCache.get(this, topDp.toPx(), bottomDp.toPx(), useSmoothCorners)
-                                        clip = true
-                                        shadowElevation = navBarElevationPx
-                                    },
-                                color = NavigationBarDefaults.containerColor
-                            ) {
+                                        .height(navBarHeight)
+                                        .padding(horizontal = horizontalPadding)
+                                        .graphicsLayer {
+                                            val fraction = playerViewModel.playerContentExpansionFraction.value
+                                            val topDp = when {
+                                                navBarStyle == NavBarStyle.DEFAULT -> animatedDefaultTopCornerRadius.value
+                                                navBarStyle == NavBarStyle.FULL_WIDTH -> lerp(navBarCornerRadius.dp, 26.dp, fraction)
+                                                showPlayerContentArea -> if (fraction < 0.2f) {
+                                                    lerp(navBarCornerRadius.dp, 26.dp, (fraction / 0.2f).coerceIn(0f, 1f))
+                                                } else {
+                                                    26.dp
+                                                }
+                                                else -> navBarCornerRadius.dp
+                                            }
+                                            val bottomDp = when (navBarStyle) {
+                                                NavBarStyle.FULL_WIDTH -> 0.dp
+                                                else -> animatedNavBarCornerRadius.value
+                                            }
+                                            shape = navBarShapeCache.get(this, topDp.toPx(), bottomDp.toPx(), useSmoothCorners)
+                                            clip = true
+                                            shadowElevation = navBarElevationPx
+                                        },
+                                    color = KalinGlassColors.GlassFillDock,
+                                    border = androidx.compose.foundation.BorderStroke(
+                                        width = 1.15.dp,
+                                        brush = kalinGlassBorderBrush(brightAlpha = 0.42f, violetAlpha = 0.48f, cyanAlpha = 0.28f)
+                                    )
+                                ) {
                                 PlayerInternalNavigationBar(
                                     navController = navController,
                                     navItems = commonNavItems,

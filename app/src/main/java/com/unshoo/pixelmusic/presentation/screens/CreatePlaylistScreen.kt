@@ -1,4 +1,4 @@
-﻿@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 
 package com.unshoo.pixelmusic.presentation.screens
 
@@ -284,7 +284,11 @@ fun EditPlaylistDialog(
     }
 }
 
-@OptIn(UnstableApi::class)
+@OptIn(
+    UnstableApi::class,
+    ExperimentalMaterial3Api::class,
+    androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class
+)
 @Composable
 private fun CreatePlaylistContent(
     onDismiss: () -> Unit,
@@ -703,6 +707,10 @@ private fun CreatePlaylistContent(
     }
 }
 
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class
+)
 @Composable
 fun EditPlaylistContent(
     initialName: String,
@@ -1622,6 +1630,7 @@ fun ShapeParameterCard(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ThickSlider(
     value: Float,
@@ -1629,11 +1638,21 @@ fun ThickSlider(
     valueRange: ClosedFloatingPointRange<Float>,
     steps: Int = 0
 ) {
+    val sliderState = remember(valueRange, steps) {
+        androidx.compose.material3.SliderState(
+            value = value,
+            steps = steps,
+            trackRange = valueRange
+        )
+    }
+    LaunchedEffect(value) {
+        if (sliderState.value != value) {
+            sliderState.value = value
+        }
+    }
     Slider(
-        value = value,
+        state = sliderState,
         onValueChange = onValueChange,
-        valueRange = valueRange,
-        steps = steps,
         colors = SliderDefaults.colors(
              thumbColor = MaterialTheme.colorScheme.primary,
              activeTrackColor = MaterialTheme.colorScheme.primary,
@@ -1646,9 +1665,9 @@ fun ThickSlider(
                     .background(MaterialTheme.colorScheme.primary, CircleShape)
              )
         },
-        track = { sliderState ->
+        track = { state ->
             SliderDefaults.Track(
-                sliderState = sliderState,
+                sliderState = state,
                 modifier = Modifier.height(8.dp),
                 thumbTrackGapSize = 0.dp,
                 trackInsideCornerSize = 4.dp,

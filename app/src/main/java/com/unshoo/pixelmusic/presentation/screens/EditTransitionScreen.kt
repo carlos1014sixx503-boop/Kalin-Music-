@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.presentation.screens
+package com.unshoo.pixelmusic.presentation.screens
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
@@ -465,11 +465,22 @@ private fun TransitionDurationSection(
 
         CrossfadeVisualizer(durationMs = settings.durationMs)
 
+        val durationSliderState = remember {
+            androidx.compose.material3.SliderState(
+                value = settings.durationMs.toFloat(),
+                steps = 11,
+                trackRange = 0f..12000f
+            )
+        }
+        androidx.compose.runtime.LaunchedEffect(settings.durationMs) {
+            val target = settings.durationMs.toFloat()
+            if (durationSliderState.value != target) {
+                durationSliderState.value = target
+            }
+        }
         Slider(
-            value = settings.durationMs.toFloat(),
+            state = durationSliderState,
             onValueChange = { onDurationChange(it.toInt()) },
-            valueRange = 0f..12000f,
-            steps = 11,
             colors = SliderDefaults.colors(
                 thumbColor = MaterialTheme.colorScheme.primary,
                 activeTrackColor = MaterialTheme.colorScheme.primary,

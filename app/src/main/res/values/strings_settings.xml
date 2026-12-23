@@ -119,8 +119,8 @@
     <string name="setcat_app_theme_label">App Theme</string>
     <string name="setcat_app_theme_desc">Switch between light, dark, or follow system appearance.</string>
     <string name="setcat_app_font_label">App Font</string>
-    <string name="setcat_app_font_desc">Choose between PixelMusic font and System default font.</string>
-    <string name="setcat_font_pixelmusic">PixelMusic Default</string>
+    <string name="setcat_app_font_desc">Choose between Kalin Music font and System default font.</string>
+    <string name="setcat_font_pixelmusic">Kalin Music Default</string>
     <string name="setcat_font_system">System Default</string>
     <string name="setcat_theme_light">Light Theme</string>
     <string name="setcat_theme_dark">Dark Theme</string>
@@ -290,7 +290,7 @@
     <string name="setcat_trigger_crash_title">Trigger Test Crash</string>
     <string name="setcat_trigger_crash_subtitle">Simulate a crash to test the crash reporting system.</string>
     <string name="setcat_application">Application</string>
-    <string name="setcat_about_pixelmusicer_title">About PixelMusic</string>
+    <string name="setcat_about_pixelmusicer_title">About Kalin Music</string>
     <string name="setcat_about_pixelmusicer_subtitle">App version, credits, and more.</string>
 
     <string name="backup_summary_none">No sections selected.</string>
@@ -335,7 +335,7 @@
     <string name="dialog_regenerate_stats_title">Regenerate Stats?</string>
     <string name="dialog_regenerate_stats_body">This will clear the statistics cache and force a recalculation from the database history.</string>
     <string name="toast_stats_regeneration_started">Stats regeneration started</string>
-    <string name="backup_file_name_format">PixelMusic_Backup_%1$d.pxpl</string>
+    <string name="backup_file_name_format">KalinMusic_Backup_%1$d.pxpl</string>
 
     <string name="setcat_regenerate_daily_mix_action">Regenerate Daily Mix</string>
     <string name="setcat_regenerate_stats_action">Regenerate Stats</string>
