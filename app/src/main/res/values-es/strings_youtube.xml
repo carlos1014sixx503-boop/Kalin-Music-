@@ -1,0 +1,14 @@
+<resources>
+    <string name="yt_tab_local">Local</string>
+    <string name="yt_tab_youtube">YouTube Music</string>
+    <string name="yt_mode_songs">Canciones</string>
+    <string name="yt_mode_videos">Videos</string>
+    <string name="yt_search_placeholder">Buscar en YouTube Music…</string>
+    <string name="yt_discover_title">Busca cualquier canción en YouTube Music</string>
+    <string name="yt_discover_subtitle">Reproduce en streaming con el ecualizador, letras y segundo plano de Kalin Music</string>
+    <string name="yt_retry">Reintentar</string>
+    <string name="yt_search_on_yt_cta">Buscar «%1$s» en YouTube Music</string>
+    <string name="yt_provider_title">YouTube Music</string>
+    <string name="yt_provider_subtitle">Busca y reproduce música online al instante</string>
+    <string name="yt_cd_play_track">Reproducir %1$s</string>
+</resources>

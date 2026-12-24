@@ -115,7 +115,12 @@ import com.unshoo.pixelmusic.presentation.components.resolveMainScreenBottomGrad
 import com.unshoo.pixelmusic.presentation.components.resolveNavBarOccupiedHeight
 import com.unshoo.pixelmusic.presentation.navigation.Screen
 import com.unshoo.pixelmusic.presentation.screens.search.components.GenreCategoriesGrid
+import com.unshoo.pixelmusic.presentation.screens.search.components.SearchSourceToggleRow
+import com.unshoo.pixelmusic.presentation.screens.search.components.YouTubeSearchPanel
 import com.unshoo.pixelmusic.presentation.viewmodel.PlaylistViewModel
+import com.unshoo.pixelmusic.presentation.viewmodel.SearchSourceTab
+import com.unshoo.pixelmusic.presentation.viewmodel.YouTubeSearchViewModel
+import com.unshoo.pixelmusic.ui.theme.KalinLiquidBackdrop
 import com.unshoo.pixelmusic.utils.formatSongCount
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -142,9 +147,11 @@ fun SearchScreen(
     paddingValues: PaddingValues,
     playerViewModel: PlayerViewModel = hiltViewModel(),
     playlistViewModel: PlaylistViewModel = hiltViewModel(),
+    youTubeSearchViewModel: YouTubeSearchViewModel = hiltViewModel(),
     navController: NavHostController,
     onSearchBarActiveChange: (Boolean) -> Unit = {}
 ) {
+    val youTubeUiState by youTubeSearchViewModel.uiState.collectAsStateWithLifecycle()
     val searchScreenEnteredAt = remember { android.os.SystemClock.elapsedRealtime() }
     var searchQuery by rememberSaveable { mutableStateOf(playerViewModel.searchQuery) }
     val statusBarTopInset = WindowInsets.systemBars.asPaddingValues().calculateTopPadding()
@@ -199,8 +206,12 @@ fun SearchScreen(
         }
     }
 
-    LaunchedEffect(searchQuery, currentFilter) {
-        playerViewModel.performSearch(searchQuery)
+    LaunchedEffect(searchQuery, currentFilter, youTubeUiState.activeSource) {
+        if (youTubeUiState.activeSource == SearchSourceTab.LOCAL) {
+            playerViewModel.performSearch(searchQuery)
+        } else {
+            youTubeSearchViewModel.onQueryChanged(searchQuery)
+        }
     }
     val searchResults = searchUiState.searchResults
     val handleSongMoreOptionsClick: (Song) -> Unit = { song ->
@@ -249,6 +260,7 @@ fun SearchScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
+        KalinLiquidBackdrop(intensity = 0.88f)
 
         Column(
             modifier = Modifier.fillMaxSize()
@@ -281,10 +293,15 @@ fun SearchScreen(
                                 onQueryChange = {
                                     searchQuery = it
                                     playerViewModel.updateSearchQuery(it)
+                                    youTubeSearchViewModel.onQueryChanged(it)
                                 },
                                 onSearch = { query ->
                                     if (query.isNotBlank()) {
-                                        playerViewModel.onSearchQuerySubmitted(query)
+                                        if (youTubeUiState.activeSource == SearchSourceTab.YOUTUBE) {
+                                            youTubeSearchViewModel.searchNow(query)
+                                        } else {
+                                            playerViewModel.onSearchQuerySubmitted(query)
+                                        }
                                     }
                                     keyboardController?.hide()
                                 },
@@ -292,7 +309,11 @@ fun SearchScreen(
                                 onExpandedChange = {},
                                 placeholder = {
                                     Text(
-                                        stringResource(R.string.search_placeholder),
+                                        if (youTubeUiState.activeSource == SearchSourceTab.YOUTUBE) {
+                                            stringResource(R.string.yt_search_placeholder)
+                                        } else {
+                                            stringResource(R.string.search_placeholder)
+                                        },
                                         style = MaterialTheme.typography.bodyLarge,
                                         color = MaterialTheme.colorScheme.primary
                                     )
@@ -311,6 +332,7 @@ fun SearchScreen(
                                             onClick = {
                                                 searchQuery = ""
                                                 playerViewModel.updateSearchQuery("")
+                                                youTubeSearchViewModel.onQueryChanged("")
                                             },
                                             modifier = Modifier
                                                 .size(48.dp)
@@ -358,6 +380,52 @@ fun SearchScreen(
                 }
             }
 
+            SearchSourceToggleRow(
+                activeSource = youTubeUiState.activeSource,
+                onSelectSource = { source ->
+                    youTubeSearchViewModel.selectSource(source)
+                    if (source == SearchSourceTab.YOUTUBE && searchQuery.isNotBlank()) {
+                        youTubeSearchViewModel.searchNow(searchQuery)
+                    } else if (source == SearchSourceTab.LOCAL) {
+                        playerViewModel.performSearch(searchQuery)
+                    }
+                }
+            )
+
+            if (youTubeUiState.activeSource == SearchSourceTab.YOUTUBE) {
+                YouTubeSearchPanel(
+                    uiState = youTubeUiState,
+                    currentQuery = searchQuery,
+                    currentPlayingSongId = stablePlayerState.currentSong?.id,
+                    isPlaying = stablePlayerState.isPlaying,
+                    bottomPadding = PaddingValues(
+                        top = 6.dp,
+                        bottom = MiniPlayerHeight + bottomBarHeightDp + 36.dp
+                    ),
+                    onModeSelected = { mode ->
+                        youTubeSearchViewModel.selectMode(mode, searchQuery)
+                    },
+                    onSuggestionClick = { suggestion ->
+                        searchQuery = suggestion
+                        playerViewModel.updateSearchQuery(suggestion)
+                        youTubeSearchViewModel.searchNow(suggestion)
+                        keyboardController?.hide()
+                    },
+                    onSongClick = { song, allSongs ->
+                        keyboardController?.hide()
+                        playerViewModel.showAndPlaySong(
+                            song = song,
+                            contextSongs = allSongs,
+                            queueName = "YouTube Music",
+                            isVoluntaryPlay = false
+                        )
+                    },
+                    onRetry = {
+                        youTubeSearchViewModel.searchNow(searchQuery)
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+            } else {
             val showGenreBrowse by remember(searchQuery) { derivedStateOf { searchQuery.isBlank() } }
             AnimatedContent(
                 targetState = showGenreBrowse,
@@ -435,6 +503,7 @@ fun SearchScreen(
                         }
                     }
                 }
+            }
             }
         }
 

@@ -8,6 +8,7 @@ import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -397,27 +398,39 @@ fun EnhancedSongListItem(
                 }
 
                 if (showTrailingAction) {
-                    FilledIconButton(
-                        onClick = { onMoreOptionsClick(song) },
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = Color.Transparent,
-                            contentColor = if (isHighlighted) KalinGlassColors.IceBlueGlint else mvContainerColor
-                        ),
-                        modifier = Modifier
-                            .padding(end = 2.dp)
-                            .kalinGlassSurface(
-                                shape = CircleShape,
-                                containerColor = mvContentColor,
-                                borderWidth = 1.dp,
-                                highlightGlow = isHighlighted
-                            )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.MoreVert,
-                            contentDescription = stringResource(R.string.presentation_batch_g_list_cd_more_for_title, song.title),
-                            modifier = Modifier.size(20.dp)
-                        )
+                        if (!showPlayingIndicator) {
+                            com.unshoo.pixelmusic.ui.theme.KalinSongPlayOrb(
+                                contentDescription = stringResource(R.string.yt_cd_play_track, song.title),
+                                onClick = onClick,
+                                orbSize = 38.dp
+                            )
+                        }
+                        FilledIconButton(
+                            onClick = { onMoreOptionsClick(song) },
+                            colors = IconButtonDefaults.filledIconButtonColors(
+                                containerColor = Color.Transparent,
+                                contentColor = if (isHighlighted) KalinGlassColors.IceBlueGlint else mvContainerColor
+                            ),
+                            modifier = Modifier
+                                .padding(end = 2.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.MoreVert,
+                                contentDescription = stringResource(R.string.presentation_batch_g_list_cd_more_for_title, song.title),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
+                } else if (!showPlayingIndicator && !isSelectionMode) {
+                    com.unshoo.pixelmusic.ui.theme.KalinSongPlayOrb(
+                        contentDescription = stringResource(R.string.yt_cd_play_track, song.title),
+                        onClick = onClick,
+                        orbSize = 38.dp
+                    )
                 }
             }
         }

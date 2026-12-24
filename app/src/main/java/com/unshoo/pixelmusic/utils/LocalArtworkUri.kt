@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.utils
+package com.unshoo.pixelmusic.utils
 
 import android.net.Uri
 
@@ -91,7 +91,8 @@ object LocalArtworkUri {
     fun isLikelyLocalMedia(contentUriString: String): Boolean {
         val normalized = contentUriString.lowercase()
         return !normalized.startsWith("navidrome://") &&
-            !normalized.startsWith("jellyfin://")
+            !normalized.startsWith("jellyfin://") &&
+            !normalized.startsWith("youtube://")
     }
 
     fun resolveSongArtworkUri(

@@ -47,6 +47,7 @@ material = "1.13.0"
 appcompat = "1.7.1"
 profileinstaller = "1.4.1"
 desugarJdkLibs = "2.1.5"
+newpipeExtractor = "v0.27.1"
 
 junitJupiter = "5.11.4"
 junit = "4.13.2"
@@ -164,6 +165,7 @@ pinyin4j-core = { module = "com.belerweb:pinyin4j", version.ref = "pinyin4j" }
 accompanist-drawablepainter = { module = "com.google.accompanist:accompanist-drawablepainter", version.ref = "accompanist" }
 accompanist-permissions = { module = "com.google.accompanist:accompanist-permissions", version.ref = "accompanist" }
 capturable = { module = "dev.shreyaspatil:capturable", version.ref = "capturable" }
+newpipe-extractor = { module = "com.github.teamnewpipe:NewPipeExtractor", version.ref = "newpipeExtractor" }
 
 junit-jupiter-api = { module = "org.junit.jupiter:junit-jupiter-api", version.ref = "junitJupiter" }
 junit-jupiter-params = { module = "org.junit.jupiter:junit-jupiter-params", version.ref = "junitJupiter" }

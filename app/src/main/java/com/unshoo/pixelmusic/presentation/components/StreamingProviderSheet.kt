@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.presentation.components
+package com.unshoo.pixelmusic.presentation.components
 
 import android.content.Intent
 import androidx.compose.foundation.background
@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -27,7 +28,9 @@ import androidx.compose.ui.res.stringResource
 import com.unshoo.pixelmusic.R
 import com.unshoo.pixelmusic.presentation.jellyfin.auth.JellyfinLoginActivity
 import com.unshoo.pixelmusic.presentation.navidrome.auth.NavidromeLoginActivity
+import com.unshoo.pixelmusic.ui.theme.KalinExactTokens
 import com.unshoo.pixelmusic.ui.theme.RoundedSans
+import com.unshoo.pixelmusic.ui.theme.kalinSheetNeonBorder
 
 /**
  * Bottom sheet that lets the user choose between streaming providers.
@@ -38,6 +41,7 @@ import com.unshoo.pixelmusic.ui.theme.RoundedSans
 @Composable
 fun StreamingProviderSheet(
     onDismissRequest: () -> Unit,
+    onNavigateToYouTubeSearch: () -> Unit = {},
     isNavidromeLoggedIn: Boolean = false,
     onNavigateToNavidromeDashboard: () -> Unit = {},
     isJellyfinLoggedIn: Boolean = false,
@@ -54,16 +58,19 @@ fun StreamingProviderSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        dragHandle = { BottomSheetDefaults.DragHandle() }
+        containerColor = Color.Transparent,
+        dragHandle = null
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .kalinSheetNeonBorder(topCornerRadius = 28.dp)
                 .padding(horizontal = 24.dp)
-                .padding(bottom = 28.dp),
+                .padding(top = 14.dp, bottom = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            BottomSheetDefaults.DragHandle(color = KalinExactTokens.CoolSilver.copy(alpha = 0.55f))
+            Spacer(Modifier.height(6.dp))
             Text(
                 text = stringResource(R.string.presentation_batch_g_streaming_title),
                 style = MaterialTheme.typography.headlineSmall,
@@ -97,6 +104,19 @@ fun StreamingProviderSheet(
                         .clip(providerSegmentContainerShape),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
+                    ProviderRow(
+                        iconPainter = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Rounded.PlayCircle),
+                        iconTint = Color(0xFFE879F9),
+                        title = stringResource(R.string.yt_provider_title),
+                        subtitle = stringResource(R.string.yt_provider_subtitle),
+                        shape = providerSegmentItemShape,
+                        isConnected = true,
+                        onClick = {
+                            onNavigateToYouTubeSearch()
+                            onDismissRequest()
+                        }
+                    )
+
                     ProviderRow(
                         iconPainter = painterResource(R.drawable.ic_navidrome_md3),
                         iconTint = Color(0xFFE8A54B),

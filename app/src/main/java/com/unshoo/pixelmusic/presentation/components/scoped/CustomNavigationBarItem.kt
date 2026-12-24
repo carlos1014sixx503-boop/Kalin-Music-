@@ -47,11 +47,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.unshoo.pixelmusic.ui.theme.KalinExactTokens
 import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
-import com.unshoo.pixelmusic.ui.theme.KalinIridescentColors
-import com.unshoo.pixelmusic.ui.theme.kalinGlass3DSurface
-import com.unshoo.pixelmusic.ui.theme.kalinNeonAura
-import com.unshoo.pixelmusic.ui.theme.rememberIridescentSweepAngle
+import com.unshoo.pixelmusic.ui.theme.KalinVortexNavRing
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -74,19 +72,19 @@ fun RowScope.CustomNavigationBarItem(
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
 ) {
     val iconColor by animateColorAsState(
-        targetValue = if (selected) selectedIconColor else unselectedIconColor,
+        targetValue = if (selected) KalinExactTokens.IceWhite else KalinExactTokens.CoolSilver.copy(alpha = 0.80f),
         animationSpec = tween(durationMillis = 150),
         label = "iconColor"
     )
 
     val textColor by animateColorAsState(
-        targetValue = if (selected) selectedTextColor else unselectedTextColor,
+        targetValue = if (selected) KalinExactTokens.IceWhite else KalinGlassColors.LavenderMuted,
         animationSpec = tween(durationMillis = 150),
         label = "textColor"
     )
 
     val iconScale by animateFloatAsState(
-        targetValue = if (selected) 1.1f else 1f,
+        targetValue = if (selected) 1.08f else 1f,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMedium
@@ -96,11 +94,9 @@ fun RowScope.CustomNavigationBarItem(
 
     val showLabel = label != null && (alwaysShowLabel || selected)
     val indicatorWidth = 64.dp
-    val indicatorHeight = 32.dp
+    val indicatorHeight = 52.dp
     val iconWidth = 48.dp
-    val iconHeight = 24.dp
-    val indicatorPadding = 4.dp
-    val indicatorShape = RoundedCornerShape(16.dp)
+    val iconHeight = 26.dp
     val iconShape = RoundedCornerShape(12.dp)
 
     Column(
@@ -129,7 +125,7 @@ fun RowScope.CustomNavigationBarItem(
         ) {
             androidx.compose.animation.AnimatedVisibility(
                 visible = selected,
-                enter = fadeIn(animationSpec = tween(150)) +
+                enter = fadeIn(animationSpec = tween(160)) +
                         scaleIn(
                             animationSpec = spring(
                                 dampingRatio = Spring.DampingRatioMediumBouncy,
@@ -139,22 +135,8 @@ fun RowScope.CustomNavigationBarItem(
                 exit = fadeOut(animationSpec = tween(120)) +
                         scaleOut(animationSpec = tween(120, easing = EaseInQuart))
             ) {
-                val sweepAngle = rememberIridescentSweepAngle(durationMillis = 8500)
-                Box(
-                    modifier = Modifier
-                        .size(width = 60.dp, height = 38.dp)
-                        .kalinNeonAura(
-                            color = KalinIridescentColors.Orchid,
-                            alpha = 0.84f,
-                            radiusScale = 1.55f
-                        )
-                        .kalinGlass3DSurface(
-                            shape = CircleShape,
-                            angleDegrees = sweepAngle,
-                            isActive = true,
-                            borderWidth = 1.35.dp,
-                            glossIntensity = 1.0f
-                        )
+                KalinVortexNavRing(
+                    modifier = Modifier.size(56.dp)
                 )
             }
 

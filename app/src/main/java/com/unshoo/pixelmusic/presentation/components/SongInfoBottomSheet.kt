@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.presentation.components
+package com.unshoo.pixelmusic.presentation.components
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -91,6 +91,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.TransformOrigin
 import com.unshoo.pixelmusic.presentation.screens.TabAnimation
 import com.unshoo.pixelmusic.ui.theme.RoundedSans
+import com.unshoo.pixelmusic.ui.theme.kalinSheetNeonBorder
 import com.unshoo.pixelmusic.utils.AudioMetaUtils
 import androidx.compose.ui.res.stringResource
 
@@ -337,13 +338,16 @@ fun SongInfoBottomSheet(
             }
         },
         sheetState = sheetState,
+        containerColor = Color.Transparent,
+        dragHandle = null
     ) {
         CompositionLocalProvider(
             LocalOverscrollFactory provides null
         ) {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    .kalinSheetNeonBorder(topCornerRadius = 28.dp),
                 contentAlignment = Alignment.TopCenter
             ) {
                 Column(

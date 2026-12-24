@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.data.service.player
+package com.unshoo.pixelmusic.data.service.player
 
 import android.app.ActivityManager
 import android.content.Context
@@ -224,6 +224,7 @@ class DualPlayerEngine @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val navidromeStreamProxy: NavidromeStreamProxy,
     private val jellyfinStreamProxy: com.unshoo.pixelmusic.data.jellyfin.JellyfinStreamProxy,
+    private val youTubeStreamProxy: com.unshoo.pixelmusic.data.youtube.YouTubeStreamProxy,
     private val cloudOfflineRepository: CloudOfflineRepository
 ) {
     private companion object {
@@ -231,8 +232,8 @@ class DualPlayerEngine @Inject constructor(
         private const val POST_TRANSITION_OFFLOAD_GUARD_MS = 2_000L
         private const val MAX_AUXILIARY_TIMELINE_ITEMS = 200
         private val LOCAL_MEDIA_SCHEMES = setOf("content", "file", "android.resource")
-        private val REMOTE_MEDIA_SCHEMES = setOf("http", "https", "navidrome", "jellyfin")
-        private val CLOUD_PROXY_SCHEMES = setOf("navidrome", "jellyfin")
+        private val REMOTE_MEDIA_SCHEMES = setOf("http", "https", "navidrome", "jellyfin", "youtube")
+        private val CLOUD_PROXY_SCHEMES = setOf("navidrome", "jellyfin", "youtube")
     }
 
     data class TransitionTarget(
@@ -1162,6 +1163,9 @@ class DualPlayerEngine @Inject constructor(
             "jellyfin" -> jellyfinStreamProxy
                 .takeIf { it.isReady() }
                 ?.resolveJellyfinUri(uriString)
+            "youtube" -> youTubeStreamProxy
+                .takeIf { it.isReady() }
+                ?.resolveYouTubeUri(uriString)
             else -> null
         }
         return proxyUrl?.let(Uri::parse)
@@ -1233,6 +1237,7 @@ class DualPlayerEngine @Inject constructor(
                 when (uri.scheme) {
                     "navidrome" -> resolveNavidromeUriAsync(uriString)
                     "jellyfin" -> resolveJellyfinUriAsync(uriString)
+                    "youtube" -> resolveYouTubeUriAsync(uriString)
                     else -> null
                 }
             },
@@ -1250,6 +1255,12 @@ class DualPlayerEngine @Inject constructor(
         if (!jellyfinStreamProxy.ensureReady(5_000L)) return@withContext null
         jellyfinStreamProxy.warmUpStreamUrl(uriString)
         jellyfinStreamProxy.resolveJellyfinUri(uriString)?.let { Uri.parse(it) }
+    }
+
+    private suspend fun resolveYouTubeUriAsync(uriString: String): Uri? = withContext(Dispatchers.IO) {
+        if (!youTubeStreamProxy.ensureReady(5_000L)) return@withContext null
+        youTubeStreamProxy.warmUpStreamUrl(uriString)
+        youTubeStreamProxy.resolveYouTubeUri(uriString)?.let { Uri.parse(it) }
     }
 
     suspend fun resolveMediaItem(mediaItem: MediaItem): MediaItem {

@@ -24,11 +24,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
+import com.unshoo.pixelmusic.ui.theme.KalinExactTokens
 import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
-import com.unshoo.pixelmusic.ui.theme.KalinIridescentColors
-import com.unshoo.pixelmusic.ui.theme.kalinGlass3DSurface
-import com.unshoo.pixelmusic.ui.theme.kalinGlassBorderBrush
-import com.unshoo.pixelmusic.ui.theme.kalinNeonAura
+import com.unshoo.pixelmusic.ui.theme.kalinElectricChip
 import com.unshoo.pixelmusic.ui.theme.rememberIridescentSweepAngle
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -38,9 +36,9 @@ fun TabAnimation(
     modifier: Modifier = Modifier,
     index: Int,
     selectedColor: Color = KalinGlassColors.NeonPurple,
-    onSelectedColor: Color = KalinGlassColors.PearlText,
+    onSelectedColor: Color = KalinExactTokens.IceWhite,
     unselectedColor: Color = KalinGlassColors.GlassFillDark,
-    onUnselectedColor: Color = KalinGlassColors.InactiveIcon,
+    onUnselectedColor: Color = KalinExactTokens.CoolSilver,
     title: String,
     selectedIndex: Int,
     onClick: () -> Unit,
@@ -97,15 +95,6 @@ fun TabAnimation(
 
     val sweepAngle = if (isSelected) rememberIridescentSweepAngle(durationMillis = 9000) else 0f
 
-    val unselectedChipBrush = Brush.verticalGradient(
-        colors = listOf(
-            Color(0xFF1F1739).copy(alpha = 0.42f),
-            unselectedColor.copy(alpha = 0.72f)
-        )
-    )
-
-    val unselectedRimBrush = kalinGlassBorderBrush(brightAlpha = 0.30f, violetAlpha = 0.24f, cyanAlpha = 0.14f)
-
     Tab(
         modifier = modifier
             .padding(horizontal = 4.dp, vertical = 6.dp)
@@ -114,28 +103,8 @@ fun TabAnimation(
                 translationX = offsetX.value
                 this.transformOrigin = transformOrigin
             }
-            .then(
-                if (isSelected) {
-                    Modifier
-                        .kalinNeonAura(
-                            color = KalinIridescentColors.Orchid,
-                            alpha = 0.58f,
-                            radiusScale = 1.28f
-                        )
-                        .kalinGlass3DSurface(
-                            shape = CircleShape,
-                            angleDegrees = sweepAngle,
-                            isActive = true,
-                            borderWidth = 1.35.dp,
-                            glossIntensity = 0.95f
-                        )
-                } else {
-                    Modifier
-                        .clip(CircleShape)
-                        .background(brush = unselectedChipBrush, shape = CircleShape)
-                        .border(width = 0.9.dp, brush = unselectedRimBrush, shape = CircleShape)
-                }
-            ),
+            .kalinElectricChip(selected = isSelected, angleDegrees = sweepAngle)
+            .clip(CircleShape),
         selected = isSelected,
         text = content,
         onClick = {

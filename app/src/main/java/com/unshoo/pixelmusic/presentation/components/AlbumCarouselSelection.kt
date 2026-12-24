@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import com.unshoo.pixelmusic.data.preferences.AlbumArtQuality
+import com.unshoo.pixelmusic.ui.theme.kalinNeonDoubleBezel
 import com.unshoo.pixelmusic.ui.theme.kalinIridescentFrame
 import com.unshoo.pixelmusic.ui.theme.rememberIridescentSweepAngle
 
@@ -162,15 +163,15 @@ fun AlbumCarouselSection(
                     Modifier
                         .fillMaxSize()
                         .aspectRatio(1f)
-                        .clip(artShape)
                         .then(
                             if (isFocusedItem) {
-                                Modifier.kalinIridescentFrame(
-                                    shape = artShape,
+                                Modifier.kalinNeonDoubleBezel(
+                                    cornerRadius = corner,
                                     angleDegrees = sweepAngle,
-                                    borderWidth = 1.9.dp,
-                                    alphaScale = 0.92f,
-                                    showCornerSheen = true
+                                    channelWidth = 4.dp,
+                                    outerGlowAlpha = 0.68f,
+                                    showHotspots = true,
+                                    fillNeonWash = false
                                 )
                             } else {
                                 Modifier.kalinIridescentFrame(
@@ -182,6 +183,7 @@ fun AlbumCarouselSection(
                                 )
                             }
                         )
+                        .clip(artShape)
                         .clickable(
                             enabled = isFocusedItem && song.albumId != -1L,
                             interactionSource = remember { MutableInteractionSource() },

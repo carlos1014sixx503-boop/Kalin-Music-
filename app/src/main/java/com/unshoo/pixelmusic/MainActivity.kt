@@ -78,6 +78,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
@@ -137,6 +138,7 @@ import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
 import com.unshoo.pixelmusic.ui.theme.PixelPlayerTheme
 import com.unshoo.pixelmusic.ui.theme.kalinGlassBorderBrush
 import com.unshoo.pixelmusic.ui.theme.kalinIridescentRimBrush
+import com.unshoo.pixelmusic.ui.theme.kalinSmokedDockCapsule
 import com.unshoo.pixelmusic.ui.theme.rememberIridescentSweepAngle
 import com.unshoo.pixelmusic.ui.theme.resolveAppWideNowPlayingColorSchemePair
 import com.unshoo.pixelmusic.utils.AppLocaleManager
@@ -869,36 +871,12 @@ class MainActivity : ComponentActivity() {
                                             translationY = (componentHeightPx + shadowOverflowPx + bottomBarPaddingPx) * hideFraction
                                             alpha = 1f
                                         }
-                                        .height(navBarHeight)
-                                        .padding(horizontal = horizontalPadding)
-                                        .graphicsLayer {
-                                            val fraction = playerViewModel.playerContentExpansionFraction.value
-                                            val topDp = when {
-                                                navBarStyle == NavBarStyle.DEFAULT -> animatedDefaultTopCornerRadius.value
-                                                navBarStyle == NavBarStyle.FULL_WIDTH -> lerp(navBarCornerRadius.dp, 26.dp, fraction)
-                                                showPlayerContentArea -> if (fraction < 0.2f) {
-                                                    lerp(navBarCornerRadius.dp, 26.dp, (fraction / 0.2f).coerceIn(0f, 1f))
-                                                } else {
-                                                    26.dp
-                                                }
-                                                else -> navBarCornerRadius.dp
-                                            }
-                                            val bottomDp = when (navBarStyle) {
-                                                NavBarStyle.FULL_WIDTH -> 0.dp
-                                                else -> animatedNavBarCornerRadius.value
-                                            }
-                                            shape = navBarShapeCache.get(this, topDp.toPx(), bottomDp.toPx(), useSmoothCorners)
-                                            clip = true
-                                            shadowElevation = navBarElevationPx
-                                        },
-                                    color = KalinGlassColors.GlassFillDock,
-                                    border = androidx.compose.foundation.BorderStroke(
-                                        width = 1.35.dp,
-                                        brush = kalinIridescentRimBrush(
-                                            angleDegrees = dockSweepAngle,
-                                            alphaScale = 0.85f
-                                        )
-                                    )
+                                        .height(navBarHeight.coerceAtLeast(66.dp))
+                                        .padding(horizontal = horizontalPadding.coerceAtLeast(18.dp))
+                                        .kalinSmokedDockCapsule(),
+                                    shape = androidx.compose.foundation.shape.CircleShape,
+                                    color = Color.Transparent,
+                                    shadowElevation = 0.dp
                                 ) {
                                 PlayerInternalNavigationBar(
                                     navController = navController,

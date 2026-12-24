@@ -151,6 +151,7 @@ import com.unshoo.pixelmusic.ui.theme.KalinLiquidBackdrop
 import com.unshoo.pixelmusic.ui.theme.KalinWaveformSeekBar
 import com.unshoo.pixelmusic.ui.theme.kalinGlass3DSurface
 import com.unshoo.pixelmusic.ui.theme.kalinGlassSurface
+import com.unshoo.pixelmusic.ui.theme.kalinNeonGlassOrb
 import com.unshoo.pixelmusic.ui.theme.rememberIridescentSweepAngle
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collect
@@ -744,22 +745,16 @@ fun FullPlayerContent(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(46.dp)
-                                    .kalinGlass3DSurface(
-                                        shape = CircleShape,
-                                        angleDegrees = navAngle,
-                                        borderWidth = 1.25.dp
-                                    )
+                                    .size(48.dp)
+                                    .kalinNeonGlassOrb(angleDegrees = navAngle)
                                     .clickable(onClick = onCollapse),
                                 contentAlignment = Alignment.Center
                             ) {
-                                KalinChromaticPainterIcon(
+                                Icon(
                                     painter = painterResource(R.drawable.rounded_keyboard_arrow_down_24),
                                     contentDescription = stringResource(R.string.presentation_batch_g_player_cd_collapse),
-                                    size = 24.dp,
-                                    tint = KalinIridescentColors.SpecularWhite,
-                                    aberrationOffset = 0.95.dp,
-                                    aberrationAlpha = 0.50f
+                                    tint = Color.White,
+                                    modifier = Modifier.size(24.dp)
                                 )
                             }
                         }
@@ -774,45 +769,33 @@ fun FullPlayerContent(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(46.dp)
-                                    .kalinGlass3DSurface(
-                                        shape = CircleShape,
-                                        angleDegrees = actionAngle + 90f,
-                                        borderWidth = 1.25.dp
-                                    )
+                                    .size(48.dp)
+                                    .kalinNeonGlassOrb(angleDegrees = actionAngle + 90f)
                                     .clickable { showSaveBookmarkDialog = true },
                                 contentAlignment = Alignment.Center
                             ) {
-                                KalinChromaticIcon(
+                                Icon(
                                     imageVector = Icons.Rounded.Bookmark,
                                     contentDescription = stringResource(R.string.audio_bookmarks_cd_add),
-                                    size = 20.dp,
-                                    tint = KalinIridescentColors.SpecularWhite,
-                                    aberrationOffset = 0.9.dp,
-                                    aberrationAlpha = 0.50f
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp)
                                 )
                             }
                             Box(
                                 modifier = Modifier
-                                    .size(46.dp)
-                                    .kalinGlass3DSurface(
-                                        shape = CircleShape,
-                                        angleDegrees = actionAngle + 180f,
-                                        borderWidth = 1.25.dp
-                                    )
+                                    .size(48.dp)
+                                    .kalinNeonGlassOrb(angleDegrees = actionAngle + 180f)
                                     .clickable {
                                         showSongInfoBottomSheet = true
                                         onShowQueueClicked()
                                     },
                                 contentAlignment = Alignment.Center
                             ) {
-                                KalinChromaticPainterIcon(
+                                Icon(
                                     painter = painterResource(R.drawable.rounded_queue_music_24),
                                     contentDescription = stringResource(R.string.presentation_batch_g_player_cd_queue),
-                                    size = 22.dp,
-                                    tint = KalinIridescentColors.SpecularWhite,
-                                    aberrationOffset = 0.9.dp,
-                                    aberrationAlpha = 0.50f
+                                    tint = Color.White,
+                                    modifier = Modifier.size(22.dp)
                                 )
                             }
                         }

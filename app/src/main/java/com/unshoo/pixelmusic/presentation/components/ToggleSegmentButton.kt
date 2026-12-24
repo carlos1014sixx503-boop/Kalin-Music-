@@ -37,6 +37,7 @@ import com.unshoo.pixelmusic.R
 import com.unshoo.pixelmusic.presentation.components.LocalMaterialTheme
 import com.unshoo.pixelmusic.ui.theme.KalinChromaticPainterIcon
 import com.unshoo.pixelmusic.ui.theme.KalinIridescentColors
+import com.unshoo.pixelmusic.ui.theme.kalinElectricChip
 import com.unshoo.pixelmusic.ui.theme.kalinGlass3DSurface
 import com.unshoo.pixelmusic.ui.theme.rememberIridescentSweepAngle
 
@@ -225,16 +226,14 @@ private fun ToggleSegmentButtonContainer(
             .fillMaxSize()
             .then(
                 if (active) {
-                    Modifier.kalinGlass3DSurface(
-                        shape = shape,
-                        angleDegrees = sweepAngle,
-                        isActive = true,
-                        borderWidth = 1.35.dp
+                    Modifier.kalinElectricChip(
+                        selected = true,
+                        angleDegrees = sweepAngle
                     )
                 } else {
                     Modifier
                         .clip(shape)
-                        .background(inactiveColor.copy(alpha = if (enabled) 0.52f else 0.28f))
+                        .background(Color.Transparent)
                 }
             )
             .clickable(enabled = enabled, onClick = onClick)

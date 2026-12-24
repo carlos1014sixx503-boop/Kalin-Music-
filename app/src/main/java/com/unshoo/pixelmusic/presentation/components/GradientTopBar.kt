@@ -53,6 +53,7 @@ import com.unshoo.pixelmusic.ui.theme.RoundedSans
 import com.unshoo.pixelmusic.ui.theme.PixelPlayerStatusBarStyle
 import com.unshoo.pixelmusic.ui.theme.kalinGlass3DSurface
 import com.unshoo.pixelmusic.ui.theme.kalinIridescentRimBrush
+import com.unshoo.pixelmusic.ui.theme.kalinNeonGlassOrb
 import com.unshoo.pixelmusic.ui.theme.rememberIridescentSweepAngle
 import androidx.compose.ui.res.stringResource
 
@@ -191,69 +192,48 @@ fun HomeGradientTopBar(
                 modifier = Modifier.padding(end = 14.dp)
             ) {
                 FilledIconButton(
-                    modifier = Modifier.kalinGlass3DSurface(
-                        shape = CircleShape,
-                        angleDegrees = topBarSweepAngle,
-                        isActive = false,
-                        borderWidth = 1.2.dp,
-                        glossIntensity = 0.82f
-                    ),
+                    modifier = Modifier.kalinNeonGlassOrb(angleDegrees = topBarSweepAngle),
                     colors = IconButtonDefaults.filledIconButtonColors(
                         containerColor = Color.Transparent,
-                        contentColor = KalinGlassColors.PearlText
+                        contentColor = Color.White
                     ),
                     onClick = onStreamingClick
                 ) {
-                    KalinChromaticIcon(
+                    Icon(
                         imageVector = Icons.Rounded.Cloud,
                         contentDescription = stringResource(R.string.presentation_batch_g_streaming_title),
-                        size = 21.dp,
-                        aberrationOffset = 1.05.dp,
-                        aberrationAlpha = 0.52f
+                        tint = Color.White,
+                        modifier = Modifier.size(21.dp)
                     )
                 }
                 FilledIconButton(
-                    modifier = Modifier.kalinGlass3DSurface(
-                        shape = CircleShape,
-                        angleDegrees = topBarSweepAngle + 40f,
-                        isActive = false,
-                        borderWidth = 1.2.dp,
-                        glossIntensity = 0.82f
-                    ),
+                    modifier = Modifier.kalinNeonGlassOrb(angleDegrees = topBarSweepAngle + 40f),
                     colors = IconButtonDefaults.filledIconButtonColors(
                         containerColor = Color.Transparent,
-                        contentColor = KalinGlassColors.PearlText
+                        contentColor = Color.White
                     ),
                     onClick = onMoreOptionsClick
                 ) {
-                    KalinChromaticPainterIcon(
+                    Icon(
                         painter = painterResource(R.drawable.round_newspaper_24),
                         contentDescription = stringResource(R.string.presentation_batch_g_topbar_cd_changelog),
-                        size = 21.dp,
-                        aberrationOffset = 1.05.dp,
-                        aberrationAlpha = 0.52f
+                        tint = Color.White,
+                        modifier = Modifier.size(21.dp)
                     )
                 }
                 FilledIconButton(
-                    modifier = Modifier.kalinGlass3DSurface(
-                        shape = CircleShape,
-                        angleDegrees = topBarSweepAngle + 80f,
-                        isActive = false,
-                        borderWidth = 1.2.dp,
-                        glossIntensity = 0.82f
-                    ),
+                    modifier = Modifier.kalinNeonGlassOrb(angleDegrees = topBarSweepAngle + 80f),
                     colors = IconButtonDefaults.filledIconButtonColors(
                         containerColor = Color.Transparent,
-                        contentColor = KalinGlassColors.PearlText
+                        contentColor = Color.White
                     ),
                     onClick = onNavigationIconClick
                 ) {
-                    KalinChromaticPainterIcon(
+                    Icon(
                         painter = painterResource(R.drawable.rounded_settings_24),
                         contentDescription = stringResource(R.string.settings_top_bar_title),
-                        size = 21.dp,
-                        aberrationOffset = 1.05.dp,
-                        aberrationAlpha = 0.52f
+                        tint = Color.White,
+                        modifier = Modifier.size(21.dp)
                     )
                 }
             }

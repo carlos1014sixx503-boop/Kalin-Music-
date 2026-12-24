@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MusicNote
@@ -115,7 +116,10 @@ import com.unshoo.pixelmusic.ui.theme.kalinGlass3DSurface
 import com.unshoo.pixelmusic.ui.theme.kalinGlassSurface
 import com.unshoo.pixelmusic.ui.theme.kalinIridescentFrame
 import com.unshoo.pixelmusic.ui.theme.kalinNeonAura
+import com.unshoo.pixelmusic.ui.theme.kalinNeonDoubleBezel
+import com.unshoo.pixelmusic.ui.theme.kalinNeonGlassOrb
 import com.unshoo.pixelmusic.ui.theme.kalinPlayOrbBrush
+import com.unshoo.pixelmusic.ui.theme.kalinSheetNeonBorder
 import com.unshoo.pixelmusic.ui.theme.rememberIridescentSweepAngle
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -506,36 +510,60 @@ fun HomeScreen(
     if (showOptionsBottomSheet) {
         ModalBottomSheet(
             onDismissRequest = { showOptionsBottomSheet = false },
-            sheetState = sheetState
+            sheetState = sheetState,
+            containerColor = Color.Transparent,
+            dragHandle = null
         ) {
-            HomeOptionsBottomSheet(
-                onNavigateToMashup = {
-                    scope.launch {
-                        sheetState.hide()
-                    }.invokeOnCompletion {
-                        if (!sheetState.isVisible) {
-                            showOptionsBottomSheet = false
-                            navController.navigateSafely(Screen.DJSpace.route)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .kalinSheetNeonBorder(topCornerRadius = 28.dp)
+            ) {
+                HomeOptionsBottomSheet(
+                    onNavigateToMashup = {
+                        scope.launch {
+                            sheetState.hide()
+                        }.invokeOnCompletion {
+                            if (!sheetState.isVisible) {
+                                showOptionsBottomSheet = false
+                                navController.navigateSafely(Screen.DJSpace.route)
+                            }
                         }
                     }
-                }
-            )
+                )
+            }
         }
     }
     if (showChangelogBottomSheet) {
         ModalBottomSheet(
             onDismissRequest = { showChangelogBottomSheet = false },
-            sheetState = sheetState
+            sheetState = sheetState,
+            containerColor = Color.Transparent,
+            dragHandle = null
         ) {
-            ChangelogBottomSheet()
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .kalinSheetNeonBorder(topCornerRadius = 28.dp)
+            ) {
+                ChangelogBottomSheet()
+            }
         }
     }
     if (showBetaInfoBottomSheet) {
         ModalBottomSheet(
             onDismissRequest = { showBetaInfoBottomSheet = false },
             sheetState = betaSheetState,
+            containerColor = Color.Transparent,
+            dragHandle = null
         ) {
-            BetaInfoBottomSheet()
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .kalinSheetNeonBorder(topCornerRadius = 28.dp)
+            ) {
+                BetaInfoBottomSheet()
+            }
         }
     }
     if (showStreamingProviderSheet) {
@@ -543,6 +571,9 @@ fun HomeScreen(
         val isJellyfinLoggedIn by jellyfinViewModel.isLoggedIn.collectAsStateWithLifecycle()
         StreamingProviderSheet(
             onDismissRequest = { showStreamingProviderSheet = false },
+            onNavigateToYouTubeSearch = {
+                navController.navigateSafely(Screen.Search.route)
+            },
             isNavidromeLoggedIn = isNavidromeLoggedIn,
             onNavigateToNavidromeDashboard = {
                 navController.navigateSafely(Screen.NavidromeDashboard.route)
@@ -690,18 +721,13 @@ fun YourMixHeader(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 10.dp)
             .height(228.dp)
-            .kalinGlassSurface(
-                shape = cardShape,
-                containerColor = KalinGlassColors.GlassFillElevated,
-                borderWidth = 0.dp,
-                highlightGlow = true
-            )
-            .kalinIridescentFrame(
-                shape = cardShape,
+            .kalinNeonDoubleBezel(
+                cornerRadius = 28.dp,
                 angleDegrees = sweepAngle,
-                borderWidth = 1.65.dp,
-                alphaScale = 0.88f,
-                showCornerSheen = true
+                channelWidth = 4.dp,
+                outerGlowAlpha = 0.72f,
+                showHotspots = true,
+                fillNeonWash = true
             )
             .padding(20.dp)
     ) {
@@ -729,35 +755,23 @@ fun YourMixHeader(
         LargeExtendedFloatingActionButton(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .kalinNeonAura(
-                    color = if (isShuffleEnabled) KalinIridescentColors.Orchid else KalinIridescentColors.Violet,
-                    alpha = if (isShuffleEnabled) 0.80f else 0.62f,
-                    radiusScale = 1.42f
-                )
-                .kalinGlass3DSurface(
-                    shape = fabShape,
-                    angleDegrees = sweepAngle,
-                    isActive = isShuffleEnabled,
-                    borderWidth = 1.7.dp,
-                    glossIntensity = 1.0f
-                ),
+                .kalinNeonGlassOrb(angleDegrees = sweepAngle),
             onClick = onPlayShuffled,
             containerColor = Color.Transparent,
-            contentColor = KalinIridescentColors.SpecularWhite,
+            contentColor = Color.White,
             elevation = FloatingActionButtonDefaults.elevation(
                 defaultElevation = 0.dp,
                 pressedElevation = 0.dp,
                 focusedElevation = 0.dp,
                 hoveredElevation = 0.dp
             ),
-            shape = fabShape
+            shape = CircleShape
         ) {
-            KalinChromaticPainterIcon(
+            Icon(
                 painter = painterResource(R.drawable.rounded_shuffle_24),
                 contentDescription = stringResource(R.string.cd_shuffle_play),
-                size = 32.dp,
-                aberrationOffset = 1.3.dp,
-                aberrationAlpha = 0.60f
+                tint = Color.White,
+                modifier = Modifier.size(30.dp)
             )
         }
     }

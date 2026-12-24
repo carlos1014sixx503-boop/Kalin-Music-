@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -42,12 +43,9 @@ import com.unshoo.pixelmusic.R
 import com.unshoo.pixelmusic.presentation.components.LocalMaterialTheme
 import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
 import com.unshoo.pixelmusic.ui.theme.KalinChromaticIcon
-import com.unshoo.pixelmusic.ui.theme.KalinIridescentColors
-import com.unshoo.pixelmusic.ui.theme.kalinGlass3DSurface
-import com.unshoo.pixelmusic.ui.theme.kalinNeonAura
-import com.unshoo.pixelmusic.ui.theme.rememberIridescentSweepAngle
+import com.unshoo.pixelmusic.ui.theme.KalinGlassSkipButton
+import com.unshoo.pixelmusic.ui.theme.KalinVortexPlayPauseOrb
 import kotlinx.coroutines.delay
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
 private enum class PlaybackButtonType { NONE, PREVIOUS, PLAY_PAUSE, NEXT }
 
@@ -79,7 +77,6 @@ fun AnimatedPlaybackControls(
     iconSize: Dp = 32.dp,
 ) {
     val isPlaying = isPlayingProvider()
-    val sweepAngle = rememberIridescentSweepAngle(durationMillis = 8500)
     var lastClicked by remember { mutableStateOf<PlaybackButtonType?>(null) }
     val latestIsPlayingProvider by rememberUpdatedState(newValue = isPlayingProvider)
     val latestLastClicked by rememberUpdatedState(newValue = lastClicked)
@@ -123,130 +120,86 @@ fun AnimatedPlaybackControls(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(height)
+            .height(height.coerceAtLeast(86.dp)),
+        contentAlignment = Alignment.Center
     ) {
         Row(
             modifier = Modifier.fillMaxSize(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            fun weightFor(button: PlaybackButtonType): Float = when (lastClicked) {
-                button -> expansionWeight
-                null -> baseWeight
-                else -> compressionWeight
+            fun scaleFor(button: PlaybackButtonType): Float = when (lastClicked) {
+                button -> 1.12f
+                null -> 1f
+                else -> 0.94f
             }
 
-            val prevWeight by animateFloatAsState(
-                targetValue = weightFor(PlaybackButtonType.PREVIOUS),
+            val prevScale by animateFloatAsState(
+                targetValue = scaleFor(PlaybackButtonType.PREVIOUS),
                 animationSpec = pressAnimationSpec,
-                label = "prevWeight"
+                label = "prevScale"
             )
-            Box(
+            KalinGlassSkipButton(
+                isNext = false,
+                contentDescription = stringResource(R.string.previous_track),
+                glyphSize = iconSize.coerceAtLeast(34.dp),
+                onClick = {
+                    lastClicked = PlaybackButtonType.PREVIOUS
+                    hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onPrevious()
+                },
                 modifier = Modifier
-                    .weight(prevWeight)
-                    .fillMaxHeight()
-                    .kalinGlass3DSurface(
-                        shape = CircleShape,
-                        angleDegrees = sweepAngle + 120f,
-                        isActive = lastClicked == PlaybackButtonType.PREVIOUS,
-                        borderWidth = 1.35.dp
-                    )
-                    .clickable {
-                        lastClicked = PlaybackButtonType.PREVIOUS
-                        onPrevious()
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                KalinChromaticIcon(
-                    imageVector = Icons.Rounded.SkipPrevious,
-                    contentDescription = stringResource(R.string.previous_track),
-                    size = iconSize,
-                    tint = KalinIridescentColors.SpecularWhite,
-                    aberrationOffset = 1.15.dp,
-                    aberrationAlpha = 0.56f
-                )
-            }
+                    .size(64.dp)
+                    .graphicsLayer {
+                        scaleX = prevScale
+                        scaleY = prevScale
+                    }
+            )
 
-            val playWeight by animateFloatAsState(
-                targetValue = weightFor(PlaybackButtonType.PLAY_PAUSE),
+            val playScale by animateFloatAsState(
+                targetValue = scaleFor(PlaybackButtonType.PLAY_PAUSE),
                 animationSpec = pressAnimationSpec,
-                label = "playWeight"
+                label = "playScale"
             )
-            val playCorner by animateDpAsState(
-                targetValue = if (!playPauseVisualState) playPauseCornerPlaying else playPauseCornerPaused,
-                animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
-                label = "playCorner"
-            )
-            val playShape = AbsoluteSmoothCornerShape(
-                cornerRadiusTL = playCorner,
-                smoothnessAsPercentTR = 60,
-                cornerRadiusBL = playCorner,
-                smoothnessAsPercentTL = 60,
-                cornerRadiusTR = playCorner,
-                smoothnessAsPercentBL = 60,
-                cornerRadiusBR = playCorner,
-                smoothnessAsPercentBR = 60
-            )
-            Box(
+            KalinVortexPlayPauseOrb(
+                isPlaying = playPauseVisualState,
+                contentDescription = stringResource(
+                    if (playPauseVisualState) R.string.cd_pause else R.string.cd_play
+                ),
+                onClick = {
+                    lastClicked = PlaybackButtonType.PLAY_PAUSE
+                    hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onPlayPause()
+                },
                 modifier = Modifier
-                    .weight(playWeight)
-                    .fillMaxHeight()
-                    .kalinNeonAura(
-                        color = if (playPauseVisualState) KalinIridescentColors.Violet else KalinIridescentColors.Cyan,
-                        alpha = if (playPauseVisualState) 0.72f else 0.48f,
-                        radiusScale = 1.55f
-                    )
-                    .kalinGlass3DSurface(
-                        shape = playShape,
-                        angleDegrees = sweepAngle,
-                        isActive = true,
-                        borderWidth = 1.8.dp,
-                        glossIntensity = 1.1f
-                    )
-                    .clickable {
-                        lastClicked = PlaybackButtonType.PLAY_PAUSE
-                        hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onPlayPause()
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                MorphingPlayPauseIcon(
-                    isPlaying = playPauseVisualState,
-                    tint = KalinIridescentColors.SpecularWhite,
-                    size = playPauseIconSize
-                )
-            }
+                    .size(height.coerceIn(78.dp, 92.dp))
+                    .graphicsLayer {
+                        scaleX = playScale
+                        scaleY = playScale
+                    }
+            )
 
-            val nextWeight by animateFloatAsState(
-                targetValue = weightFor(PlaybackButtonType.NEXT),
+            val nextScale by animateFloatAsState(
+                targetValue = scaleFor(PlaybackButtonType.NEXT),
                 animationSpec = pressAnimationSpec,
-                label = "nextWeight"
+                label = "nextScale"
             )
-            Box(
+            KalinGlassSkipButton(
+                isNext = true,
+                contentDescription = stringResource(R.string.next_track),
+                glyphSize = iconSize.coerceAtLeast(34.dp),
+                onClick = {
+                    lastClicked = PlaybackButtonType.NEXT
+                    hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onNext()
+                },
                 modifier = Modifier
-                    .weight(nextWeight)
-                    .fillMaxHeight()
-                    .kalinGlass3DSurface(
-                        shape = CircleShape,
-                        angleDegrees = sweepAngle + 240f,
-                        isActive = lastClicked == PlaybackButtonType.NEXT,
-                        borderWidth = 1.35.dp
-                    )
-                    .clickable {
-                        lastClicked = PlaybackButtonType.NEXT
-                        onNext()
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                KalinChromaticIcon(
-                    imageVector = Icons.Rounded.SkipNext,
-                    contentDescription = stringResource(R.string.next_track),
-                    size = iconSize,
-                    tint = KalinIridescentColors.SpecularWhite,
-                    aberrationOffset = 1.15.dp,
-                    aberrationAlpha = 0.56f
-                )
-            }
+                    .size(64.dp)
+                    .graphicsLayer {
+                        scaleX = nextScale
+                        scaleY = nextScale
+                    }
+            )
         }
     }
 }

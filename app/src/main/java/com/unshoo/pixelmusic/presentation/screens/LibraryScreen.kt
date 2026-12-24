@@ -263,6 +263,7 @@ import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
 import com.unshoo.pixelmusic.ui.theme.KalinLiquidBackdrop
 import com.unshoo.pixelmusic.ui.theme.kalinGlass3DSurface
 import com.unshoo.pixelmusic.ui.theme.kalinGlassSurface
+import com.unshoo.pixelmusic.ui.theme.kalinNeonGlassOrb
 import com.unshoo.pixelmusic.ui.theme.rememberIridescentSweepAngle
 import timber.log.Timber
 import java.io.File
@@ -814,51 +815,37 @@ fun LibraryScreen(
                                 modifier = Modifier.padding(end = 14.dp)
                             ) {
                                 FilledIconButton(
-                                    modifier = Modifier.kalinGlass3DSurface(
-                                        shape = CircleShape,
-                                        angleDegrees = topBarSweepAngle,
-                                        isActive = false,
-                                        borderWidth = 1.2.dp,
-                                        glossIntensity = 0.85f
-                                    ),
+                                    modifier = Modifier.kalinNeonGlassOrb(angleDegrees = topBarSweepAngle),
                                     colors = IconButtonDefaults.filledIconButtonColors(
                                         containerColor = Color.Transparent,
-                                        contentColor = KalinGlassColors.PearlText
+                                        contentColor = Color.White
                                     ),
                                     onClick = {
                                         navController.navigateSafely(Screen.AudioBookmarks.route)
                                     }
                                 ) {
-                                    KalinChromaticIcon(
+                                    Icon(
                                         imageVector = Icons.Rounded.Bookmark,
                                         contentDescription = stringResource(R.string.audio_bookmarks_cd_open),
-                                        size = 21.dp,
-                                        aberrationOffset = 1.05.dp,
-                                        aberrationAlpha = 0.52f
+                                        tint = Color.White,
+                                        modifier = Modifier.size(21.dp)
                                     )
                                 }
                                 FilledIconButton(
-                                    modifier = Modifier.kalinGlass3DSurface(
-                                        shape = CircleShape,
-                                        angleDegrees = topBarSweepAngle + 60f,
-                                        isActive = false,
-                                        borderWidth = 1.2.dp,
-                                        glossIntensity = 0.85f
-                                    ),
+                                    modifier = Modifier.kalinNeonGlassOrb(angleDegrees = topBarSweepAngle + 60f),
                                     colors = IconButtonDefaults.filledIconButtonColors(
                                         containerColor = Color.Transparent,
-                                        contentColor = KalinGlassColors.PearlText
+                                        contentColor = Color.White
                                     ),
                                     onClick = {
                                         navController.navigateSafely(Screen.Settings.route)
                                     }
                                 ) {
-                                    KalinChromaticPainterIcon(
+                                    Icon(
                                         painter = painterResource(R.drawable.rounded_settings_24),
                                         contentDescription = stringResource(R.string.presentation_batch_d_open_settings_cd),
-                                        size = 21.dp,
-                                        aberrationOffset = 1.05.dp,
-                                        aberrationAlpha = 0.52f
+                                        tint = Color.White,
+                                        modifier = Modifier.size(21.dp)
                                     )
                                 }
                             }
