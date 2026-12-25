@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.data.stream
+package com.unshoo.pixelmusic.data.stream
 
 import android.net.Uri
 import io.ktor.http.ContentType
@@ -72,10 +72,13 @@ abstract class CloudStreamProxy<K : Any>(
     private var startJob: Job? = null
 
     private val streamingClient: OkHttpClient by lazy {
-        okHttpClient.newBuilder()
+        createStreamingClient(okHttpClient)
+    }
+
+    protected open fun createStreamingClient(baseClient: OkHttpClient): OkHttpClient =
+        baseClient.newBuilder()
             .readTimeout(STREAM_READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .build()
-    }
 
     @Volatile
     private var sessionToken: String = ""
@@ -195,6 +198,26 @@ abstract class CloudStreamProxy<K : Any>(
         )
     }
 
+    protected open fun upstreamHeadersForUrl(url: String): Map<String, String> = upstreamHeaders()
+
+    /**
+     * Called when an upstream stream returns 403/404/410. Subclasses may invalidate cache and
+     * return an alternate stream URL (or re-extract fresh) to retry automatically.
+     */
+    protected open suspend fun onUpstreamRejected(
+        id: K,
+        failedUrl: String,
+        statusCode: Int
+    ): String? = null
+
+    protected fun invalidateCachedUrl(id: K) {
+        urlCache.remove(id)
+    }
+
+    protected fun cacheStreamUrl(id: K, url: String) {
+        urlCache[id] = CachedUrl(url, System.currentTimeMillis(), cacheExpirationMs)
+    }
+
     protected suspend fun getOrFetchStreamUrl(id: K): String? {
         urlCache[id]?.let { cached ->
             if (!cached.isExpired()) return cached.url
@@ -231,41 +254,69 @@ abstract class CloudStreamProxy<K : Any>(
                             return@get
                         }
 
-                        val streamUrl = getOrFetchStreamUrl(id)
+                        var streamUrl = getOrFetchStreamUrl(id)
                         if (streamUrl.isNullOrBlank()) {
                             call.respond(HttpStatusCode.NotFound, "No stream URL available")
                             return@get
                         }
-                        if (!CloudStreamSecurity.isSafeRemoteStreamUrl(
-                                url = streamUrl,
-                                allowedHostSuffixes = allowedHostSuffixes,
-                                allowHttpForAllowedHosts = true
+
+                        var response: okhttp3.Response? = null
+                        var attempts = 0
+                        while (attempts < 3) {
+                            attempts++
+                            val candidateUrl = streamUrl ?: break
+                            if (!CloudStreamSecurity.isSafeRemoteStreamUrl(
+                                    url = candidateUrl,
+                                    allowedHostSuffixes = allowedHostSuffixes,
+                                    allowHttpForAllowedHosts = true
+                                )
+                            ) {
+                                call.respond(HttpStatusCode.BadGateway, "Rejected upstream stream URL")
+                                return@get
+                            }
+
+                            val requestBuilder = Request.Builder().url(candidateUrl)
+                            rangeValidation.normalizedHeader?.let {
+                                requestBuilder.header("Range", it)
+                            }
+                            upstreamHeadersForUrl(candidateUrl).forEach { (name, value) ->
+                                requestBuilder.header(name, value)
+                            }
+
+                            val attemptResponse = withContext(Dispatchers.IO) {
+                                streamingClient.newCall(requestBuilder.build()).execute()
+                            }
+
+                            if (attemptResponse.code == 200 || attemptResponse.code == 206) {
+                                response = attemptResponse
+                                break
+                            }
+
+                            val failedCode = attemptResponse.code
+                            attemptResponse.close()
+
+                            if (failedCode == 403 || failedCode == 404 || failedCode == 410) {
+                                val retryUrl = onUpstreamRejected(id, candidateUrl, failedCode)
+                                if (!retryUrl.isNullOrBlank() && retryUrl != candidateUrl) {
+                                    Timber.w("$proxyTag upstream $failedCode for $id, retrying fallback URL")
+                                    streamUrl = retryUrl
+                                    continue
+                                }
+                            }
+
+                            call.respond(
+                                CloudStreamSecurity.mapUpstreamStatusToProxyStatus(failedCode),
+                                "Upstream stream request failed ($failedCode)"
                             )
-                        ) {
-                            call.respond(HttpStatusCode.BadGateway, "Rejected upstream stream URL")
                             return@get
                         }
 
-                        val requestBuilder = Request.Builder().url(streamUrl)
-                        rangeValidation.normalizedHeader?.let {
-                            requestBuilder.header("Range", it)
-                        }
-                        upstreamHeaders().forEach { (name, value) ->
-                            requestBuilder.header(name, value)
+                        val activeResponse = response ?: run {
+                            call.respond(HttpStatusCode.BadGateway, "Upstream stream request failed")
+                            return@get
                         }
 
-                        val response = withContext(Dispatchers.IO) {
-                            streamingClient.newCall(requestBuilder.build()).execute()
-                        }
-
-                        response.use { upstream ->
-                            if (upstream.code != 200 && upstream.code != 206) {
-                                call.respond(
-                                    CloudStreamSecurity.mapUpstreamStatusToProxyStatus(upstream.code),
-                                    "Upstream stream request failed"
-                                )
-                                return@get
-                            }
+                        activeResponse.use { upstream ->
 
                             val body = upstream.body
                             val contentTypeHeader = upstream.header("Content-Type")

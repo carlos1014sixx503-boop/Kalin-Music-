@@ -1258,7 +1258,7 @@ class DualPlayerEngine @Inject constructor(
     }
 
     private suspend fun resolveYouTubeUriAsync(uriString: String): Uri? = withContext(Dispatchers.IO) {
-        if (!youTubeStreamProxy.ensureReady(5_000L)) return@withContext null
+        if (!youTubeStreamProxy.ensureReady(8_000L)) return@withContext null
         youTubeStreamProxy.warmUpStreamUrl(uriString)
         youTubeStreamProxy.resolveYouTubeUri(uriString)?.let { Uri.parse(it) }
     }

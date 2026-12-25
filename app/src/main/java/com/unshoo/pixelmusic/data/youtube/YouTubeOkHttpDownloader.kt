@@ -13,19 +13,20 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * OkHttp-backed [Downloader] implementation for NewPipeExtractor.
- * Uses the app's shared OkHttpClient with generous timeouts and a standard browser User-Agent.
+ * Clean standalone OkHttp-backed [Downloader] for NewPipeExtractor.
+ * Does NOT inherit app-level interceptors that could alter User-Agent or headers,
+ * and preserves the exact client User-Agent requested by NewPipeExtractor.
  */
 @Singleton
-class YouTubeOkHttpDownloader @Inject constructor(
-    baseClient: OkHttpClient
-) : Downloader() {
+class YouTubeOkHttpDownloader @Inject constructor() : Downloader() {
 
-    private val client: OkHttpClient = baseClient.newBuilder()
-        .readTimeout(25, TimeUnit.SECONDS)
+    private val client: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(25, TimeUnit.SECONDS)
+        .writeTimeout(15, TimeUnit.SECONDS)
         .followRedirects(true)
         .followSslRedirects(true)
+        .retryOnConnectionFailure(true)
         .build()
 
     @Throws(IOException::class, ReCaptchaException::class)
@@ -54,11 +55,11 @@ class YouTubeOkHttpDownloader @Inject constructor(
         val builder = okhttp3.Request.Builder()
             .url(url)
             .method(httpMethod, requestBody)
-            .header("User-Agent", DEFAULT_USER_AGENT)
 
+        var hasUserAgent = false
         headers.forEach { (name, values) ->
             if (name.equals("User-Agent", ignoreCase = true)) {
-                return@forEach
+                hasUserAgent = true
             }
             if (values.isNotEmpty()) {
                 builder.removeHeader(name)
@@ -68,9 +69,17 @@ class YouTubeOkHttpDownloader @Inject constructor(
             }
         }
 
+        // Only supply a fallback browser User-Agent when NewPipeExtractor did not specify one.
+        if (!hasUserAgent) {
+            builder.header("User-Agent", DEFAULT_USER_AGENT)
+        }
+
         if (headers.keys.none { it.equals("Accept-Language", ignoreCase = true) }) {
             request.localization()?.let { loc ->
-                builder.header("Accept-Language", "${loc.languageCode}-${loc.countryCode},${loc.languageCode};q=0.8,en;q=0.5")
+                builder.header(
+                    "Accept-Language",
+                    "${loc.languageCode}-${loc.countryCode},${loc.languageCode};q=0.8,en;q=0.5"
+                )
             }
         }
 
@@ -79,7 +88,7 @@ class YouTubeOkHttpDownloader @Inject constructor(
                 throw ReCaptchaException("reCaptcha Challenge requested", url)
             }
 
-            val bodyString = response.body?.string() ?: ""
+            val bodyString = response.body.string()
             val latestUrl = response.request.url.toString()
             return Response(
                 response.code,
