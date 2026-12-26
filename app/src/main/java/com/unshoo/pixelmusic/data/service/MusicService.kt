@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.data.service
+package com.unshoo.pixelmusic.data.service
 
 import android.app.BackgroundServiceStartNotAllowedException
 import android.app.ForegroundServiceStartNotAllowedException
@@ -1216,7 +1216,10 @@ class MusicService : MediaSessionService() {
                     "message" to (error.message ?: error.javaClass.simpleName)
                 )
             }
-            if (player.hasNextMediaItem() && consecutivePlaybackErrors < maxConsecutivePlaybackErrors) {
+            val isYouTube = player.currentMediaItem?.localConfiguration?.uri?.scheme
+                .equals("youtube", ignoreCase = true)
+            val skipLimit = if (isYouTube) 2 else maxConsecutivePlaybackErrors
+            if (player.hasNextMediaItem() && consecutivePlaybackErrors < skipLimit) {
                 consecutivePlaybackErrors++
                 player.seekToNextMediaItem()
                 player.prepare()

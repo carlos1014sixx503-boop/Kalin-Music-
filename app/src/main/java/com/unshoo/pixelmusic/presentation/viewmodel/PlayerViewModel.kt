@@ -2526,8 +2526,17 @@ class PlayerViewModel @Inject constructor(
         mediaControllerPlaybackListener?.let(playerCtrl::removeListener)
         mediaControllerPlaybackListener = object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
+                val isYouTube = playerCtrl.currentMediaItem?.localConfiguration?.uri?.scheme
+                    .equals("youtube", ignoreCase = true)
+                val detail = error.cause?.message?.takeIf { it.isNotBlank() && it.contains("YouTube") }
+                    ?: error.message?.takeIf { it.isNotBlank() && it.contains("YouTube") }
                 viewModelScope.launch {
-                    _toastEvents.emit(context.getString(R.string.player_error_skipping))
+                    val message = if (isYouTube && detail != null) {
+                        detail.take(140)
+                    } else {
+                        context.getString(R.string.player_error_skipping)
+                    }
+                    _toastEvents.emit(message)
                 }
             }
 

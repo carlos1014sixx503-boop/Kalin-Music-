@@ -38,8 +38,7 @@
 -keep class com.unshoo.pixelmusic.data.database.SearchHistoryEntity { *; }
 -keep class com.unshoo.pixelmusic.data.database.TransitionRuleEntity { *; }
 
--keep class io.ktor.server.engine.** { *; }
--keep class io.ktor.server.cio.** { *; }
+-keep class io.ktor.** { *; }
 -dontwarn io.ktor.**
 -dontwarn kotlinx.coroutines.**
 -dontwarn org.slf4j.**

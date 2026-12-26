@@ -23,6 +23,7 @@ import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import timber.log.Timber
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
@@ -47,21 +48,47 @@ data class YouTubeAudioStream(
     val bitrateKbps: Int,
     val headers: Map<String, String> = emptyMap(),
     val clientName: String = ""
+) {
+    val userAgent: String
+        get() = headers.entries.firstOrNull { it.key.equals("User-Agent", ignoreCase = true) }
+            ?.value
+            ?: YouTubeOkHttpDownloader.DEFAULT_USER_AGENT
+
+    val headersWithoutUserAgent: Map<String, String>
+        get() = headers.filterKeys { !it.equals("User-Agent", ignoreCase = true) }
+}
+
+/**
+ * Outcome of querying a single extraction source (an InnerTube client or NewPipeExtractor).
+ */
+data class YouTubeExtractionBatch(
+    val sourceName: String,
+    val streams: List<YouTubeAudioStream>,
+    val failureReason: String? = null
 )
 
 /**
  * Real YouTube & YouTube Music search and audio stream extraction.
  *
- * Search and suggestions use NewPipeExtractor. Audio stream resolution uses direct multi-client
- * YouTube InnerTube `/youtubei/v1/player` requests (`ANDROID_VR`, `IOS`, `ANDROID`) with
- * NewPipeExtractor as fallback, returning deduplicated stream candidates along with client-matched
- * headers for [YouTubeStreamProxy].
+ * Search and suggestions use NewPipeExtractor. Audio stream resolution uses direct verified
+ * YouTube InnerTube `/youtubei/v1/player` clients (`ANDROID_VR`, `IOS`, `ANDROID`, `VISIONOS`)
+ * with NewPipeExtractor as final fallback. Streams are returned directly to ExoPlayer through
+ * [YouTubeStreamDataSource] over HTTPS — no local HTTP proxy required.
  */
 @Singleton
 class YouTubeMusicRepository @Inject constructor(
     private val downloader: YouTubeOkHttpDownloader
 ) {
     private val initialized = AtomicBoolean(false)
+
+    private data class CachedStreams(
+        val streams: List<YouTubeAudioStream>,
+        val timestampMs: Long
+    ) {
+        fun isExpired(): Boolean = System.currentTimeMillis() - timestampMs > STREAM_CACHE_TTL_MS
+    }
+
+    private val streamCache = ConcurrentHashMap<String, CachedStreams>()
 
     // Clean standalone client with zero app-level interceptors so InnerTube headers stay intact.
     private val innerTubeClient: OkHttpClient by lazy {
@@ -77,7 +104,6 @@ class YouTubeMusicRepository @Inject constructor(
 
     private data class InnerTubeClientProfile(
         val name: String,
-        val clientId: String,
         val clientVersion: String,
         val userAgent: String,
         val deviceMake: String? = null,
@@ -87,10 +113,10 @@ class YouTubeMusicRepository @Inject constructor(
         val androidSdkVersion: Int? = null
     )
 
+    // Verified live InnerTube client profiles (2025/2026) that return direct googlevideo.com URLs.
     private val innerTubeProfiles = listOf(
         InnerTubeClientProfile(
             name = "ANDROID_VR",
-            clientId = "28",
             clientVersion = "1.60.19",
             userAgent = USER_AGENT_ANDROID_VR,
             deviceMake = "Oculus",
@@ -101,24 +127,35 @@ class YouTubeMusicRepository @Inject constructor(
         ),
         InnerTubeClientProfile(
             name = "IOS",
-            clientId = "5",
-            clientVersion = "19.45.4",
+            clientVersion = "20.10.4",
             userAgent = USER_AGENT_IOS,
             deviceMake = "Apple",
             deviceModel = "iPhone16,2",
             osName = "iPhone",
-            osVersion = "18.1.0.22B83"
+            osVersion = "18.3.2.22D82"
         ),
         InnerTubeClientProfile(
             name = "ANDROID",
-            clientId = "3",
-            clientVersion = "19.44.38",
+            clientVersion = "20.10.38",
             userAgent = USER_AGENT_ANDROID,
             osName = "Android",
             osVersion = "14",
             androidSdkVersion = 34
+        ),
+        InnerTubeClientProfile(
+            name = "VISIONOS",
+            clientVersion = "0.1",
+            userAgent = USER_AGENT_VISIONOS,
+            deviceMake = "Apple",
+            deviceModel = "RealityDevice14,1",
+            osName = "visionOS",
+            osVersion = "1.3.21O771"
         )
     )
+
+    /** Total number of extraction sources (InnerTube clients + NewPipeExtractor). */
+    val extractionSourceCount: Int
+        get() = innerTubeProfiles.size + 1
 
     private fun ensureInitialized() {
         if (initialized.compareAndSet(false, true)) {
@@ -244,52 +281,68 @@ class YouTubeMusicRepository @Inject constructor(
         }
     }
 
+    /** Returns non-expired cached stream candidates for [videoId], if any. */
+    fun getCachedStreams(videoId: String): List<YouTubeAudioStream> {
+        val cached = streamCache[videoId] ?: return emptyList()
+        if (cached.isExpired()) {
+            streamCache.remove(videoId)
+            return emptyList()
+        }
+        return cached.streams
+    }
+
+    /** Records a verified stream at the front of the cache for instant seeks/reopens. */
+    fun rememberWorkingStream(videoId: String, stream: YouTubeAudioStream) {
+        val current = getCachedStreams(videoId).filterNot { it.url == stream.url }
+        streamCache[videoId] = CachedStreams(
+            streams = listOf(stream) + current,
+            timestampMs = System.currentTimeMillis()
+        )
+    }
+
+    /** Removes cached stream URLs for [videoId] so the next attempt re-extracts fresh links. */
+    fun invalidateCachedStreams(videoId: String) {
+        streamCache.remove(videoId)
+    }
+
+    /**
+     * Synchronous per-source extraction designed for ExoPlayer's background loader thread.
+     * Queries InnerTube clients in order (`0..3`), then NewPipeExtractor (`4`).
+     */
+    fun extractFromSourceBlocking(videoId: String, sourceIndex: Int): YouTubeExtractionBatch {
+        if (videoId.isBlank()) {
+            return YouTubeExtractionBatch("INVALID", emptyList(), "ID de video vacío")
+        }
+        return if (sourceIndex in innerTubeProfiles.indices) {
+            fetchInnerTubeStreams(videoId, innerTubeProfiles[sourceIndex])
+        } else {
+            fetchNewPipeStreams(videoId)
+        }
+    }
+
     /**
      * Resolves an ordered, deduplicated list of playable stream candidates for [videoId].
-     * Tries direct InnerTube clients (`ANDROID_VR`, `IOS`, `ANDROID`) first, then falls back to
-     * NewPipeExtractor (both audio-only and muxed streams).
      */
     suspend fun resolveAudioStreamCandidates(videoId: String): List<YouTubeAudioStream> =
         withContext(Dispatchers.IO) {
             if (videoId.isBlank()) return@withContext emptyList()
+            val cached = getCachedStreams(videoId)
+            if (cached.isNotEmpty()) return@withContext cached
 
             val collected = LinkedHashMap<String, YouTubeAudioStream>()
-
-            for (profile in innerTubeProfiles) {
-                val streams = fetchInnerTubeStreams(videoId, profile)
-                for (stream in streams) {
+            for (idx in 0 until extractionSourceCount) {
+                val batch = extractFromSourceBlocking(videoId, idx)
+                for (stream in batch.streams) {
                     collected.putIfAbsent(stream.url, stream)
                 }
-                if (streams.isNotEmpty()) {
-                    // Keep collecting only if we don't yet have an audio-only candidate.
-                    val hasAudioOnly = streams.any { it.mimeType.startsWith("audio/") }
-                    if (hasAudioOnly && collected.size >= 2) {
-                        break
-                    }
-                }
-            }
-
-            // Always try NewPipeExtractor if direct InnerTube yielded fewer than 2 candidates
-            // (for example, age-restricted/ciphered tracks or changed InnerTube client versions).
-            if (collected.size < 2) {
-                val newPipeStreams = fetchNewPipeStreams(videoId)
-                for (stream in newPipeStreams) {
-                    collected.putIfAbsent(stream.url, stream)
+                if (collected.values.any { it.mimeType.startsWith("audio/") }) {
+                    break
                 }
             }
 
             val result = collected.values.toList()
-            if (result.isEmpty()) {
-                Timber.w("YouTubeMusicRepository: No playable stream candidates found for $videoId")
-            } else {
-                Timber.d(
-                    "YouTubeMusicRepository: Resolved %d stream candidates for %s (first=%s %dkbps %s)",
-                    result.size,
-                    videoId,
-                    result.first().clientName,
-                    result.first().bitrateKbps,
-                    result.first().mimeType
-                )
+            if (result.isNotEmpty()) {
+                streamCache[videoId] = CachedStreams(result, System.currentTimeMillis())
             }
             result
         }
@@ -300,13 +353,19 @@ class YouTubeMusicRepository @Inject constructor(
     suspend fun resolveAudioStream(videoId: String): YouTubeAudioStream? =
         resolveAudioStreamCandidates(videoId).firstOrNull()
 
+    /** Pre-warms the stream cache on a background thread so adjacent track transitions are faster. */
+    suspend fun warmUp(videoId: String) {
+        if (videoId.isBlank() || getCachedStreams(videoId).isNotEmpty()) return
+        runCatching { resolveAudioStreamCandidates(videoId) }
+    }
+
     private fun fetchInnerTubeStreams(
         videoId: String,
         profile: InnerTubeClientProfile
-    ): List<YouTubeAudioStream> {
+    ): YouTubeExtractionBatch {
         return try {
             val locale = Locale.getDefault()
-            val hl = locale.language.ifBlank { "en" }
+            val hl = locale.language.ifBlank { "es" }
             val gl = locale.country.ifBlank { "US" }
 
             val clientJson = JSONObject().apply {
@@ -332,8 +391,6 @@ class YouTubeMusicRepository @Inject constructor(
                 .url(INNERTUBE_PLAYER_URL)
                 .header("Content-Type", "application/json")
                 .header("User-Agent", profile.userAgent)
-                .header("X-YouTube-Client-Name", profile.clientId)
-                .header("X-YouTube-Client-Version", profile.clientVersion)
                 .header("Accept", "application/json")
                 .header("Accept-Encoding", "identity")
                 .post(payload.toRequestBody(JSON_MEDIA_TYPE))
@@ -341,31 +398,24 @@ class YouTubeMusicRepository @Inject constructor(
 
             innerTubeClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
-                    Timber.w(
-                        "InnerTube %s returned HTTP %d for %s",
-                        profile.name,
-                        response.code,
-                        videoId
-                    )
-                    return emptyList()
+                    val reason = "HTTP ${response.code}"
+                    Timber.w("InnerTube %s returned %s for %s", profile.name, reason, videoId)
+                    return YouTubeExtractionBatch(profile.name, emptyList(), reason)
                 }
 
                 val root = JSONObject(response.body.string())
                 val playability = root.optJSONObject("playabilityStatus")
                 val status = playability?.optString("status").orEmpty()
                 if (status.isNotEmpty() && !status.equals("OK", ignoreCase = true)) {
-                    Timber.w(
-                        "InnerTube %s playability=%s reason=%s for %s",
-                        profile.name,
-                        status,
-                        playability?.optString("reason").orEmpty(),
-                        videoId
-                    )
-                    return emptyList()
+                    val reasonText = playability?.optString("reason").orEmpty().ifBlank { status }
+                    Timber.w("InnerTube %s playability=%s (%s) for %s", profile.name, status, reasonText, videoId)
+                    return YouTubeExtractionBatch(profile.name, emptyList(), reasonText)
                 }
 
-                val streamingData = root.optJSONObject("streamingData") ?: return emptyList()
-                val headers = mapOf(
+                val streamingData = root.optJSONObject("streamingData")
+                    ?: return YouTubeExtractionBatch(profile.name, emptyList(), "Sin streamingData")
+
+                val defaultHeaders = mapOf(
                     "User-Agent" to profile.userAgent,
                     "Accept-Encoding" to "identity"
                 )
@@ -373,26 +423,31 @@ class YouTubeMusicRepository @Inject constructor(
                 val adaptiveAudio = parseFormats(
                     array = streamingData.optJSONArray("adaptiveFormats"),
                     audioOnlyOnly = true,
-                    headers = headers,
+                    headers = defaultHeaders,
                     clientName = profile.name
                 )
                 val sortedAudio = sortAudioCandidates(adaptiveAudio)
                 if (sortedAudio.isNotEmpty()) {
-                    return sortedAudio
+                    return YouTubeExtractionBatch(profile.name, sortedAudio)
                 }
 
                 // Fallback to muxed formats (mp4/webm containing audio track).
                 val muxed = parseFormats(
                     array = streamingData.optJSONArray("formats"),
                     audioOnlyOnly = false,
-                    headers = headers,
+                    headers = defaultHeaders,
                     clientName = profile.name
-                )
-                muxed.sortedByDescending { it.bitrateKbps }
+                ).sortedByDescending { it.bitrateKbps }
+
+                if (muxed.isNotEmpty()) {
+                    YouTubeExtractionBatch(profile.name, muxed)
+                } else {
+                    YouTubeExtractionBatch(profile.name, emptyList(), "Sin enlaces directos")
+                }
             }
         } catch (e: Exception) {
             Timber.w(e, "InnerTube %s extraction failed for %s", profile.name, videoId)
-            emptyList()
+            YouTubeExtractionBatch(profile.name, emptyList(), e.message ?: e.javaClass.simpleName)
         }
     }
 
@@ -436,7 +491,7 @@ class YouTubeMusicRepository @Inject constructor(
         return results
     }
 
-    private fun fetchNewPipeStreams(videoId: String): List<YouTubeAudioStream> {
+    private fun fetchNewPipeStreams(videoId: String): YouTubeExtractionBatch {
         return try {
             ensureInitialized()
             val watchUrl = "https://www.youtube.com/watch?v=$videoId"
@@ -463,11 +518,11 @@ class YouTubeMusicRepository @Inject constructor(
             }
 
             if (audioCandidates.isNotEmpty()) {
-                return audioCandidates
+                return YouTubeExtractionBatch("NEWPIPE", audioCandidates)
             }
 
             // Fallback to muxed video streams that carry audio.
-            info.videoStreams.mapNotNull { stream ->
+            val muxed = info.videoStreams.mapNotNull { stream ->
                 val url = stream.content?.takeIf {
                     stream.isUrl && (it.startsWith("https://") || it.startsWith("http://"))
                 } ?: return@mapNotNull null
@@ -479,9 +534,15 @@ class YouTubeMusicRepository @Inject constructor(
                     clientName = "NEWPIPE_MUXED_${detectClientParam(url) ?: "DEFAULT"}"
                 )
             }.sortedBy { it.bitrateKbps }
+
+            if (muxed.isNotEmpty()) {
+                YouTubeExtractionBatch("NEWPIPE_MUXED", muxed)
+            } else {
+                YouTubeExtractionBatch("NEWPIPE", emptyList(), "Sin audio disponible")
+            }
         } catch (e: Exception) {
             Timber.w(e, "NewPipeExtractor failed to resolve YouTube stream for $videoId")
-            emptyList()
+            YouTubeExtractionBatch("NEWPIPE", emptyList(), e.message ?: e.javaClass.simpleName)
         }
     }
 
@@ -527,6 +588,8 @@ class YouTubeMusicRepository @Inject constructor(
         const val URI_SCHEME = "youtube"
         const val ID_PREFIX = "yt_"
 
+        private const val STREAM_CACHE_TTL_MS = 45L * 60L * 1000L
+
         private const val INNERTUBE_PLAYER_URL =
             "https://www.youtube.com/youtubei/v1/player?prettyPrint=false"
         private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
@@ -534,13 +597,28 @@ class YouTubeMusicRepository @Inject constructor(
         const val USER_AGENT_ANDROID_VR =
             "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip"
         const val USER_AGENT_IOS =
-            "com.google.ios.youtube/19.45.4 (iPhone16,2; U; CPU iOS 18_1_0 like Mac OS X;)"
+            "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)"
         const val USER_AGENT_ANDROID =
-            "com.google.android.youtube/19.44.38 (Linux; U; Android 14; gzip)"
+            "com.google.android.youtube/20.10.38 (Linux; U; Android 14; gzip)"
+        const val USER_AGENT_VISIONOS =
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15"
         const val USER_AGENT_ANDROID_MUSIC =
-            "com.google.android.apps.youtube.music/7.27.52 (Linux; U; Android 14; gzip)"
+            "com.google.android.apps.youtube.music/8.10.52 (Linux; U; Android 14; gzip)"
         const val USER_AGENT_TV =
             "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version"
+
+        /**
+         * Extracts the exact case-sensitive videoId from `youtube://{videoId}`,
+         * handling IDs that contain `_` or `-` safely.
+         */
+        fun extractVideoId(uri: Uri): String? {
+            if (!uri.scheme.equals(URI_SCHEME, ignoreCase = true)) return null
+            val candidate = uri.encodedAuthority?.takeIf { it.isNotBlank() }
+                ?: uri.host?.takeIf { it.isNotBlank() }
+                ?: uri.path?.removePrefix("/")?.takeIf { it.isNotBlank() }
+                ?: return null
+            return candidate.substringBefore('/').substringBefore('?').takeIf { it.isNotBlank() }
+        }
 
         fun detectClientParam(url: String): String? =
             runCatching { Uri.parse(url).getQueryParameter("c")?.uppercase(Locale.ROOT) }.getOrNull()
@@ -565,6 +643,10 @@ class YouTubeMusicRepository @Inject constructor(
                 )
                 "ANDROID" -> mapOf(
                     "User-Agent" to USER_AGENT_ANDROID,
+                    "Accept-Encoding" to "identity"
+                )
+                "VISIONOS" -> mapOf(
+                    "User-Agent" to USER_AGENT_VISIONOS,
                     "Accept-Encoding" to "identity"
                 )
                 "ANDROID_MUSIC" -> mapOf(

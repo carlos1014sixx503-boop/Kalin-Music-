@@ -354,10 +354,12 @@ abstract class CloudStreamProxy<K : Any>(
                                 call.response.status(HttpStatusCode.OK)
                             }
                             call.response.header("Accept-Ranges", acceptRanges ?: "bytes")
-                            contentLength?.let { call.response.header("Content-Length", it) }
                             contentRange?.let { call.response.header("Content-Range", it) }
 
-                            call.respondBytesWriter(contentType = responseContentType) {
+                            call.respondBytesWriter(
+                                contentType = responseContentType,
+                                contentLength = contentLength?.toLongOrNull()
+                            ) {
                                 withContext(Dispatchers.IO) {
                                     body.byteStream().use { input ->
                                         val buffer = ByteArray(64 * 1024)
