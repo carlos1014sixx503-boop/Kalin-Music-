@@ -1,0 +1,22 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Cyan outer neon glow -->
+    <path
+        android:pathData="M7.5,5.3L18.7,12L7.5,18.7Z"
+        android:strokeWidth="4.0"
+        android:strokeColor="#6622E3EE"
+        android:strokeLineJoin="round"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+    <!-- Crisp hollow ice-white Play triangle matching KalinVortexPlayPauseOrb -->
+    <path
+        android:pathData="M7.5,5.3L18.7,12L7.5,18.7Z"
+        android:strokeWidth="1.9"
+        android:strokeColor="#FFF0F6FF"
+        android:strokeLineJoin="round"
+        android:strokeLineCap="round"
+        android:fillColor="#1822E3EE" />
+</vector>

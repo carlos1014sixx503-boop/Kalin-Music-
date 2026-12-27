@@ -1,18 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:gravity="center"
     android:orientation="vertical"
-    android:padding="16dp">
+    android:padding="12dp">
 
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:background="@drawable/widget_surface_background"
+        android:background="@drawable/kalin_widget_surface"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:padding="14dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -21,22 +20,23 @@
 
             <ImageView
                 android:id="@+id/album_art"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
                 android:layout_weight="1"
-                android:background="@drawable/widget_album_art_placeholder"
-                android:contentDescription="Album Art" />
+                android:background="@drawable/kalin_widget_button_glass"
+                android:contentDescription="@string/widget_album_art"
+                android:padding="10dp"
+                android:src="@drawable/ic_kalin_notif_logo" />
 
             <ImageView
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
-                android:background="@drawable/widget_button_primary_background"
-                android:contentDescription="Play/Pause"
+                android:background="@drawable/kalin_widget_play_orb"
+                android:contentDescription="@string/cd_pause"
                 android:padding="10dp"
-                android:src="@drawable/rounded_pause_24"
-                app:tint="?android:attr/colorBackground" />
+                android:src="@drawable/ic_kalin_pause" />
         </LinearLayout>
 
         <LinearLayout
@@ -46,25 +46,23 @@
             android:orientation="horizontal">
 
             <ImageView
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
                 android:layout_weight="1"
-                android:background="@drawable/widget_button_secondary_background"
-                android:contentDescription="Previous"
+                android:background="@drawable/kalin_widget_button_glass"
+                android:contentDescription="@string/previous_track"
                 android:padding="10dp"
-                android:src="@drawable/rounded_skip_previous_24"
-                app:tint="?android:attr/textColorSecondary" />
+                android:src="@drawable/ic_kalin_skip_prev" />
 
             <ImageView
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
-                android:background="@drawable/widget_button_secondary_background"
-                android:contentDescription="Next"
+                android:background="@drawable/kalin_widget_button_glass"
+                android:contentDescription="@string/next_track"
                 android:padding="10dp"
-                android:src="@drawable/rounded_skip_next_24"
-                app:tint="?android:attr/textColorSecondary" />
+                android:src="@drawable/ic_kalin_skip_next" />
         </LinearLayout>
 
     </LinearLayout>

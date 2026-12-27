@@ -143,8 +143,9 @@ fun WidgetIconButton(
     iconColor: ColorProvider,
     imageProvider: ImageProvider,
     contentDescription: String,
-    iconSize: Dp = 20.dp,
-    cornerRadius: Dp
+    iconSize: Dp = 22.dp,
+    cornerRadius: Dp,
+    applyTint: Boolean = false
 ) {
     Box(
         modifier = modifier
@@ -157,7 +158,7 @@ fun WidgetIconButton(
             provider = imageProvider,
             contentDescription = contentDescription,
             modifier = GlanceModifier.size(iconSize),
-            colorFilter = ColorFilter.tint(iconColor)
+            colorFilter = if (applyTint) ColorFilter.tint(iconColor) else null
         )
     }
 }
@@ -170,8 +171,9 @@ fun WidgetIconButton(
     iconColor: ColorProvider,
     imageProvider: ImageProvider,
     contentDescription: String,
-    iconSize: Dp = 20.dp,
-    cornerRadius: Dp
+    iconSize: Dp = 22.dp,
+    cornerRadius: Dp,
+    applyTint: Boolean = false
 ) {
     Box(
         modifier = modifier
@@ -184,7 +186,7 @@ fun WidgetIconButton(
             provider = imageProvider,
             contentDescription = contentDescription,
             modifier = GlanceModifier.size(iconSize),
-            colorFilter = ColorFilter.tint(iconColor)
+            colorFilter = if (applyTint) ColorFilter.tint(iconColor) else null
         )
     }
 }
@@ -195,7 +197,7 @@ fun PreviousButton(
     backgroundColor: ColorProvider,
     iconColor: ColorProvider,
     cornerRadius: Dp,
-    iconSize: Dp = 20.dp,
+    iconSize: Dp = 22.dp,
     backgroundImageRes: Int? = null
 ) {
     val context = LocalContext.current
@@ -206,10 +208,11 @@ fun PreviousButton(
             action = actionRunCallback<PlayerControlActionCallback>(params),
             backgroundImageRes = backgroundImageRes,
             iconColor = iconColor,
-            imageProvider = ImageProvider(R.drawable.rounded_skip_previous_filled_24),
+            imageProvider = ImageProvider(R.drawable.ic_kalin_skip_prev),
             contentDescription = context.getString(R.string.previous_track),
             iconSize = iconSize,
-            cornerRadius = cornerRadius
+            cornerRadius = cornerRadius,
+            applyTint = false
         )
     } else {
         WidgetIconButton(
@@ -217,10 +220,11 @@ fun PreviousButton(
             action = actionRunCallback<PlayerControlActionCallback>(params),
             backgroundColor = backgroundColor,
             iconColor = iconColor,
-            imageProvider = ImageProvider(R.drawable.rounded_skip_previous_filled_24),
+            imageProvider = ImageProvider(R.drawable.ic_kalin_skip_prev),
             contentDescription = context.getString(R.string.previous_track),
             iconSize = iconSize,
-            cornerRadius = cornerRadius
+            cornerRadius = cornerRadius,
+            applyTint = false
         )
     }
 }
@@ -231,7 +235,7 @@ fun NextButton(
     backgroundColor: ColorProvider,
     iconColor: ColorProvider,
     cornerRadius: Dp,
-    iconSize: Dp = 20.dp,
+    iconSize: Dp = 22.dp,
     backgroundImageRes: Int? = null
 ) {
     val context = LocalContext.current
@@ -242,10 +246,11 @@ fun NextButton(
             action = actionRunCallback<PlayerControlActionCallback>(params),
             backgroundImageRes = backgroundImageRes,
             iconColor = iconColor,
-            imageProvider = ImageProvider(R.drawable.rounded_skip_next_filled_24),
+            imageProvider = ImageProvider(R.drawable.ic_kalin_skip_next),
             contentDescription = context.getString(R.string.next_track),
             iconSize = iconSize,
-            cornerRadius = cornerRadius
+            cornerRadius = cornerRadius,
+            applyTint = false
         )
     } else {
         WidgetIconButton(
@@ -253,10 +258,11 @@ fun NextButton(
             action = actionRunCallback<PlayerControlActionCallback>(params),
             backgroundColor = backgroundColor,
             iconColor = iconColor,
-            imageProvider = ImageProvider(R.drawable.rounded_skip_next_filled_24),
+            imageProvider = ImageProvider(R.drawable.ic_kalin_skip_next),
             contentDescription = context.getString(R.string.next_track),
             iconSize = iconSize,
-            cornerRadius = cornerRadius
+            cornerRadius = cornerRadius,
+            applyTint = false
         )
     }
 }
@@ -268,14 +274,14 @@ fun PlayPauseButton(
     backgroundColor: ColorProvider,
     iconColor: ColorProvider,
     cornerRadius: Dp,
-    iconSize: Dp = 22.dp,
+    iconSize: Dp = 24.dp,
     backgroundImageRes: Int? = null
 ) {
     val context = LocalContext.current
     val params = actionParametersOf(PlayerActions.key to PlayerActions.PLAY_PAUSE)
     val imageProvider = ImageProvider(
-        if (isPlaying) R.drawable.rounded_pause_filled_24
-        else R.drawable.rounded_play_arrow_filled_24
+        if (isPlaying) R.drawable.ic_kalin_pause
+        else R.drawable.ic_kalin_play
     )
     val cd = context.getString(if (isPlaying) R.string.cd_pause else R.string.cd_play)
     if (backgroundImageRes != null) {
@@ -287,7 +293,8 @@ fun PlayPauseButton(
             imageProvider = imageProvider,
             contentDescription = cd,
             iconSize = iconSize,
-            cornerRadius = cornerRadius
+            cornerRadius = cornerRadius,
+            applyTint = false
         )
     } else {
         WidgetIconButton(
@@ -298,7 +305,8 @@ fun PlayPauseButton(
             imageProvider = imageProvider,
             contentDescription = cd,
             iconSize = iconSize,
-            cornerRadius = cornerRadius
+            cornerRadius = cornerRadius,
+            applyTint = false
         )
     }
 }
@@ -309,19 +317,24 @@ fun ShuffleButton(
     backgroundColor: ColorProvider,
     iconColor: ColorProvider,
     cornerRadius: Dp,
-    backgroundImageRes: Int? = null
+    backgroundImageRes: Int? = null,
+    isShuffleEnabled: Boolean = false,
+    iconSize: Dp = 22.dp
 ) {
     val context = LocalContext.current
     val params = actionParametersOf(PlayerActions.key to PlayerActions.SHUFFLE)
+    val shuffleIconRes = if (isShuffleEnabled) R.drawable.ic_kalin_shuffle_on else R.drawable.ic_kalin_shuffle_off
     if (backgroundImageRes != null) {
         WidgetIconButton(
             modifier = modifier,
             action = actionRunCallback<PlayerControlActionCallback>(params),
             backgroundImageRes = backgroundImageRes,
             iconColor = iconColor,
-            imageProvider = ImageProvider(R.drawable.rounded_shuffle_24),
+            imageProvider = ImageProvider(shuffleIconRes),
             contentDescription = context.getString(R.string.shortcut_shuffle_short),
-            cornerRadius = cornerRadius
+            iconSize = iconSize,
+            cornerRadius = cornerRadius,
+            applyTint = false
         )
     } else {
         WidgetIconButton(
@@ -329,9 +342,11 @@ fun ShuffleButton(
             action = actionRunCallback<PlayerControlActionCallback>(params),
             backgroundColor = backgroundColor,
             iconColor = iconColor,
-            imageProvider = ImageProvider(R.drawable.rounded_shuffle_24),
+            imageProvider = ImageProvider(shuffleIconRes),
             contentDescription = context.getString(R.string.shortcut_shuffle_short),
-            cornerRadius = cornerRadius
+            iconSize = iconSize,
+            cornerRadius = cornerRadius,
+            applyTint = false
         )
     }
 }
@@ -343,7 +358,8 @@ fun RepeatButton(
     iconRes: Int,
     iconColor: ColorProvider,
     cornerRadius: Dp,
-    backgroundImageRes: Int? = null
+    backgroundImageRes: Int? = null,
+    iconSize: Dp = 22.dp
 ) {
     val context = LocalContext.current
     val params = actionParametersOf(PlayerActions.key to PlayerActions.REPEAT)
@@ -355,7 +371,9 @@ fun RepeatButton(
             iconColor = iconColor,
             imageProvider = ImageProvider(iconRes),
             contentDescription = context.getString(R.string.cd_repeat),
-            cornerRadius = cornerRadius
+            iconSize = iconSize,
+            cornerRadius = cornerRadius,
+            applyTint = false
         )
     } else {
         WidgetIconButton(
@@ -365,7 +383,9 @@ fun RepeatButton(
             iconColor = iconColor,
             imageProvider = ImageProvider(iconRes),
             contentDescription = context.getString(R.string.cd_repeat),
-            cornerRadius = cornerRadius
+            iconSize = iconSize,
+            cornerRadius = cornerRadius,
+            applyTint = false
         )
     }
 }
@@ -376,21 +396,22 @@ fun FavoriteButton(
     isFavorite: Boolean,
     iconColor: ColorProvider,
     cornerRadius: Dp = 24.dp,
-    iconSize: Dp = 20.dp
+    iconSize: Dp = 22.dp
 ) {
     val context = LocalContext.current
     val params = actionParametersOf(PlayerActions.key to PlayerActions.FAVORITE)
     WidgetIconButton(
         modifier = modifier,
         action = actionRunCallback<PlayerControlActionCallback>(params),
-        backgroundImageRes = R.drawable.kalin_widget_button_glass,
+        backgroundImageRes = if (isFavorite) R.drawable.kalin_widget_button_active else R.drawable.kalin_widget_button_glass,
         iconColor = iconColor,
         imageProvider = ImageProvider(
-            if (isFavorite) R.drawable.round_favorite_24 else R.drawable.rounded_favorite_24
+            if (isFavorite) R.drawable.ic_kalin_heart_filled else R.drawable.ic_kalin_heart_outline
         ),
         contentDescription = context.getString(R.string.cd_favorite),
         iconSize = iconSize,
-        cornerRadius = cornerRadius
+        cornerRadius = cornerRadius,
+        applyTint = false
     )
 }
 

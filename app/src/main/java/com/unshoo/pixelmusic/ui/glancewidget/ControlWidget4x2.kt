@@ -135,7 +135,7 @@ class ControlWidget4x2 : GlanceAppWidget() {
                         isFavorite = isFavorite,
                         iconColor = heartIconColor,
                         cornerRadius = 21.dp,
-                        iconSize = 20.dp
+                        iconSize = 22.dp
                     )
                 }
 
@@ -156,7 +156,9 @@ class ControlWidget4x2 : GlanceAppWidget() {
                         backgroundColor = colors.prevNextBackground,
                         iconColor = if (isShuffleEnabled) activeIconColor else colors.prevNextIcon,
                         cornerRadius = controlButtonCornerRadius,
-                        backgroundImageRes = if (isShuffleEnabled) R.drawable.kalin_widget_button_active else R.drawable.kalin_widget_button_glass
+                        backgroundImageRes = if (isShuffleEnabled) R.drawable.kalin_widget_button_active else R.drawable.kalin_widget_button_glass,
+                        isShuffleEnabled = isShuffleEnabled,
+                        iconSize = 22.dp
                     )
 
                     Spacer(GlanceModifier.width(6.dp))
@@ -166,6 +168,7 @@ class ControlWidget4x2 : GlanceAppWidget() {
                         backgroundColor = colors.prevNextBackground,
                         iconColor = colors.prevNextIcon,
                         cornerRadius = controlButtonCornerRadius,
+                        iconSize = 22.dp,
                         backgroundImageRes = R.drawable.kalin_widget_button_glass
                     )
 
@@ -177,7 +180,7 @@ class ControlWidget4x2 : GlanceAppWidget() {
                         backgroundColor = colors.playPauseBackground,
                         iconColor = colors.playPauseIcon,
                         cornerRadius = playButtonCornerRadius,
-                        iconSize = 24.dp,
+                        iconSize = 26.dp,
                         backgroundImageRes = R.drawable.kalin_widget_play_orb
                     )
 
@@ -188,6 +191,7 @@ class ControlWidget4x2 : GlanceAppWidget() {
                         backgroundColor = colors.prevNextBackground,
                         iconColor = colors.prevNextIcon,
                         cornerRadius = controlButtonCornerRadius,
+                        iconSize = 22.dp,
                         backgroundImageRes = R.drawable.kalin_widget_button_glass
                     )
 
@@ -195,8 +199,9 @@ class ControlWidget4x2 : GlanceAppWidget() {
 
                     val repeatActive = repeatMode != Player.REPEAT_MODE_OFF
                     val iconRes = when (repeatMode) {
-                        Player.REPEAT_MODE_ONE -> R.drawable.rounded_repeat_one_24
-                        else -> R.drawable.rounded_repeat_24
+                        Player.REPEAT_MODE_ONE -> R.drawable.ic_kalin_repeat_one
+                        Player.REPEAT_MODE_ALL -> R.drawable.ic_kalin_repeat_all
+                        else -> R.drawable.ic_kalin_repeat_off
                     }
                     RepeatButton(
                         modifier = buttonModifier,
@@ -204,7 +209,8 @@ class ControlWidget4x2 : GlanceAppWidget() {
                         iconRes = iconRes,
                         iconColor = if (repeatActive) activeIconColor else colors.prevNextIcon,
                         cornerRadius = controlButtonCornerRadius,
-                        backgroundImageRes = if (repeatActive) R.drawable.kalin_widget_button_active else R.drawable.kalin_widget_button_glass
+                        backgroundImageRes = if (repeatActive) R.drawable.kalin_widget_button_active else R.drawable.kalin_widget_button_glass,
+                        iconSize = 22.dp
                     )
                 }
             }

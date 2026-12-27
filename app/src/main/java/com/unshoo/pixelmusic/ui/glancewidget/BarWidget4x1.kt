@@ -122,6 +122,7 @@ class BarWidget4x1 : GlanceAppWidget() {
                     backgroundColor = colors.prevNextBackground,
                     iconColor = colors.prevNextIcon,
                     cornerRadius = controlButtonCornerRadius,
+                    iconSize = 21.dp,
                     backgroundImageRes = R.drawable.kalin_widget_button_glass
                 )
 
@@ -133,6 +134,7 @@ class BarWidget4x1 : GlanceAppWidget() {
                     backgroundColor = colors.playPauseBackground,
                     iconColor = colors.playPauseIcon,
                     cornerRadius = playButtonCornerRadius,
+                    iconSize = 24.dp,
                     backgroundImageRes = R.drawable.kalin_widget_play_orb
                 )
 
@@ -143,6 +145,7 @@ class BarWidget4x1 : GlanceAppWidget() {
                     backgroundColor = colors.prevNextBackground,
                     iconColor = colors.prevNextIcon,
                     cornerRadius = controlButtonCornerRadius,
+                    iconSize = 21.dp,
                     backgroundImageRes = R.drawable.kalin_widget_button_glass
                 )
             }

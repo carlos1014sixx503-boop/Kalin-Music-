@@ -273,7 +273,7 @@ class PixelPlayerGlanceWidget : GlanceAppWidget() {
 
         Box(
             modifier = modifier
-                .background(backgroundColor)
+                .background(ImageProvider(R.drawable.kalin_widget_surface))
                 .cornerRadius(bgCornerRadius)
                 .padding(16.dp)
         ) {
@@ -350,7 +350,7 @@ class PixelPlayerGlanceWidget : GlanceAppWidget() {
 
         Box(
             modifier = modifier
-                .background(backgroundColor)
+                .background(ImageProvider(R.drawable.kalin_widget_surface))
                 .cornerRadius(bgCornerRadius)
                 .padding(16.dp)
         ) {
@@ -422,7 +422,7 @@ class PixelPlayerGlanceWidget : GlanceAppWidget() {
 
         Box(
             modifier = modifier
-                .background(backgroundColor)
+                .background(ImageProvider(R.drawable.kalin_widget_surface))
                 .cornerRadius(bgCornerRadius)
                 .padding(16.dp)
         ) {
@@ -490,7 +490,7 @@ class PixelPlayerGlanceWidget : GlanceAppWidget() {
 
         Box(
             modifier = modifier
-                .background(backgroundColor)
+                .background(ImageProvider(R.drawable.kalin_widget_surface))
                 .cornerRadius(bgCornerRadius)
                 .padding(16.dp)
         ) {
@@ -562,7 +562,7 @@ class PixelPlayerGlanceWidget : GlanceAppWidget() {
 
         Box(
             modifier = modifier
-                .background(backgroundColor)
+                .background(ImageProvider(R.drawable.kalin_widget_surface))
                 .cornerRadius(bgCornerRadius)
                 .padding(16.dp),
             contentAlignment = Alignment.Center
@@ -593,7 +593,7 @@ class PixelPlayerGlanceWidget : GlanceAppWidget() {
 
         Box(
             modifier = modifier
-                .background(backgroundColor)
+                .background(ImageProvider(R.drawable.kalin_widget_surface))
                 .cornerRadius(bgCornerRadius)
                 .padding(16.dp)
         ) {
@@ -646,7 +646,7 @@ class PixelPlayerGlanceWidget : GlanceAppWidget() {
 
         Box(
             modifier = modifier
-                .background(backgroundColor)
+                .background(ImageProvider(R.drawable.kalin_widget_surface))
                 .cornerRadius(bgCornerRadius)
                 .padding(12.dp)
         ) {
@@ -736,7 +736,7 @@ class PixelPlayerGlanceWidget : GlanceAppWidget() {
 
         Box(
             modifier = modifier
-                .background(backgroundColor)
+                .background(ImageProvider(R.drawable.kalin_widget_surface))
                 .cornerRadius(bgCornerRadius)
                 .padding(16.dp)
         ) {
@@ -831,7 +831,7 @@ class PixelPlayerGlanceWidget : GlanceAppWidget() {
     ) {
         Box(
             modifier = modifier
-                .background(backgroundColor)
+                .background(ImageProvider(R.drawable.kalin_widget_surface))
                 .cornerRadius(bgCornerRadius)
                 .padding(16.dp)
         ) {
@@ -851,13 +851,16 @@ class PixelPlayerGlanceWidget : GlanceAppWidget() {
                     }
                     Spacer(GlanceModifier.width(4.dp))
                     Image(
-                        provider = ImageProvider(if (isFavorite) R.drawable.round_favorite_24 else R.drawable.rounded_favorite_24),
+                        provider = ImageProvider(
+                            if (isFavorite) R.drawable.ic_kalin_heart_filled else R.drawable.ic_kalin_heart_outline
+                        ),
                         contentDescription = context.getString(R.string.cd_favorite),
                         modifier = GlanceModifier
-                            .size(28.dp)
+                            .size(34.dp)
+                            .background(ImageProvider(if (isFavorite) R.drawable.kalin_widget_button_active else R.drawable.kalin_widget_button_glass))
+                            .cornerRadius(17.dp)
                             .clickable(actionRunCallback<PlayerControlActionCallback>(actionParametersOf(PlayerActions.key to PlayerActions.FAVORITE)))
-                            .padding(2.dp),
-                        colorFilter = ColorFilter.tint(textColor)
+                            .padding(6.dp)
                     )
                     Spacer(GlanceModifier.width(8.dp))
                 }
@@ -922,7 +925,7 @@ class PixelPlayerGlanceWidget : GlanceAppWidget() {
 
         Box(
             modifier = modifier
-                .background(backgroundColor)
+                .background(ImageProvider(R.drawable.kalin_widget_surface))
                 .cornerRadius(bgCornerRadius)
                 .padding(16.dp)
         ) {
@@ -1233,23 +1236,22 @@ class PixelPlayerGlanceWidget : GlanceAppWidget() {
         isPlaying: Boolean,
         iconColor: ColorProvider = GlanceTheme.colors.onSurfaceVariant,
         backgroundColor: ColorProvider = GlanceTheme.colors.surfaceVariant,
-        iconSize: Dp = 24.dp,
+        iconSize: Dp = 26.dp,
         cornerRadius: Dp = 0.dp
     ) {
         val context = LocalContext.current
         val params = actionParametersOf(PlayerActions.key to PlayerActions.PLAY_PAUSE)
         Box(
             modifier = modifier
-                .background(backgroundColor)
+                .background(ImageProvider(R.drawable.kalin_widget_play_orb))
                 .cornerRadius(cornerRadius)
                 .clickable(actionRunCallback<PlayerControlActionCallback>(params)),
             contentAlignment = Alignment.Center
         ) {
             Image(
-                provider = ImageProvider(if (isPlaying) R.drawable.rounded_pause_24 else R.drawable.rounded_play_arrow_24),
+                provider = ImageProvider(if (isPlaying) R.drawable.ic_kalin_pause else R.drawable.ic_kalin_play),
                 contentDescription = context.getString(if (isPlaying) R.string.cd_pause else R.string.cd_play),
-                modifier = GlanceModifier.size(iconSize),
-                colorFilter = ColorFilter.tint(iconColor)
+                modifier = GlanceModifier.size(iconSize)
             )
         }
     }
@@ -1260,8 +1262,8 @@ class PixelPlayerGlanceWidget : GlanceAppWidget() {
         width: Dp? = null,
         height: Dp? = null,
         backgroundColor: ColorProvider = GlanceTheme.colors.surfaceVariant,
-        iconProvider: ImageProvider = ImageProvider(R.drawable.rounded_skip_next_24),
-        iconSize: Dp = 24.dp,
+        iconProvider: ImageProvider = ImageProvider(R.drawable.ic_kalin_skip_next),
+        iconSize: Dp = 26.dp,
         iconColor: ColorProvider = GlanceTheme.colors.onSurfaceVariant,
         topLeftCorner: Dp = 8.dp,
         topRightCorner: Dp = 8.dp,
@@ -1301,8 +1303,7 @@ class PixelPlayerGlanceWidget : GlanceAppWidget() {
             Image(
                 provider = iconProvider,
                 contentDescription = context.getString(R.string.next_track),
-                modifier = GlanceModifier.size(iconSize),
-                colorFilter = ColorFilter.tint(iconColor)
+                modifier = GlanceModifier.size(iconSize)
             )
         }
     }
@@ -1312,23 +1313,22 @@ class PixelPlayerGlanceWidget : GlanceAppWidget() {
         modifier: GlanceModifier = GlanceModifier,
         iconColor: ColorProvider = GlanceTheme.colors.onSurfaceVariant,
         backgroundColor: ColorProvider = GlanceTheme.colors.surfaceVariant,
-        iconSize: Dp = 24.dp,
+        iconSize: Dp = 26.dp,
         cornerRadius: Dp = 8.dp
     ) {
         val context = LocalContext.current
         val params = actionParametersOf(PlayerActions.key to PlayerActions.NEXT)
         Box(
             modifier = modifier
-                .background(backgroundColor)
+                .background(ImageProvider(R.drawable.kalin_widget_button_glass))
                 .cornerRadius(cornerRadius)
                 .clickable(actionRunCallback<PlayerControlActionCallback>(params)),
             contentAlignment = Alignment.Center
         ) {
             Image(
-                provider = ImageProvider(R.drawable.rounded_skip_next_24),
+                provider = ImageProvider(R.drawable.ic_kalin_skip_next),
                 contentDescription = context.getString(R.string.next_track),
-                modifier = GlanceModifier.size(iconSize),
-                colorFilter = ColorFilter.tint(iconColor)
+                modifier = GlanceModifier.size(iconSize)
             )
         }
     }
@@ -1338,23 +1338,22 @@ class PixelPlayerGlanceWidget : GlanceAppWidget() {
         modifier: GlanceModifier = GlanceModifier,
         iconColor: ColorProvider = GlanceTheme.colors.onSurfaceVariant,
         backgroundColor: ColorProvider = GlanceTheme.colors.surfaceVariant,
-        iconSize: Dp = 24.dp,
+        iconSize: Dp = 26.dp,
         cornerRadius: Dp = 8.dp
     ) {
         val context = LocalContext.current
         val params = actionParametersOf(PlayerActions.key to PlayerActions.PREVIOUS)
         Box(
             modifier = modifier
-                .background(backgroundColor)
+                .background(ImageProvider(R.drawable.kalin_widget_button_glass))
                 .cornerRadius(cornerRadius)
                 .clickable(actionRunCallback<PlayerControlActionCallback>(params)),
             contentAlignment = Alignment.Center
         ) {
             Image(
-                provider = ImageProvider(R.drawable.rounded_skip_previous_24),
+                provider = ImageProvider(R.drawable.ic_kalin_skip_prev),
                 contentDescription = context.getString(R.string.previous_track),
-                modifier = GlanceModifier.size(iconSize),
-                colorFilter = ColorFilter.tint(iconColor)
+                modifier = GlanceModifier.size(iconSize)
             )
         }
     }

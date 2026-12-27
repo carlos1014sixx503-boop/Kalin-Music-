@@ -1,24 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_surface_background"
+    android:background="@drawable/kalin_widget_surface"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:padding="16dp">
+    android:padding="14dp">
 
     <ImageView
         android:id="@+id/album_art"
-        android:layout_width="44dp"
-        android:layout_height="44dp"
-        android:background="@drawable/widget_album_art_placeholder"
-        android:contentDescription="@string/widget_album_art" />
+        android:layout_width="46dp"
+        android:layout_height="46dp"
+        android:background="@drawable/kalin_widget_button_glass"
+        android:contentDescription="@string/widget_album_art"
+        android:padding="10dp"
+        android:src="@drawable/ic_kalin_notif_logo" />
 
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
+        android:layout_marginStart="10dp"
         android:layout_weight="1"
         android:orientation="vertical">
 
@@ -29,7 +30,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:text="@string/app_name"
-            android:textColor="?android:attr/textColorPrimary"
+            android:textColor="#FFF0F6FF"
             android:textSize="14sp"
             android:textStyle="bold" />
 
@@ -41,45 +42,42 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:text="@string/widget_tap_to_play"
-            android:textColor="?android:attr/textColorSecondary"
+            android:textColor="#FFA5D8F0"
             android:textSize="12sp" />
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="6dp"
+        android:layout_marginStart="8dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <ImageView
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="@drawable/widget_button_secondary_background"
-            android:contentDescription="Previous"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:background="@drawable/kalin_widget_button_glass"
+            android:contentDescription="@string/previous_track"
             android:padding="8dp"
-            android:src="@drawable/rounded_skip_previous_24"
-            app:tint="?android:attr/textColorSecondary" />
+            android:src="@drawable/ic_kalin_skip_prev" />
 
         <ImageView
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
             android:layout_marginStart="6dp"
-            android:background="@drawable/widget_button_primary_background"
-            android:contentDescription="Play/Pause"
-            android:padding="8dp"
-            android:src="@drawable/rounded_pause_24"
-            app:tint="?android:attr/colorBackground" />
+            android:background="@drawable/kalin_widget_play_orb"
+            android:contentDescription="@string/cd_pause"
+            android:padding="9dp"
+            android:src="@drawable/ic_kalin_pause" />
 
         <ImageView
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
             android:layout_marginStart="6dp"
-            android:background="@drawable/widget_button_secondary_background"
-            android:contentDescription="Next"
+            android:background="@drawable/kalin_widget_button_glass"
+            android:contentDescription="@string/next_track"
             android:padding="8dp"
-            android:src="@drawable/rounded_skip_next_24"
-            app:tint="?android:attr/textColorSecondary" />
+            android:src="@drawable/ic_kalin_skip_next" />
     </LinearLayout>
 
 </LinearLayout>
