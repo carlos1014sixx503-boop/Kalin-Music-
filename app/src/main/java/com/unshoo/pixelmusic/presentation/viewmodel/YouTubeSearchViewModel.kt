@@ -49,14 +49,6 @@ class YouTubeSearchViewModel @Inject constructor(
         _uiState.update { it.copy(activeSource = source) }
     }
 
-    fun selectMode(mode: YouTubeSearchMode, currentQuery: String) {
-        if (_uiState.value.mode == mode) return
-        _uiState.update { it.copy(mode = mode) }
-        if (currentQuery.isNotBlank()) {
-            searchNow(currentQuery)
-        }
-    }
-
     fun onQueryChanged(query: String) {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) {
@@ -88,7 +80,7 @@ class YouTubeSearchViewModel @Inject constructor(
             searchJob?.cancel()
             searchJob = viewModelScope.launch {
                 delay(500L)
-                executeSearch(trimmed, _uiState.value.mode)
+                executeSearch(trimmed, YouTubeSearchMode.SONGS)
             }
         }
     }
@@ -100,7 +92,7 @@ class YouTubeSearchViewModel @Inject constructor(
         suggestionJob?.cancel()
         _uiState.update { it.copy(suggestions = persistentListOf()) }
         searchJob = viewModelScope.launch {
-            executeSearch(trimmed, _uiState.value.mode)
+            executeSearch(trimmed, YouTubeSearchMode.SONGS)
         }
     }
 

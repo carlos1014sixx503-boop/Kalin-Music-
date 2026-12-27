@@ -24,11 +24,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -53,7 +51,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.unshoo.pixelmusic.R
 import com.unshoo.pixelmusic.data.model.Song
-import com.unshoo.pixelmusic.data.youtube.YouTubeSearchMode
 import com.unshoo.pixelmusic.presentation.components.SmartImage
 import com.unshoo.pixelmusic.presentation.components.subcomps.PlayingEqIcon
 import com.unshoo.pixelmusic.presentation.viewmodel.SearchSourceTab
@@ -169,7 +166,6 @@ fun YouTubeSearchPanel(
     currentPlayingSongId: String?,
     isPlaying: Boolean,
     bottomPadding: PaddingValues,
-    onModeSelected: (YouTubeSearchMode) -> Unit,
     onSuggestionClick: (String) -> Unit,
     onSongClick: (Song, List<Song>) -> Unit,
     onRetry: () -> Unit,
@@ -182,30 +178,6 @@ fun YouTubeSearchPanel(
             .fillMaxSize()
             .padding(horizontal = 16.dp)
     ) {
-        // Songs / Videos filter pills
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            ModeFilterChip(
-                label = stringResource(R.string.yt_mode_songs),
-                selected = uiState.mode == YouTubeSearchMode.SONGS,
-                icon = Icons.Rounded.MusicNote,
-                sweepAngle = sweepAngle,
-                modifier = Modifier.testTag("yt_mode_songs"),
-                onClick = { onModeSelected(YouTubeSearchMode.SONGS) }
-            )
-            ModeFilterChip(
-                label = stringResource(R.string.yt_mode_videos),
-                selected = uiState.mode == YouTubeSearchMode.VIDEOS,
-                icon = Icons.Rounded.Videocam,
-                sweepAngle = sweepAngle + 60f,
-                modifier = Modifier.testTag("yt_mode_videos"),
-                onClick = { onModeSelected(YouTubeSearchMode.VIDEOS) }
-            )
-        }
 
         // Live suggestions row when typing before final submit
         if (uiState.suggestions.isNotEmpty() && !uiState.isLoading) {
@@ -436,45 +408,6 @@ fun YouTubeSearchPanel(
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun ModeFilterChip(
-    label: String,
-    selected: Boolean,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    sweepAngle: Float,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        color = Color.Transparent,
-        modifier = modifier
-            .heightIn(min = 48.dp)
-            .kalinElectricChip(selected = selected, angleDegrees = sweepAngle)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = if (selected) KalinIridescentColors.SpecularWhite else KalinGlassColors.LavenderMuted,
-                modifier = Modifier.size(16.dp)
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge,
-                fontFamily = RoundedSans,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                color = if (selected) KalinIridescentColors.SpecularWhite else KalinGlassColors.LavenderMuted
-            )
         }
     }
 }

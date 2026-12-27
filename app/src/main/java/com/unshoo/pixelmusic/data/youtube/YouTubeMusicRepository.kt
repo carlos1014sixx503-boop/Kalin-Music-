@@ -224,6 +224,7 @@ class YouTubeMusicRepository @Inject constructor(
                     val bestThumbnail = item.thumbnails
                         .maxByOrNull { it.width * it.height }
                         ?.url
+                        ?.let(::upgradeThumbnailUrl)
 
                     val artistName = item.uploaderName
                         ?.replace(" - Topic", "")
@@ -606,6 +607,33 @@ class YouTubeMusicRepository @Inject constructor(
             "com.google.android.apps.youtube.music/8.10.52 (Linux; U; Android 14; gzip)"
         const val USER_AGENT_TV =
             "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version"
+
+        private val GOOGLE_THUMBNAIL_SIZE_REGEX = Regex("=(?:w\\d+-h\\d+|s\\d+)[^?#&]*")
+        private val YTIMG_SQP_REGEX = Regex("\\?sqp=.*$")
+
+        /**
+         * Upgrades low-resolution YouTube Music search thumbnails (often 60x60 or 120x120)
+         * to crisp 1200x1200 HD artwork when served by Google's image CDN, and removes the
+         * tiny `sqp=` resize query from `i.ytimg.com` thumbnails.
+         */
+        fun upgradeThumbnailUrl(rawUrl: String): String {
+            val trimmed = rawUrl.trim()
+            if (trimmed.isEmpty()) return rawUrl
+            val lower = trimmed.lowercase(Locale.ROOT)
+            return when {
+                lower.contains("googleusercontent.com") || lower.contains("ggpht.com") -> {
+                    if (GOOGLE_THUMBNAIL_SIZE_REGEX.containsMatchIn(trimmed)) {
+                        trimmed.replace(GOOGLE_THUMBNAIL_SIZE_REGEX, "=w1200-h1200-l90-rj")
+                    } else {
+                        trimmed
+                    }
+                }
+                lower.contains("i.ytimg.com/vi/") -> {
+                    trimmed.replace(YTIMG_SQP_REGEX, "")
+                }
+                else -> trimmed
+            }
+        }
 
         /**
          * Extracts the exact case-sensitive videoId from `youtube://{videoId}`,

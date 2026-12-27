@@ -402,9 +402,6 @@ fun SearchScreen(
                         top = 6.dp,
                         bottom = MiniPlayerHeight + bottomBarHeightDp + 36.dp
                     ),
-                    onModeSelected = { mode ->
-                        youTubeSearchViewModel.selectMode(mode, searchQuery)
-                    },
                     onSuggestionClick = { suggestion ->
                         searchQuery = suggestion
                         playerViewModel.updateSearchQuery(suggestion)

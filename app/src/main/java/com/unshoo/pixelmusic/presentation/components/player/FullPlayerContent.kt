@@ -1078,7 +1078,7 @@ private fun FullPlayerControlsSection(
             BottomToggleRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 66.dp, max = 86.dp)
+                    .height(66.dp)
                     .padding(horizontal = 26.dp, vertical = 0.dp)
                     .padding(bottom = 6.dp),
                 isShuffleEnabled = isShuffleEnabledProvider(),
@@ -2413,6 +2413,7 @@ private fun BottomToggleRow(
     onFavoriteToggle: () -> Unit
 ) {
     val isFavorite = isFavoriteProvider()
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val rowCorners = 60.dp
     val inactiveBg = LocalMaterialTheme.current.onSurface.copy(alpha = 0.07f)
     val inactiveContentColor = LocalMaterialTheme.current.onSurface
@@ -2438,7 +2439,7 @@ private fun BottomToggleRow(
     ) {
         Row(
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxSize()
                 .padding(6.dp)
                 .clip(
                     AbsoluteSmoothCornerShape(
@@ -2465,9 +2466,13 @@ private fun BottomToggleRow(
                 activeColor = LocalMaterialTheme.current.primaryFixed,
                 activeCornerRadius = rowCorners,
                 activeContentColor = LocalMaterialTheme.current.onPrimaryFixed,
+                activeIconTint = Color(0xFF4CF0FF),
                 inactiveColor = inactiveBg,
                 inactiveContentColor = inactiveContentColor,
-                onClick = onShuffleToggle,
+                onClick = {
+                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                    onShuffleToggle()
+                },
                 iconId = R.drawable.rounded_shuffle_24,
                 contentDesc = "Shuffle"
             )
@@ -2483,9 +2488,13 @@ private fun BottomToggleRow(
                 activeColor = LocalMaterialTheme.current.secondaryFixed,
                 activeCornerRadius = rowCorners,
                 activeContentColor = LocalMaterialTheme.current.onSecondaryFixed,
+                activeIconTint = Color(0xFFE0B0FF),
                 inactiveColor = inactiveBg,
                 inactiveContentColor = inactiveContentColor,
-                onClick = onRepeatToggle,
+                onClick = {
+                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                    onRepeatToggle()
+                },
                 iconId = repeatIcon,
                 contentDesc = "Repeat"
             )
@@ -2495,9 +2504,13 @@ private fun BottomToggleRow(
                 activeColor = LocalMaterialTheme.current.tertiaryFixed,
                 activeCornerRadius = rowCorners,
                 activeContentColor = LocalMaterialTheme.current.onTertiaryFixed,
+                activeIconTint = Color(0xFFFF4D94),
                 inactiveColor = inactiveBg,
                 inactiveContentColor = inactiveContentColor,
-                onClick = onFavoriteToggle,
+                onClick = {
+                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                    onFavoriteToggle()
+                },
                 iconId = if (isFavorite) R.drawable.round_favorite_24 else R.drawable.rounded_favorite_24,
                 contentDesc = "Favorite"
             )

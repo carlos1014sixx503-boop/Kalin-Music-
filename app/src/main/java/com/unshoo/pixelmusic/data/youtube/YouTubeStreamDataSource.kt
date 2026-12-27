@@ -59,7 +59,14 @@ class YouTubeStreamDataSource(
         var lastError: Throwable? = null
         var lastReason: String? = null
 
-        // 1. Try cached candidates first for instant seeking / re-opening.
+        // 1. Fail fast if YouTube just IP-blocked this video in the last few seconds
+        //    (avoids ExoPlayer's default 3-4 back-to-back retry blasts).
+        val recentBlock = recentBotBlocks[videoId]
+        if (recentBlock != null && (System.currentTimeMillis() - recentBlock.timestampMs) < BOT_BLOCK_BACKOFF_MS) {
+            throw IOException(recentBlock.message)
+        }
+
+        // 2. Try cached candidates first for instant seeking / re-opening.
         val cached = repository.getCachedStreams(videoId)
         if (cached.isNotEmpty()) {
             val openResult = tryCandidates(videoId, dataSpec, cached, triedUrls)
@@ -71,7 +78,7 @@ class YouTubeStreamDataSource(
             repository.invalidateCachedStreams(videoId)
         }
 
-        // 2. Lazily query each InnerTube client (+ NewPipeExtractor fallback) until one streams.
+        // 3. Lazily query each InnerTube client (+ NewPipeExtractor fallback) until one streams.
         val sourceCount = repository.extractionSourceCount
         for (sourceIndex in 0 until sourceCount) {
             if (Thread.currentThread().isInterrupted) {
@@ -88,15 +95,24 @@ class YouTubeStreamDataSource(
 
             val openResult = tryCandidates(videoId, dataSpec, batch.streams, triedUrls)
             if (openResult.openedLength != null) {
+                recentBotBlocks.remove(videoId)
                 return openResult.openedLength
             }
             lastError = openResult.lastError ?: lastError
             lastReason = openResult.lastReason ?: lastReason
         }
 
-        val detail = lastReason?.takeIf { it.isNotBlank() } ?: "No se pudo abrir el audio"
-        Timber.e(lastError, "YouTubeStreamDataSource failed for %s: %s", videoId, detail)
-        throw IOException("YouTube ($detail)", lastError)
+        val rawDetail = lastReason?.takeIf { it.isNotBlank() } ?: "No se pudo abrir el audio"
+        if (isBotBlockMessage(rawDetail)) {
+            val friendlyMessage =
+                "YouTube bloqueó temporalmente el acceso desde esta red/IP (LOGIN_REQUIRED). Prueba en otra red o en un teléfono físico."
+            recentBotBlocks[videoId] = BotBlockEntry(friendlyMessage, System.currentTimeMillis())
+            Timber.w("YouTubeStreamDataSource bot-blocked for %s: %s", videoId, rawDetail)
+            throw IOException(friendlyMessage, lastError)
+        }
+
+        Timber.e(lastError, "YouTubeStreamDataSource failed for %s: %s", videoId, rawDetail)
+        throw IOException("YouTube ($rawDetail)", lastError)
     }
 
     private data class AttemptResult(
@@ -214,9 +230,36 @@ class YouTubeStreamDataSource(
         }
     }
 
-    private companion object {
-        const val CONNECT_TIMEOUT_MS = 15_000
-        const val READ_TIMEOUT_MS = 25_000
+    companion object {
+        private const val CONNECT_TIMEOUT_MS = 15_000
+        private const val READ_TIMEOUT_MS = 25_000
+        private const val BOT_BLOCK_BACKOFF_MS = 15_000L
+
+        private data class BotBlockEntry(
+            val message: String,
+            val timestampMs: Long
+        )
+
+        private val recentBotBlocks = java.util.concurrent.ConcurrentHashMap<String, BotBlockEntry>()
+
+        fun isBotBlockMessage(message: String?): Boolean {
+            if (message.isNullOrBlank()) return false
+            val lower = message.lowercase()
+            return lower.contains("login_required") ||
+                lower.contains("not a bot") ||
+                lower.contains("temporarily blocked anonymous watch access")
+        }
+
+        fun isBotBlockError(throwable: Throwable?): Boolean {
+            var current: Throwable? = throwable
+            var depth = 0
+            while (current != null && depth < 6) {
+                if (isBotBlockMessage(current.message)) return true
+                current = current.cause
+                depth++
+            }
+            return false
+        }
     }
 }
 

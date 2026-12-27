@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.presentation.components
+package com.unshoo.pixelmusic.presentation.components
 
 import android.graphics.Bitmap
 import android.net.Uri
@@ -74,28 +74,35 @@ fun OptimizedAlbumArt(
         return
     }
 
-    val memoryCacheKey = remember(uri, requestTargetSize) {
-        albumArtMemoryCacheKey(uri, requestTargetSize)
+    val normalizedUri = remember(uri) {
+        if (uri is String && (uri.contains("googleusercontent.com") || uri.contains("ggpht.com") || uri.contains("i.ytimg.com/vi/"))) {
+            com.unshoo.pixelmusic.data.youtube.YouTubeMusicRepository.upgradeThumbnailUrl(uri)
+        } else {
+            uri
+        }
     }
-    val placeholderMemoryCacheKey = remember(memoryCacheKey, uri) {
-        when (uri) {
-            is ImageRequest -> uri.placeholderMemoryCacheKey
-                ?: uri.memoryCacheKey
+    val memoryCacheKey = remember(normalizedUri, requestTargetSize) {
+        albumArtMemoryCacheKey(normalizedUri, requestTargetSize)
+    }
+    val placeholderMemoryCacheKey = remember(memoryCacheKey, normalizedUri) {
+        when (normalizedUri) {
+            is ImageRequest -> normalizedUri.placeholderMemoryCacheKey
+                ?: normalizedUri.memoryCacheKey
                 ?: memoryCacheKey?.let { MemoryCache.Key(it) }
             else -> memoryCacheKey?.let { MemoryCache.Key(it) }
         }
     }
-    val requestModel = remember(context, uri, requestTargetSize) {
-        when (uri) {
-            is ImageRequest -> uri.newBuilder(context).apply {
+    val requestModel = remember(context, normalizedUri, requestTargetSize) {
+        when (normalizedUri) {
+            is ImageRequest -> normalizedUri.newBuilder(context).apply {
                 size(requestTargetSize)
-                if (uri.memoryCacheKey == null) {
+                if (normalizedUri.memoryCacheKey == null) {
                     memoryCacheKey(memoryCacheKey)
                 }
                 placeholderMemoryCacheKey(placeholderMemoryCacheKey)
             }.build()
             else -> ImageRequest.Builder(context)
-                .data(uri)
+                .data(normalizedUri)
                 .crossfade(350)
                 .error(R.drawable.ic_music_placeholder)
                 .size(requestTargetSize)

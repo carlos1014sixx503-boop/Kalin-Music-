@@ -50,6 +50,7 @@ fun ToggleSegmentButton(
     inactiveColor: Color = Color.Gray,
     activeContentColor: Color = LocalMaterialTheme.current.onPrimary,
     inactiveContentColor: Color = LocalMaterialTheme.current.onSurfaceVariant,
+    activeIconTint: Color = KalinIridescentColors.SpecularWhite,
     activeCornerRadius: Dp = 8.dp,
     onClick: () -> Unit,
     iconId: Int,
@@ -69,7 +70,7 @@ fun ToggleSegmentButton(
                 painter = painterResource(iconId),
                 contentDescription = contentDesc,
                 size = 24.dp,
-                tint = KalinIridescentColors.SpecularWhite,
+                tint = activeIconTint,
                 aberrationOffset = 1.1.dp,
                 aberrationAlpha = 0.62f
             )

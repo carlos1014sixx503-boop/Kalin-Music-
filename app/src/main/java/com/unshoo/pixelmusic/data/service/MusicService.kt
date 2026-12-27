@@ -1218,8 +1218,9 @@ class MusicService : MediaSessionService() {
             }
             val isYouTube = player.currentMediaItem?.localConfiguration?.uri?.scheme
                 .equals("youtube", ignoreCase = true)
+            val isBotBlocked = isYouTube && com.unshoo.pixelmusic.data.youtube.YouTubeStreamDataSource.isBotBlockError(error)
             val skipLimit = if (isYouTube) 2 else maxConsecutivePlaybackErrors
-            if (player.hasNextMediaItem() && consecutivePlaybackErrors < skipLimit) {
+            if (!isBotBlocked && player.hasNextMediaItem() && consecutivePlaybackErrors < skipLimit) {
                 consecutivePlaybackErrors++
                 player.seekToNextMediaItem()
                 player.prepare()

@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.data.repository
+package com.unshoo.pixelmusic.data.repository
 
 import android.content.Context
 import android.net.Uri
@@ -968,6 +968,10 @@ class LyricsRepositoryImpl @Inject constructor(
 
         return@withContext try {
             val uri = song.contentUriString.toUri()
+            val scheme = uri.scheme?.lowercase()
+            if (scheme != "content" && scheme != "file") {
+                return@withContext null
+            }
             val tempFile = createTempFileFromUri(uri)
             if (tempFile == null) {
                 LogUtils.w(this@LyricsRepositoryImpl, "Could not create temp file from URI: ${song.contentUriString}")
@@ -1467,6 +1471,10 @@ class LyricsRepositoryImpl @Inject constructor(
     private fun generateCacheKey(songId: String): String = songId
 
     private fun createTempFileFromUri(uri: Uri): File? {
+        val scheme = uri.scheme?.lowercase()
+        if (scheme != "content" && scheme != "file") {
+            return null
+        }
         return try {
             context.contentResolver.openInputStream(uri)?.use { inputStream ->
                 val fileName = context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->

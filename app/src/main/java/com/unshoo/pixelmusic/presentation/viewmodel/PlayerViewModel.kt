@@ -1085,9 +1085,13 @@ class PlayerViewModel @Inject constructor(
     private val _playbackAudioMetadata = MutableStateFlow(PlaybackAudioMetadata())
     val playbackAudioMetadata: StateFlow<PlaybackAudioMetadata> = _playbackAudioMetadata.asStateFlow()
 
-    val favoriteSongIds: StateFlow<Set<String>> = musicRepository
-        .getFavoriteSongIdsFlow()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
+    val favoriteSongIds: StateFlow<Set<String>> = combine(
+        musicRepository.getFavoriteSongIdsFlow(),
+        userPreferencesRepository.favoriteSongIdsFlow
+    ) { roomIds, prefIds ->
+        val nonNumericPrefIds = prefIds.filter { it.toLongOrNull() == null }
+        if (nonNumericPrefIds.isEmpty()) roomIds else roomIds + nonNumericPrefIds
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
 
     val isCurrentSongFavorite: StateFlow<Boolean> = combine(
         stablePlayerState
@@ -3096,11 +3100,24 @@ class PlayerViewModel @Inject constructor(
 
     fun toggleShuffle(currentSongOverride: Song? = null) {
         cancelPendingFullQueuePlayback()
-        val currentQueue = _playerUiState.value.currentPlaybackQueue.toList()
+        val stateQueue = _playerUiState.value.currentPlaybackQueue.toList()
         val currentSong = currentSongOverride
             ?: playbackStateHolder.stablePlayerState.value.currentSong
             ?: mediaController?.currentMediaItem?.let { resolveSongFromMediaItem(it) }
-            ?: currentQueue.firstOrNull()
+            ?: stateQueue.firstOrNull()
+        val currentQueue = if (stateQueue.isNotEmpty()) {
+            stateQueue
+        } else {
+            val ctrl = mediaController
+            val fromController = if (ctrl != null && ctrl.mediaItemCount > 0) {
+                (0 until ctrl.mediaItemCount).mapNotNull { idx ->
+                    resolveSongFromMediaItem(ctrl.getMediaItemAt(idx))
+                }
+            } else {
+                emptyList()
+            }
+            fromController.ifEmpty { listOfNotNull(currentSong) }
+        }
 
         playbackStateHolder.toggleShuffle(
             currentSongs = currentQueue,
@@ -3116,7 +3133,11 @@ class PlayerViewModel @Inject constructor(
     }
 
     private suspend fun setFavoriteStatusEverywhere(songId: String, isFavorite: Boolean) {
-        musicRepository.setFavoriteStatus(songId, isFavorite)
+        if (songId.toLongOrNull() != null) {
+            musicRepository.setFavoriteStatus(songId, isFavorite)
+        } else {
+            userPreferencesRepository.setFavoriteSong(songId, isFavorite)
+        }
     }
 
     fun toggleFavorite() {
@@ -3140,6 +3161,13 @@ class PlayerViewModel @Inject constructor(
     private suspend fun resolveFavoriteSongId(song: Song?): String? {
         song ?: return null
         if (song.id.toLongOrNull() != null) {
+            return song.id
+        }
+        if (
+            song.id.startsWith("yt_") ||
+            song.id.startsWith("navidrome_") ||
+            song.id.startsWith("jellyfin_")
+        ) {
             return song.id
         }
 
@@ -3168,7 +3196,7 @@ class PlayerViewModel @Inject constructor(
             }
         }
 
-        return null
+        return song.id.takeIf { it.isNotBlank() }
     }
 
     private fun parseMediaStoreAudioId(uriString: String): Long? {

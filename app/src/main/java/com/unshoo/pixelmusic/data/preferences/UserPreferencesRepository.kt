@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.data.preferences
+package com.unshoo.pixelmusic.data.preferences
 
 import android.content.Context
 import androidx.datastore.core.DataStore
@@ -65,8 +65,8 @@ internal fun sanitizeNavBarCornerRadius(radius: Int): Int =
  */
 enum class AlbumArtQuality(val maxSize: Int, val label: String) {
     LOW(256, "Low (256px) - Better performance"),
-    MEDIUM(512, "Medium (512px) - Balanced"),
-    HIGH(800, "High (800px) - Best quality"),
+    MEDIUM(1080, "Medium (1080px) - Balanced"),
+    HIGH(1440, "High (1440px) - Best quality"),
     ORIGINAL(0, "Original - Maximum quality")
 }
 
