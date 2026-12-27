@@ -264,30 +264,33 @@ fun KalinWaveformSeekBar(
         val barWidth = (slot * 0.48f).coerceIn(2.dp.toPx(), 4.dp.toPx())
         val corner = CornerRadius(barWidth / 2f, barWidth / 2f)
 
-        // Glowing electric turquoise aura around the active playhead
+        // Soft radiant electric turquoise + ice-white flare around the active playhead
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(
-                    glowColor.copy(alpha = if (isPlaying) 0.50f else 0.30f),
-                    KalinGlassColors.NeonPurple.copy(alpha = 0.16f),
-                    Color.Transparent
+                colorStops = arrayOf(
+                    0.0f to Color(0xFFE6FEFF).copy(alpha = if (isPlaying) 0.56f else 0.36f),
+                    0.28f to glowColor.copy(alpha = if (isPlaying) 0.44f else 0.28f),
+                    0.64f to KalinGlassColors.NeonPurple.copy(alpha = 0.14f),
+                    1.0f to Color.Transparent
                 ),
                 center = Offset(playheadX, centerY),
-                radius = 30.dp.toPx()
+                radius = 34.dp.toPx()
             ),
-            radius = 30.dp.toPx(),
+            radius = 34.dp.toPx(),
             center = Offset(playheadX, centerY)
         )
 
         for (i in 0 until barCount) {
             val bx = i * slot + (slot - barWidth) / 2f
             val frac = (i.toFloat() + 0.5f) / barCount.toFloat()
-            val barH = (barHeights[i] * (h * 0.78f)).coerceAtLeast(4.dp.toPx())
+            val dist = abs(frac - progress)
+            val nearBoost = if (dist < 0.06f) 1f + (1f - dist / 0.06f) * 0.24f else 1f
+            val barH = (barHeights[i] * (h * 0.74f) * nearBoost).coerceIn(4.dp.toPx(), h * 0.90f)
             val isPlayed = frac <= progress
-            val nearPlayhead = abs(frac - progress) < 0.045f
+            val nearPlayhead = dist < 0.042f
 
             val color = when {
-                nearPlayhead -> Color(0xFFC8FBFF)
+                nearPlayhead -> Color(0xFFE6FEFF)
                 isPlayed -> playedColor.copy(alpha = 0.94f)
                 else -> unplayedColor
             }
@@ -299,17 +302,17 @@ fun KalinWaveformSeekBar(
             )
         }
 
-        // Crisp glowing turquoise-white playhead vertical needle
+        // Crisp glowing turquoise-white playhead vertical needle matching reference
         drawRoundRect(
-            color = KalinGlassColors.IceBlueGlint.copy(alpha = 0.55f),
-            topLeft = Offset(playheadX - 3.dp.toPx(), centerY - h * 0.45f),
-            size = Size(6.dp.toPx(), h * 0.90f),
-            cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
+            color = KalinGlassColors.IceBlueGlint.copy(alpha = 0.52f),
+            topLeft = Offset(playheadX - 4.dp.toPx(), centerY - h * 0.47f),
+            size = Size(8.dp.toPx(), h * 0.94f),
+            cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
         )
         drawRoundRect(
-            color = Color(0xFFE6FEFF),
-            topLeft = Offset(playheadX - 1.5.dp.toPx(), centerY - h * 0.44f),
-            size = Size(3.dp.toPx(), h * 0.88f),
+            color = Color(0xFFF4FFFF),
+            topLeft = Offset(playheadX - 1.75.dp.toPx(), centerY - h * 0.46f),
+            size = Size(3.5.dp.toPx(), h * 0.92f),
             cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx())
         )
     }

@@ -1,0 +1,21 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Crown above the K -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M7.5,7.2L6.3,4.2L9.4,5.6L12,2.8L14.6,5.6L17.7,4.2L16.5,7.2Z" />
+    <!-- Bold stylized K with integrated musical silhouette -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M6.2,8.4H9.1V13.4L14.5,8.4H18.3L12.7,13.5L18.6,20.8H14.8L10.6,15.4L9.1,16.8V20.8H6.2V8.4Z" />
+    <!-- Small glowing sound-wave accent dots -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M3.2,12.5H4.8V16.7H3.2Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M19.2,11.8H20.8V17.4H19.2Z" />
+</vector>

@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.ui.glancewidget
+package com.unshoo.pixelmusic.ui.glancewidget
 
 import android.graphics.Bitmap
 import android.util.LruCache
@@ -40,50 +40,51 @@ data class WidgetColors(
     val prevNextIcon: ColorProvider
 )
 
+object KalinWidgetPalette {
+    val Surface = Color(0xFF050922)
+    val OnSurface = Color(0xFFF0F6FF)
+    val Artist = Color(0xFFA5D8F0)
+    val PlayPauseBg = Color(0xFF2B0E59)
+    val PlayPauseIcon = Color(0xFFF0F6FF)
+    val GlassButtonBg = Color(0xCC121E44)
+    val CyanIcon = Color(0xFF22E3EE)
+    val ActiveBg = Color(0xFF0C6F82)
+    val ActiveIcon = Color(0xFFF0F6FF)
+    val HeartActive = Color(0xFFFF4D94)
+    val HeartInactive = Color(0xFFF3B8FF)
+}
+
 @Composable
 fun PlayerInfo.getWidgetColors(): WidgetColors {
-    val theme = this.themeColors
-    
-    return if (theme != null) {
-        WidgetColors(
-            surface = ColorProvider(
-                day = Color(theme.lightSurfaceContainer),
-                night = Color(theme.darkSurfaceContainer)
-            ),
-            onSurface = ColorProvider(
-                day = Color(theme.lightTitle),
-                night = Color(theme.darkTitle)
-            ),
-            artist = ColorProvider(
-                day = Color(theme.lightArtist),
-                night = Color(theme.darkArtist)
-            ),
-            playPauseBackground = ColorProvider(
-                day = Color(theme.lightPlayPauseBackground),
-                night = Color(theme.darkPlayPauseBackground)
-            ),
-            playPauseIcon = ColorProvider(
-                day = Color(theme.lightPlayPauseIcon),
-                night = Color(theme.darkPlayPauseIcon)
-            ),
-            prevNextBackground = ColorProvider(
-                day = Color(theme.lightPrevNextBackground),
-                night = Color(theme.darkPrevNextBackground)
-            ),
-            prevNextIcon = ColorProvider(
-                day = Color(theme.lightPrevNextIcon),
-                night = Color(theme.darkPrevNextIcon)
-            )
+    return WidgetColors(
+        surface = ColorProvider(
+            day = KalinWidgetPalette.Surface,
+            night = KalinWidgetPalette.Surface
+        ),
+        onSurface = ColorProvider(
+            day = KalinWidgetPalette.OnSurface,
+            night = KalinWidgetPalette.OnSurface
+        ),
+        artist = ColorProvider(
+            day = KalinWidgetPalette.Artist,
+            night = KalinWidgetPalette.Artist
+        ),
+        playPauseBackground = ColorProvider(
+            day = KalinWidgetPalette.PlayPauseBg,
+            night = KalinWidgetPalette.PlayPauseBg
+        ),
+        playPauseIcon = ColorProvider(
+            day = KalinWidgetPalette.PlayPauseIcon,
+            night = KalinWidgetPalette.PlayPauseIcon
+        ),
+        prevNextBackground = ColorProvider(
+            day = KalinWidgetPalette.GlassButtonBg,
+            night = KalinWidgetPalette.GlassButtonBg
+        ),
+        prevNextIcon = ColorProvider(
+            day = KalinWidgetPalette.CyanIcon,
+            night = KalinWidgetPalette.CyanIcon
         )
-    } else {
-        WidgetColors(
-            surface = GlanceTheme.colors.surface,
-            onSurface = GlanceTheme.colors.onSurface,
-            artist = GlanceTheme.colors.onSurface,
-            playPauseBackground = GlanceTheme.colors.primaryContainer,
-            playPauseIcon = GlanceTheme.colors.onPrimaryContainer,
-            prevNextBackground = GlanceTheme.colors.secondaryContainer,
-            prevNextIcon = GlanceTheme.colors.onSecondaryContainer
-        )
-    }
+    )
 }
+

@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.ui.glancewidget
+package com.unshoo.pixelmusic.ui.glancewidget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
@@ -54,24 +54,33 @@ class ControlWidget4x2 : GlanceAppWidget() {
         playerInfo: PlayerInfo,
         context: Context
     ) {
-        val title = playerInfo.songTitle.ifEmpty { "PixelMusic" }
-        val artist = playerInfo.artistName.ifEmpty { "Tap to open" }
+        val title = playerInfo.songTitle.ifEmpty { context.getString(R.string.app_name) }
+        val artist = playerInfo.artistName.ifEmpty { context.getString(R.string.widget_tap_to_open) }
         val isPlaying = playerInfo.isPlaying
+        val isFavorite = playerInfo.isFavorite
         val isShuffleEnabled = playerInfo.isShuffleEnabled
         val repeatMode = playerInfo.repeatMode
         val albumArtBitmapData = playerInfo.albumArtBitmapData
         val albumArtUri = playerInfo.albumArtUri
 
         val colors = playerInfo.getWidgetColors()
+        val activeIconColor = androidx.glance.color.ColorProvider(
+            day = KalinWidgetPalette.ActiveIcon,
+            night = KalinWidgetPalette.ActiveIcon
+        )
+        val heartIconColor = androidx.glance.color.ColorProvider(
+            day = if (isFavorite) KalinWidgetPalette.HeartActive else KalinWidgetPalette.HeartInactive,
+            night = if (isFavorite) KalinWidgetPalette.HeartActive else KalinWidgetPalette.HeartInactive
+        )
 
         val widgetCornerRadius = 28.dp
-        val albumArtCornerRadius = 16.dp
-        val playButtonCornerRadius = if (isPlaying) 16.dp else 20.dp
+        val albumArtCornerRadius = 18.dp
+        val playButtonCornerRadius = 24.dp
         val controlButtonCornerRadius = 16.dp
 
         Box(
             modifier = GlanceModifier
-                .background(colors.surface)
+                .background(androidx.glance.ImageProvider(R.drawable.kalin_widget_surface))
                 .cornerRadius(widgetCornerRadius)
                 .padding(16.dp)
                 .clickable(actionStartActivity<MainActivity>())
@@ -82,18 +91,18 @@ class ControlWidget4x2 : GlanceAppWidget() {
             ) {
                 Row(
                     modifier = GlanceModifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.Top
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     AlbumArtImage(
-                        modifier = GlanceModifier.size(80.dp),
+                        modifier = GlanceModifier.size(72.dp),
                         bitmapData = albumArtBitmapData,
                         albumArtUri = albumArtUri,
-                        size = 80.dp,
+                        size = 72.dp,
                         context = context,
                         cornerRadius = albumArtCornerRadius
                     )
 
-                    Spacer(GlanceModifier.width(8.dp))
+                    Spacer(GlanceModifier.width(12.dp))
 
                     Column(
                         modifier = GlanceModifier.defaultWeight(),
@@ -112,12 +121,22 @@ class ControlWidget4x2 : GlanceAppWidget() {
                         Text(
                             text = artist,
                             style = TextStyle(
-                                fontSize = 14.sp,
+                                fontSize = 13.sp,
                                 color = colors.artist
                             ),
                             maxLines = 1
                         )
                     }
+
+                    Spacer(GlanceModifier.width(8.dp))
+
+                    FavoriteButton(
+                        modifier = GlanceModifier.size(42.dp),
+                        isFavorite = isFavorite,
+                        iconColor = heartIconColor,
+                        cornerRadius = 21.dp,
+                        iconSize = 20.dp
+                    )
                 }
 
                 Spacer(GlanceModifier.defaultWeight())
@@ -134,9 +153,10 @@ class ControlWidget4x2 : GlanceAppWidget() {
 
                     ShuffleButton(
                         modifier = buttonModifier,
-                        backgroundColor = if (isShuffleEnabled) colors.onSurface else colors.prevNextBackground,
-                        iconColor = if (isShuffleEnabled) colors.surface else colors.prevNextIcon,
-                        cornerRadius = controlButtonCornerRadius
+                        backgroundColor = colors.prevNextBackground,
+                        iconColor = if (isShuffleEnabled) activeIconColor else colors.prevNextIcon,
+                        cornerRadius = controlButtonCornerRadius,
+                        backgroundImageRes = if (isShuffleEnabled) R.drawable.kalin_widget_button_active else R.drawable.kalin_widget_button_glass
                     )
 
                     Spacer(GlanceModifier.width(6.dp))
@@ -145,17 +165,20 @@ class ControlWidget4x2 : GlanceAppWidget() {
                         modifier = buttonModifier,
                         backgroundColor = colors.prevNextBackground,
                         iconColor = colors.prevNextIcon,
-                        cornerRadius = controlButtonCornerRadius
+                        cornerRadius = controlButtonCornerRadius,
+                        backgroundImageRes = R.drawable.kalin_widget_button_glass
                     )
 
                     Spacer(GlanceModifier.width(6.dp))
 
                     PlayPauseButton(
-                        modifier = buttonModifier,
+                        modifier = GlanceModifier.size(52.dp),
                         isPlaying = isPlaying,
                         backgroundColor = colors.playPauseBackground,
                         iconColor = colors.playPauseIcon,
-                        cornerRadius = playButtonCornerRadius
+                        cornerRadius = playButtonCornerRadius,
+                        iconSize = 24.dp,
+                        backgroundImageRes = R.drawable.kalin_widget_play_orb
                     )
 
                     Spacer(GlanceModifier.width(6.dp))
@@ -164,29 +187,24 @@ class ControlWidget4x2 : GlanceAppWidget() {
                         modifier = buttonModifier,
                         backgroundColor = colors.prevNextBackground,
                         iconColor = colors.prevNextIcon,
-                        cornerRadius = controlButtonCornerRadius
+                        cornerRadius = controlButtonCornerRadius,
+                        backgroundImageRes = R.drawable.kalin_widget_button_glass
                     )
 
                     Spacer(GlanceModifier.width(6.dp))
 
-                    val buttonColor = when (repeatMode) {
-                        Player.REPEAT_MODE_OFF -> colors.prevNextBackground
-                        else -> colors.onSurface
-                    }
+                    val repeatActive = repeatMode != Player.REPEAT_MODE_OFF
                     val iconRes = when (repeatMode) {
                         Player.REPEAT_MODE_ONE -> R.drawable.rounded_repeat_one_24
                         else -> R.drawable.rounded_repeat_24
                     }
-                    val iconColor = when (repeatMode) {
-                        Player.REPEAT_MODE_OFF -> colors.prevNextIcon
-                        else -> colors.surface
-                    }
                     RepeatButton(
                         modifier = buttonModifier,
-                        backgroundColor = buttonColor,
+                        backgroundColor = colors.prevNextBackground,
                         iconRes = iconRes,
-                        iconColor = iconColor,
-                        cornerRadius = controlButtonCornerRadius
+                        iconColor = if (repeatActive) activeIconColor else colors.prevNextIcon,
+                        cornerRadius = controlButtonCornerRadius,
+                        backgroundImageRes = if (repeatActive) R.drawable.kalin_widget_button_active else R.drawable.kalin_widget_button_glass
                     )
                 }
             }

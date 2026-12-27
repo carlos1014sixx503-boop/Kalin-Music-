@@ -140,6 +140,8 @@ import com.unshoo.pixelmusic.presentation.components.subcomps.FetchLyricsDialog
 import com.unshoo.pixelmusic.presentation.viewmodel.LyricsSearchUiState
 import com.unshoo.pixelmusic.presentation.viewmodel.PlayerSheetState
 import com.unshoo.pixelmusic.presentation.viewmodel.PlayerViewModel
+import androidx.compose.ui.graphics.Shadow
+import com.unshoo.pixelmusic.ui.theme.KalinDisplayFontFamily
 import com.unshoo.pixelmusic.ui.theme.RoundedSans
 import com.unshoo.pixelmusic.utils.AudioMetaUtils.mimeTypeToFormat
 import com.unshoo.pixelmusic.utils.LyricsImportFailureReason
@@ -1227,263 +1229,273 @@ private fun FullPlayerPortraitReferenceContent(
     var cumulativeSwipeX by remember { mutableFloatStateOf(0f) }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val artworkHeight = (maxHeight * 0.52f).coerceIn(280.dp, 460.dp)
+        val maxArtSide = minOf(maxWidth - 48.dp, maxHeight * 0.43f).coerceIn(220.dp, 360.dp)
 
-        // 1. Edge-to-edge full-bleed hero artwork dissolving seamlessly into the midnight navy/purple/teal backdrop
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(artworkHeight)
-                .align(Alignment.TopCenter)
-                .pointerInput(Unit) {
-                    detectHorizontalDragGestures(
-                        onDragStart = { cumulativeSwipeX = 0f },
-                        onHorizontalDrag = { _, dragAmount ->
-                            cumulativeSwipeX += dragAmount
-                        },
-                        onDragEnd = {
-                            if (cumulativeSwipeX < -90f) {
-                                latestOnNext.value()
-                            } else if (cumulativeSwipeX > 90f) {
-                                latestOnPrev.value()
-                            }
-                            cumulativeSwipeX = 0f
-                        },
-                        onDragCancel = { cumulativeSwipeX = 0f }
-                    )
-                }
-        ) {
-            Crossfade(
-                targetState = song.albumArtUriString,
-                animationSpec = tween(durationMillis = 360),
-                label = "HeroArtworkCrossfade"
-            ) { artUri ->
-                SmartImage(
-                    model = artUri,
-                    contentDescription = song.title,
-                    contentScale = ContentScale.Crop,
-                    targetSize = Size(1080, 1080),
-                    placeHolderBackgroundColor = KalinGlassColors.MidnightBase,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {
-                            scaleX = artworkScale
-                            scaleY = artworkScale
-                        }
-                )
-            }
-
-            // Subtle top vignette so floating orbs and "Playing from" pill stay crisp
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(120.dp)
-                    .align(Alignment.TopCenter)
-                    .background(
-                        Brush.verticalGradient(
-                            colorStops = arrayOf(
-                                0.0f to Color(0xFF050922).copy(alpha = 0.66f),
-                                0.55f to Color(0xFF050922).copy(alpha = 0.24f),
-                                1.0f to Color.Transparent
-                            )
-                        )
-                    )
-            )
-
-            // Tall smooth vertical fade melting artwork straight into the midnight navy nebula backdrop
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(artworkHeight * 0.62f)
-                    .align(Alignment.BottomCenter)
-                    .background(
-                        Brush.verticalGradient(
-                            colorStops = arrayOf(
-                                0.0f to Color.Transparent,
-                                0.28f to Color(0xFF050922).copy(alpha = 0.22f),
-                                0.58f to Color(0xFF060B28).copy(alpha = 0.64f),
-                                0.84f to Color(0xFF050922).copy(alpha = 0.92f),
-                                1.0f to Color(0xFF050922)
-                            )
-                        )
-                    )
-            )
-        }
-
-        // 2. Floating top bar + subtle drag handle right over the hero artwork
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .align(Alignment.TopCenter)
+                .fillMaxSize()
                 .statusBarsPadding()
-                .padding(horizontal = 14.dp, vertical = 6.dp)
-                .graphicsLayer {
-                    val fraction = expansionFractionProvider()
-                    alpha = fraction.coerceIn(0f, 1f)
-                },
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box(
-                modifier = Modifier
-                    .width(38.dp)
-                    .height(4.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFFDCEBFF).copy(alpha = 0.44f))
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .kalinNeonGlassOrb(angleDegrees = topOverlayAngle)
-                        .clickable(onClick = onCollapse),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.rounded_keyboard_arrow_down_24),
-                        contentDescription = stringResource(R.string.presentation_batch_g_player_cd_collapse),
-                        tint = KalinGlassColors.PearlText,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-
-                if (!isOutputConnecting && !isExternalOutputActive) {
-                    val sourceText = if (queueLabel.isNotEmpty()) {
-                        "Playing from $queueLabel"
-                    } else {
-                        stringResource(R.string.setcat_now_playing)
-                    }
-                    Row(
-                        modifier = Modifier
-                            .weight(1f, fill = false)
-                            .padding(horizontal = 10.dp)
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(Color(0xFF141F3E).copy(alpha = 0.62f))
-                            .border(
-                                width = 1.dp,
-                                color = Color(0xFFDCEBFF).copy(alpha = 0.18f),
-                                shape = RoundedCornerShape(999.dp)
-                            )
-                            .padding(horizontal = 14.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            text = sourceText,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 12.sp
-                            ),
-                            color = KalinGlassColors.PearlText.copy(alpha = 0.90f)
-                        )
-                        if (isCloudStream) {
-                            Icon(
-                                imageVector = Icons.Rounded.Cloud,
-                                contentDescription = stringResource(R.string.presentation_batch_g_player_cd_cloud_stream),
-                                tint = KalinGlassColors.IceBlueGlint.copy(alpha = 0.85f),
-                                modifier = Modifier.size(14.dp)
-                            )
-                        }
-                    }
-                } else {
-                    Spacer(modifier = Modifier.weight(1f))
-                }
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .kalinNeonGlassOrb(angleDegrees = topOverlayAngle + 90f)
-                            .clickable(onClick = onBookmarkClick),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Bookmark,
-                            contentDescription = stringResource(R.string.audio_bookmarks_cd_add),
-                            tint = KalinGlassColors.PearlText,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .kalinNeonGlassOrb(angleDegrees = topOverlayAngle + 180f)
-                            .clickable(onClick = onQueueClick),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.rounded_queue_music_24),
-                            contentDescription = stringResource(R.string.presentation_batch_g_player_cd_queue),
-                            tint = KalinGlassColors.PearlText,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                }
-            }
-        }
-
-        // 3. Lower content area floating effortlessly over the midnight navy / purple / teal nebula
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(horizontal = 22.dp)
                 .padding(bottom = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Box(modifier = Modifier.fillMaxWidth().align(Alignment.Start)) {
-                songMetadataSection()
+            // 1. Minimal floating top bar keeping all existing animated neon-glass orbs
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                    .graphicsLayer {
+                        val fraction = expansionFractionProvider()
+                        alpha = fraction.coerceIn(0f, 1f)
+                    },
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(38.dp)
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFDCEBFF).copy(alpha = 0.40f))
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .kalinNeonGlassOrb(angleDegrees = topOverlayAngle)
+                            .clickable(onClick = onCollapse),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.rounded_keyboard_arrow_down_24),
+                            contentDescription = stringResource(R.string.presentation_batch_g_player_cd_collapse),
+                            tint = KalinGlassColors.PearlText,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+
+                    if (!isOutputConnecting && !isExternalOutputActive) {
+                        val sourceText = if (queueLabel.isNotEmpty()) {
+                            "Playing from $queueLabel"
+                        } else {
+                            stringResource(R.string.setcat_now_playing)
+                        }
+                        Row(
+                            modifier = Modifier
+                                .weight(1f, fill = false)
+                                .padding(horizontal = 10.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(Color(0xFF141F3E).copy(alpha = 0.56f))
+                                .border(
+                                    width = 1.dp,
+                                    color = Color(0xFFDCEBFF).copy(alpha = 0.18f),
+                                    shape = RoundedCornerShape(999.dp)
+                                )
+                                .padding(horizontal = 14.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = sourceText,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = KalinDisplayFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 12.sp
+                                ),
+                                color = KalinGlassColors.PearlText.copy(alpha = 0.90f)
+                            )
+                            if (isCloudStream) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Cloud,
+                                    contentDescription = stringResource(R.string.presentation_batch_g_player_cd_cloud_stream),
+                                    tint = KalinGlassColors.IceBlueGlint.copy(alpha = 0.85f),
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+                        }
+                    } else {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .kalinNeonGlassOrb(angleDegrees = topOverlayAngle + 90f)
+                                .clickable(onClick = onBookmarkClick),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Bookmark,
+                                contentDescription = stringResource(R.string.audio_bookmarks_cd_add),
+                                tint = KalinGlassColors.PearlText,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .kalinNeonGlassOrb(angleDegrees = topOverlayAngle + 180f)
+                                .clickable(onClick = onQueueClick),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.rounded_queue_music_24),
+                                contentDescription = stringResource(R.string.presentation_batch_g_player_cd_queue),
+                                tint = KalinGlassColors.PearlText,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
+                }
             }
 
-            if (song.album.isNotBlank()) {
-                Row(
+            Spacer(modifier = Modifier.weight(0.55f))
+
+            // 2. Centered rounded-square artwork card with soft glowing electric turquoise + purple aura matching reference
+            Box(
+                modifier = Modifier
+                    .size(maxArtSide)
+                    .drawBehind {
+                        val glowRadius = size.maxDimension * 0.72f
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colorStops = arrayOf(
+                                    0.0f to KalinGlassColors.IceBlueGlint.copy(alpha = 0.42f),
+                                    0.48f to KalinGlassColors.DeepTealNebula.copy(alpha = 0.28f),
+                                    0.74f to KalinGlassColors.NeonPurple.copy(alpha = 0.16f),
+                                    1.0f to Color.Transparent
+                                ),
+                                center = center,
+                                radius = glowRadius
+                            ),
+                            radius = glowRadius,
+                            center = center
+                        )
+                    }
+                    .pointerInput(Unit) {
+                        detectHorizontalDragGestures(
+                            onDragStart = { cumulativeSwipeX = 0f },
+                            onHorizontalDrag = { _, dragAmount ->
+                                cumulativeSwipeX += dragAmount
+                            },
+                            onDragEnd = {
+                                if (cumulativeSwipeX < -90f) {
+                                    latestOnNext.value()
+                                } else if (cumulativeSwipeX > 90f) {
+                                    latestOnPrev.value()
+                                }
+                                cumulativeSwipeX = 0f
+                            },
+                            onDragCancel = { cumulativeSwipeX = 0f }
+                        )
+                    }
+                    .graphicsLayer {
+                        scaleX = artworkScale
+                        scaleY = artworkScale
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                val artShape = RoundedCornerShape(28.dp)
+                Crossfade(
+                    targetState = song.albumArtUriString,
+                    animationSpec = tween(durationMillis = 360),
+                    label = "HeroArtworkCrossfade",
                     modifier = Modifier
-                        .align(Alignment.Start)
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable(onClick = onAlbumClick)
-                        .padding(vertical = 6.dp, horizontal = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    Text(
-                        text = song.album,
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontSize = 13.5.sp,
-                            fontWeight = FontWeight.Medium
-                        ),
-                        color = KalinGlassColors.LavenderMuted.copy(alpha = 0.88f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.widthIn(max = 260.dp)
-                    )
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = KalinGlassColors.LavenderMuted.copy(alpha = 0.85f),
-                        modifier = Modifier.size(16.dp)
+                        .fillMaxSize()
+                        .clip(artShape)
+                        .border(
+                            width = 1.dp,
+                            brush = Brush.verticalGradient(
+                                colors = listOf(
+                                    Color.White.copy(alpha = 0.34f),
+                                    KalinGlassColors.IceBlueGlint.copy(alpha = 0.24f),
+                                    KalinGlassColors.NeonPurple.copy(alpha = 0.22f)
+                                )
+                            ),
+                            shape = artShape
+                        )
+                ) { artUri ->
+                    SmartImage(
+                        model = artUri,
+                        contentDescription = song.title,
+                        contentScale = ContentScale.Crop,
+                        targetSize = Size(1080, 1080),
+                        placeHolderBackgroundColor = KalinGlassColors.MidnightBase,
+                        modifier = Modifier.fillMaxSize()
                     )
                 }
-            } else {
-                Spacer(modifier = Modifier.height(6.dp))
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.weight(0.75f))
 
-            playerProgressSection()
+            // 3. Lower content area floating cleanly over the HD liquid holographic silk backdrop
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(modifier = Modifier.fillMaxWidth().align(Alignment.Start)) {
+                    songMetadataSection()
+                }
 
-            Spacer(modifier = Modifier.height(18.dp))
+                if (song.album.isNotBlank()) {
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.Start)
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(onClick = onAlbumClick)
+                            .padding(vertical = 4.dp, horizontal = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = song.album,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontFamily = KalinDisplayFontFamily,
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.Normal,
+                                letterSpacing = 0.1.sp,
+                                shadow = Shadow(
+                                    color = Color(0xFF030718).copy(alpha = 0.65f),
+                                    offset = Offset(0f, 1.5f),
+                                    blurRadius = 4f
+                                )
+                            ),
+                            color = KalinGlassColors.PearlText.copy(alpha = 0.80f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.widthIn(max = 260.dp)
+                        )
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = KalinGlassColors.PearlText.copy(alpha = 0.72f),
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                } else {
+                    Spacer(modifier = Modifier.height(6.dp))
+                }
 
-            controlsSection()
+                Spacer(modifier = Modifier.height(10.dp))
+
+                playerProgressSection()
+
+                Spacer(modifier = Modifier.height(18.dp))
+
+                controlsSection()
+            }
         }
     }
 }
@@ -1985,15 +1997,23 @@ private fun EfficientTimeLabels(
         ) {
             Text(
                 posStr,
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                fontWeight = FontWeight.SemiBold,
-                color = textColor
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontFamily = KalinDisplayFontFamily,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    fontFeatureSettings = "tnum"
+                ),
+                color = textColor.copy(alpha = 0.94f)
             )
             Text(
                 durStr,
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                fontWeight = FontWeight.SemiBold,
-                color = textColor
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontFamily = KalinDisplayFontFamily,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    fontFeatureSettings = "tnum"
+                ),
+                color = textColor.copy(alpha = 0.94f)
             )
         }
 
@@ -2004,18 +2024,20 @@ private fun EfficientTimeLabels(
                     .padding(horizontal = 58.dp)
                     .border(
                         width = 0.8.dp,
-                        color = Color(0xFFDCEBFF).copy(alpha = 0.16f),
+                        color = Color(0xFFDCEBFF).copy(alpha = 0.20f),
                         shape = RoundedCornerShape(999.dp)
                     ),
                 shape = RoundedCornerShape(999.dp),
-                color = Color(0xFF1A284C).copy(alpha = 0.72f),
-                contentColor = KalinGlassColors.PearlText.copy(alpha = 0.90f)
+                color = Color(0xFF142442).copy(alpha = 0.66f),
+                contentColor = KalinGlassColors.PearlText.copy(alpha = 0.92f)
             ) {
                 Text(
                     text = audioMetaLabel,
                     style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = KalinDisplayFontFamily,
                         fontWeight = FontWeight.Medium,
-                        fontSize = 11.sp
+                        fontSize = 11.sp,
+                        letterSpacing = 0.2.sp
                     ),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -2208,22 +2230,44 @@ private fun PlayerSongInfo(
     val resolvedArtistId by remember(artists, artistId) {
         derivedStateOf { artists.firstOrNull { it.id != 0L && it.id != -1L }?.id ?: artistId }
     }
+    val density = LocalDensity.current
+    val titleOutlinePx = remember(density) { with(density) { 2.6.dp.toPx() } }
+    val artistOutlinePx = remember(density) { with(density) { 1.8.dp.toPx() } }
+    val outlineColor = Color(0xFF030718).copy(alpha = 0.82f)
+
     val titleStyle = MaterialTheme.typography.headlineSmall.copy(
-        fontWeight = FontWeight.Bold,
-        fontFamily = RoundedSans,
-        color = textColor
+        fontFamily = KalinDisplayFontFamily,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 24.sp,
+        lineHeight = 29.sp,
+        letterSpacing = 0.4.sp,
+        color = Color(0xFFF7FBFF),
+        shadow = Shadow(
+            color = Color(0xFF030718).copy(alpha = 0.65f),
+            offset = Offset(0f, 3f),
+            blurRadius = 8f
+        )
     )
 
     val artistStyle = MaterialTheme.typography.titleMedium.copy(
-        letterSpacing = 0.sp,
-        color = artistTextColor
+        fontFamily = KalinDisplayFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 16.sp,
+        lineHeight = 21.sp,
+        letterSpacing = 0.15.sp,
+        color = Color(0xFFEDF8FF),
+        shadow = Shadow(
+            color = Color(0xFF030718).copy(alpha = 0.58f),
+            offset = Offset(0f, 2f),
+            blurRadius = 6f
+        )
     )
 
     Column(
         horizontalAlignment = Alignment.Start,
-            modifier = modifier
-                .padding(vertical = 4.dp)
-                .fillMaxWidth()
+        modifier = modifier
+            .padding(vertical = 2.dp)
+            .fillMaxWidth()
             .graphicsLayer {
                 val fraction = expansionFractionProvider()
                 alpha = fraction
@@ -2236,11 +2280,11 @@ private fun PlayerSongInfo(
             gradientEdgeColor = gradientEdgeColor,
             expansionFractionProvider = expansionFractionProvider,
             modifier = Modifier.fillMaxWidth(),
-            canScroll = isPlayingProvider()
+            canScroll = isPlayingProvider(),
+            outlineColor = outlineColor,
+            outlineWidthPx = titleOutlinePx
         )
-        Spacer(modifier = Modifier.height(2.dp))
-
-
+        Spacer(modifier = Modifier.height(3.dp))
 
         AutoScrollingTextOnDemand(
             text = artist,
@@ -2263,20 +2307,21 @@ private fun PlayerSongInfo(
                             }
                         }
                     },
-
-                onLongClick = {
-                    if (isNavigatingToArtist) return@combinedClickable
-                    coroutineScope.launch {
-                        isNavigatingToArtist = true
-                        try {
-                            playerViewModel.triggerArtistNavigationFromPlayer(resolvedArtistId)
-                        } finally {
-                            isNavigatingToArtist = false
+                    onLongClick = {
+                        if (isNavigatingToArtist) return@combinedClickable
+                        coroutineScope.launch {
+                            isNavigatingToArtist = true
+                            try {
+                                playerViewModel.triggerArtistNavigationFromPlayer(resolvedArtistId)
+                            } finally {
+                                isNavigatingToArtist = false
+                            }
                         }
                     }
-                }
-            ),
-            canScroll = isPlayingProvider()
+                ),
+            canScroll = isPlayingProvider(),
+            outlineColor = outlineColor,
+            outlineWidthPx = artistOutlinePx
         )
     }
 }

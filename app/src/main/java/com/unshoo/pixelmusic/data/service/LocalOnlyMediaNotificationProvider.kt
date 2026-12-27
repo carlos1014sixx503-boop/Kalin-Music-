@@ -39,11 +39,17 @@ class LocalOnlyMediaNotificationProvider(
         val localOnlyNotification = runCatching {
             Notification.Builder.recoverBuilder(context, notification.notification)
                 .setLocalOnly(true)
+                .setColor(KALIN_NOTIFICATION_ACCENT_COLOR)
+                .setColorized(true)
                 .build()
         }.getOrElse {
             notification.notification
         }
         return MediaNotification(notification.notificationId, localOnlyNotification)
+    }
+
+    companion object {
+        private const val KALIN_NOTIFICATION_ACCENT_COLOR = 0xFF0C6F82.toInt()
     }
 
     override fun handleCustomCommand(

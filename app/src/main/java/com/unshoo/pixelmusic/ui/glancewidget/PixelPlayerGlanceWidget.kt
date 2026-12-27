@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.ui.glancewidget
+package com.unshoo.pixelmusic.ui.glancewidget
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -80,7 +80,26 @@ class PixelPlayerGlanceWidget : GlanceAppWidget() {
             Timber.tag("PixelPlayerGlanceWidget")
                 .d("Providing Glance. PlayerInfo: title='${playerInfo.songTitle}', artist='${playerInfo.artistName}', isPlaying=${playerInfo.isPlaying}, hasBitmap=${playerInfo.albumArtBitmapData != null}, progress=${playerInfo.currentPositionMs}/${playerInfo.totalDurationMs}")
 
-            GlanceTheme {
+            val kalinWidgetColorScheme = androidx.compose.material3.darkColorScheme(
+                primary = androidx.compose.ui.graphics.Color(0xFF22E3EE),
+                onPrimary = androidx.compose.ui.graphics.Color(0xFF04071D),
+                primaryContainer = androidx.compose.ui.graphics.Color(0xFF3B1270),
+                onPrimaryContainer = androidx.compose.ui.graphics.Color(0xFFF0F6FF),
+                secondary = androidx.compose.ui.graphics.Color(0xFFB04BFF),
+                onSecondary = androidx.compose.ui.graphics.Color(0xFFF0F6FF),
+                secondaryContainer = androidx.compose.ui.graphics.Color(0xFF14214A),
+                onSecondaryContainer = androidx.compose.ui.graphics.Color(0xFF22E3EE),
+                surface = androidx.compose.ui.graphics.Color(0xFF060B28),
+                onSurface = androidx.compose.ui.graphics.Color(0xFFF0F6FF),
+                surfaceVariant = androidx.compose.ui.graphics.Color(0xFF101B40),
+                onSurfaceVariant = androidx.compose.ui.graphics.Color(0xFFA5D8F0)
+            )
+            val kalinGlanceColors = androidx.glance.material3.ColorProviders(
+                light = kalinWidgetColorScheme,
+                dark = kalinWidgetColorScheme
+            )
+
+            GlanceTheme(colors = kalinGlanceColors) {
                 WidgetUi(playerInfo = playerInfo, size = currentSize, context = context)
             }
         }

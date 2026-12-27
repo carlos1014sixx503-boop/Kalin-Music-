@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.presentation.components
+package com.unshoo.pixelmusic.presentation.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -22,6 +22,8 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.text.TextLayoutResult
@@ -32,26 +34,81 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Constraints
 
 @Composable
+private fun StyledTextLayer(
+    text: String,
+    style: TextStyle,
+    textAlign: TextAlign? = null,
+    maxLines: Int = 1,
+    softWrap: Boolean = false,
+    onTextLayout: ((TextLayoutResult) -> Unit)? = null,
+    modifier: Modifier = Modifier,
+    outlineColor: Color? = null,
+    outlineWidthPx: Float = 0f
+) {
+    if (outlineColor != null && outlineWidthPx > 0f) {
+        Box(modifier = modifier) {
+            Text(
+                text = text,
+                style = style.copy(
+                    color = outlineColor,
+                    drawStyle = Stroke(
+                        width = outlineWidthPx,
+                        join = StrokeJoin.Round,
+                        miter = 4f
+                    ),
+                    shadow = null
+                ),
+                textAlign = textAlign,
+                maxLines = maxLines,
+                softWrap = softWrap
+            )
+            Text(
+                text = text,
+                style = style,
+                textAlign = textAlign,
+                maxLines = maxLines,
+                softWrap = softWrap,
+                onTextLayout = onTextLayout ?: {}
+            )
+        }
+    } else {
+        Text(
+            text = text,
+            style = style,
+            textAlign = textAlign,
+            maxLines = maxLines,
+            softWrap = softWrap,
+            onTextLayout = onTextLayout ?: {},
+            modifier = modifier
+        )
+    }
+}
+
+@Composable
 fun AutoScrollingTextOnDemand(
     text: String,
     style: TextStyle,
     gradientEdgeColor: Color,
     expansionFractionProvider: () -> Float,
     modifier: Modifier = Modifier,
-    canScroll: Boolean = true
+    canScroll: Boolean = true,
+    outlineColor: Color? = null,
+    outlineWidthPx: Float = 0f
 ) {
     var overflow by remember(text, style) { mutableStateOf(false) }
     val canStart by remember(text, style) { derivedStateOf { expansionFractionProvider() > 0.99f && overflow } }
 
 
     if (!overflow) {
-        Text(
+        StyledTextLayer(
             text = text,
             style = style,
             maxLines = 1,
             softWrap = false,
             onTextLayout = { res: TextLayoutResult -> overflow = res.hasVisualOverflow },
-            modifier = modifier
+            modifier = modifier,
+            outlineColor = outlineColor,
+            outlineWidthPx = outlineWidthPx
         )
     } else {
         AutoScrollingText(
@@ -60,7 +117,9 @@ fun AutoScrollingTextOnDemand(
             textAlign = TextAlign.Start,
             gradientEdgeColor = gradientEdgeColor,
             modifier = modifier,
-            canScroll = canScroll && canStart
+            canScroll = canScroll && canStart,
+            outlineColor = outlineColor,
+            outlineWidthPx = outlineWidthPx
         )
     }
 }
@@ -74,7 +133,9 @@ fun AutoScrollingText(
     textAlign: TextAlign? = null,
     gradientEdgeColor: Color,
     gradientWidth: Dp = 24.dp,
-    canScroll: Boolean = true
+    canScroll: Boolean = true,
+    outlineColor: Color? = null,
+    outlineWidthPx: Float = 0f
 ) {
     SubcomposeLayout(modifier = modifier.clipToBounds()) { constraints ->
         val textPlaceable = subcompose("text") {
@@ -126,11 +187,14 @@ fun AutoScrollingText(
                             )
                         }
                 ) {
-                    Text(
+                    StyledTextLayer(
                         text = text,
                         style = style,
                         textAlign = textAlign,
                         maxLines = 1,
+                        softWrap = false,
+                        outlineColor = outlineColor,
+                        outlineWidthPx = outlineWidthPx,
                         modifier = Modifier.basicMarquee(
                             iterations = Int.MAX_VALUE,
                             spacing = MarqueeSpacing(gradientWidth + 6.dp),
@@ -157,22 +221,26 @@ fun AutoScrollingText(
                             )
                         }
                 ) {
-                    Text(
+                    StyledTextLayer(
                         text = text,
                         style = style,
                         textAlign = textAlign,
                         maxLines = 1,
                         softWrap = false,
+                        outlineColor = outlineColor,
+                        outlineWidthPx = outlineWidthPx,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
             } else {
-                Text(
+                StyledTextLayer(
                     text = text,
                     style = style,
                     textAlign = textAlign,
                     maxLines = 1,
-                    softWrap = false
+                    softWrap = false,
+                    outlineColor = outlineColor,
+                    outlineWidthPx = outlineWidthPx
                 )
             }
         }

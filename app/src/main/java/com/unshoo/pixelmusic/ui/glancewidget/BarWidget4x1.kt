@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.ui.glancewidget
+package com.unshoo.pixelmusic.ui.glancewidget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
@@ -30,6 +30,7 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.unshoo.pixelmusic.MainActivity
+import com.unshoo.pixelmusic.R
 import com.unshoo.pixelmusic.data.model.PlayerInfo
 import kotlin.text.ifEmpty
 
@@ -52,8 +53,8 @@ class BarWidget4x1 : GlanceAppWidget() {
         playerInfo: PlayerInfo,
         context: Context
     ) {
-        val title = playerInfo.songTitle.ifEmpty { "PixelMusic" }
-        val artist = playerInfo.artistName.ifEmpty { "Tap to open" }
+        val title = playerInfo.songTitle.ifEmpty { context.getString(R.string.app_name) }
+        val artist = playerInfo.artistName.ifEmpty { context.getString(R.string.widget_tap_to_open) }
         val isPlaying = playerInfo.isPlaying
         val albumArtBitmapData = playerInfo.albumArtBitmapData
         val albumArtUri = playerInfo.albumArtUri
@@ -62,14 +63,14 @@ class BarWidget4x1 : GlanceAppWidget() {
 
         val widgetCornerRadius = 28.dp
         val albumArtCornerRadius = 16.dp
-        val playButtonCornerRadius = if (isPlaying) 16.dp else 20.dp
+        val playButtonCornerRadius = 22.dp
         val controlButtonCornerRadius = 16.dp
 
         Box(
             modifier = GlanceModifier
-                .background(colors.surface)
+                .background(androidx.glance.ImageProvider(R.drawable.kalin_widget_surface))
                 .cornerRadius(widgetCornerRadius)
-                .padding(16.dp)
+                .padding(14.dp)
                 .clickable(actionStartActivity<MainActivity>())
         ) {
             Row(
@@ -78,15 +79,15 @@ class BarWidget4x1 : GlanceAppWidget() {
                 horizontalAlignment = Alignment.Horizontal.Start
             ) {
                 AlbumArtImage(
-                    modifier = GlanceModifier.size(44.dp),
+                    modifier = GlanceModifier.size(46.dp),
                     bitmapData = albumArtBitmapData,
                     albumArtUri = albumArtUri,
-                    size = 44.dp,
+                    size = 46.dp,
                     context = context,
                     cornerRadius = albumArtCornerRadius
                 )
 
-                Spacer(GlanceModifier.width(8.dp))
+                Spacer(GlanceModifier.width(10.dp))
 
                 Column(
                     modifier = GlanceModifier
@@ -117,29 +118,32 @@ class BarWidget4x1 : GlanceAppWidget() {
                 Spacer(GlanceModifier.width(8.dp))
 
                 PreviousButton(
-                    modifier = GlanceModifier.size(40.dp),
+                    modifier = GlanceModifier.size(38.dp),
                     backgroundColor = colors.prevNextBackground,
                     iconColor = colors.prevNextIcon,
-                    cornerRadius = controlButtonCornerRadius
+                    cornerRadius = controlButtonCornerRadius,
+                    backgroundImageRes = R.drawable.kalin_widget_button_glass
                 )
 
                 Spacer(GlanceModifier.width(6.dp))
 
                 PlayPauseButton(
-                    modifier = GlanceModifier.size(40.dp),
+                    modifier = GlanceModifier.size(42.dp),
                     isPlaying = isPlaying,
                     backgroundColor = colors.playPauseBackground,
                     iconColor = colors.playPauseIcon,
-                    cornerRadius = playButtonCornerRadius
+                    cornerRadius = playButtonCornerRadius,
+                    backgroundImageRes = R.drawable.kalin_widget_play_orb
                 )
 
                 Spacer(GlanceModifier.width(6.dp))
 
                 NextButton(
-                    modifier = GlanceModifier.size(40.dp),
+                    modifier = GlanceModifier.size(38.dp),
                     backgroundColor = colors.prevNextBackground,
                     iconColor = colors.prevNextIcon,
-                    cornerRadius = controlButtonCornerRadius
+                    cornerRadius = controlButtonCornerRadius,
+                    backgroundImageRes = R.drawable.kalin_widget_button_glass
                 )
             }
         }

@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.ui.glancewidget
+package com.unshoo.pixelmusic.ui.glancewidget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
@@ -74,9 +74,9 @@ class GridWidget2x2 : GlanceAppWidget() {
             Box(
                 modifier = GlanceModifier
                     .size(minSide)
-                    .background(colors.surface)
+                    .background(androidx.glance.ImageProvider(com.unshoo.pixelmusic.R.drawable.kalin_widget_surface))
                     .cornerRadius(widgetCornerRadius)
-                    .padding(16.dp)
+                    .padding(14.dp)
             ) {
                 Column(
                     modifier = GlanceModifier.fillMaxSize()
@@ -107,7 +107,8 @@ class GridWidget2x2 : GlanceAppWidget() {
                             backgroundColor = colors.playPauseBackground,
                             iconColor = colors.playPauseIcon,
                             cornerRadius = itemCornerRadius,
-                            iconSize = dynamicPlayIconSize
+                            iconSize = dynamicPlayIconSize,
+                            backgroundImageRes = com.unshoo.pixelmusic.R.drawable.kalin_widget_play_orb
                         )
                     }
 
@@ -125,7 +126,8 @@ class GridWidget2x2 : GlanceAppWidget() {
                             backgroundColor = colors.prevNextBackground,
                             iconColor = colors.prevNextIcon,
                             cornerRadius = itemCornerRadius,
-                            iconSize = dynamicIconSize
+                            iconSize = dynamicIconSize,
+                            backgroundImageRes = com.unshoo.pixelmusic.R.drawable.kalin_widget_button_glass
                         )
 
                         Spacer(GlanceModifier.width(6.dp))
@@ -137,7 +139,8 @@ class GridWidget2x2 : GlanceAppWidget() {
                             backgroundColor = colors.prevNextBackground,
                             iconColor = colors.prevNextIcon,
                             cornerRadius = itemCornerRadius,
-                            iconSize = dynamicIconSize
+                            iconSize = dynamicIconSize,
+                            backgroundImageRes = com.unshoo.pixelmusic.R.drawable.kalin_widget_button_glass
                         )
                     }
                 }

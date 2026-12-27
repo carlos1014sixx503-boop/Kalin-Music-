@@ -705,7 +705,7 @@ class MusicService : MediaSessionService() {
             .build()
 
         val localOnlyProvider = LocalOnlyMediaNotificationProvider(this).also {
-            it.setSmallIcon(R.drawable.monochrome_player)
+            it.setSmallIcon(R.drawable.ic_kalin_notif_logo)
         }
         setMediaNotificationProvider(localOnlyProvider)
         if (temporaryForegroundStartedInOnCreate) {
@@ -749,7 +749,7 @@ class MusicService : MediaSessionService() {
             this,
             PixelPlayerApplication.NOTIFICATION_CHANNEL_ID
         )
-            .setSmallIcon(R.drawable.monochrome_player)
+            .setSmallIcon(R.drawable.ic_kalin_notif_logo)
             .setContentTitle(getString(R.string.app_name))
             .setContentText(getString(R.string.service_processing_action))
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
@@ -2382,9 +2382,9 @@ class MusicService : MediaSessionService() {
         val likeButton = CommandButton.Builder(
             if (isFavorite) CommandButton.ICON_HEART_FILLED else CommandButton.ICON_HEART_UNFILLED
         )
-            .setDisplayName("Like")
+            .setDisplayName(getString(R.string.cd_favorite))
             .setSessionCommand(SessionCommand(MusicNotificationProvider.CUSTOM_COMMAND_LIKE, Bundle.EMPTY))
-            .setSlots(CommandButton.SLOT_OVERFLOW)
+            .setSlots(CommandButton.SLOT_FORWARD_SECONDARY, CommandButton.SLOT_OVERFLOW)
             .build()
 
         val shuffleOn = isManualShuffleEnabled
@@ -2396,9 +2396,9 @@ class MusicService : MediaSessionService() {
         val shuffleButton = CommandButton.Builder(
             if (shuffleOn) CommandButton.ICON_SHUFFLE_ON else CommandButton.ICON_SHUFFLE_OFF
         )
-            .setDisplayName("Shuffle")
+            .setDisplayName(getString(R.string.shortcut_shuffle_short))
             .setSessionCommand(SessionCommand(shuffleCommandAction, Bundle.EMPTY))
-            .setSlots(CommandButton.SLOT_OVERFLOW)
+            .setSlots(CommandButton.SLOT_BACK_SECONDARY, CommandButton.SLOT_OVERFLOW)
             .build()
 
         val repeatButton = CommandButton.Builder(
@@ -2408,7 +2408,7 @@ class MusicService : MediaSessionService() {
                 else -> CommandButton.ICON_REPEAT_OFF
             }
         )
-            .setDisplayName("Repeat")
+            .setDisplayName(getString(R.string.cd_repeat))
             .setSessionCommand(SessionCommand(MusicNotificationProvider.CUSTOM_COMMAND_CYCLE_REPEAT_MODE, Bundle.EMPTY))
             .setSlots(CommandButton.SLOT_OVERFLOW)
             .build()
@@ -2420,7 +2420,7 @@ class MusicService : MediaSessionService() {
             .setSlots(CommandButton.SLOT_OVERFLOW)
             .build()
 
-        return listOf(likeButton, closeButton, shuffleButton, repeatButton)
+        return listOf(shuffleButton, likeButton, repeatButton, closeButton)
     }
 
     /**

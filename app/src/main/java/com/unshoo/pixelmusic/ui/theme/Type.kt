@@ -1,9 +1,10 @@
-﻿package com.unshoo.pixelmusic.ui.theme
+package com.unshoo.pixelmusic.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
@@ -11,6 +12,15 @@ import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.unshoo.pixelmusic.R
+
+val KalinDisplayFontFamily = FontFamily(
+    Font(resId = R.font.outfit, weight = FontWeight.Normal),
+    Font(resId = R.font.outfit, weight = FontWeight.Medium),
+    Font(resId = R.font.outfit, weight = FontWeight.SemiBold),
+    Font(resId = R.font.outfit, weight = FontWeight.Bold),
+    Font(resId = R.font.outfit, weight = FontWeight.ExtraBold),
+    Font(resId = R.font.outfit, weight = FontWeight.Black)
+)
 
 
 @OptIn(ExperimentalTextApi::class)

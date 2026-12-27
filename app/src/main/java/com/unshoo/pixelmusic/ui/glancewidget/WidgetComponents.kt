@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.ui.glancewidget
+package com.unshoo.pixelmusic.ui.glancewidget
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -163,25 +163,66 @@ fun WidgetIconButton(
 }
 
 @Composable
+fun WidgetIconButton(
+    modifier: GlanceModifier,
+    action: Action,
+    backgroundImageRes: Int,
+    iconColor: ColorProvider,
+    imageProvider: ImageProvider,
+    contentDescription: String,
+    iconSize: Dp = 20.dp,
+    cornerRadius: Dp
+) {
+    Box(
+        modifier = modifier
+            .background(ImageProvider(backgroundImageRes))
+            .cornerRadius(cornerRadius)
+            .clickable(action),
+        contentAlignment = Alignment.Center
+    ) {
+        Image(
+            provider = imageProvider,
+            contentDescription = contentDescription,
+            modifier = GlanceModifier.size(iconSize),
+            colorFilter = ColorFilter.tint(iconColor)
+        )
+    }
+}
+
+@Composable
 fun PreviousButton(
     modifier: GlanceModifier,
     backgroundColor: ColorProvider,
     iconColor: ColorProvider,
     cornerRadius: Dp,
-    iconSize: Dp = 20.dp
+    iconSize: Dp = 20.dp,
+    backgroundImageRes: Int? = null
 ) {
     val context = LocalContext.current
     val params = actionParametersOf(PlayerActions.key to PlayerActions.PREVIOUS)
-    WidgetIconButton(
-        modifier = modifier,
-        action = actionRunCallback<PlayerControlActionCallback>(params),
-        backgroundColor = backgroundColor,
-        iconColor = iconColor,
-        imageProvider = ImageProvider(R.drawable.rounded_skip_previous_filled_24),
-        contentDescription = context.getString(R.string.previous_track),
-        iconSize = iconSize,
-        cornerRadius = cornerRadius
-    )
+    if (backgroundImageRes != null) {
+        WidgetIconButton(
+            modifier = modifier,
+            action = actionRunCallback<PlayerControlActionCallback>(params),
+            backgroundImageRes = backgroundImageRes,
+            iconColor = iconColor,
+            imageProvider = ImageProvider(R.drawable.rounded_skip_previous_filled_24),
+            contentDescription = context.getString(R.string.previous_track),
+            iconSize = iconSize,
+            cornerRadius = cornerRadius
+        )
+    } else {
+        WidgetIconButton(
+            modifier = modifier,
+            action = actionRunCallback<PlayerControlActionCallback>(params),
+            backgroundColor = backgroundColor,
+            iconColor = iconColor,
+            imageProvider = ImageProvider(R.drawable.rounded_skip_previous_filled_24),
+            contentDescription = context.getString(R.string.previous_track),
+            iconSize = iconSize,
+            cornerRadius = cornerRadius
+        )
+    }
 }
 
 @Composable
@@ -190,20 +231,34 @@ fun NextButton(
     backgroundColor: ColorProvider,
     iconColor: ColorProvider,
     cornerRadius: Dp,
-    iconSize: Dp = 20.dp
+    iconSize: Dp = 20.dp,
+    backgroundImageRes: Int? = null
 ) {
     val context = LocalContext.current
     val params = actionParametersOf(PlayerActions.key to PlayerActions.NEXT)
-    WidgetIconButton(
-        modifier = modifier,
-        action = actionRunCallback<PlayerControlActionCallback>(params),
-        backgroundColor = backgroundColor,
-        iconColor = iconColor,
-        imageProvider = ImageProvider(R.drawable.rounded_skip_next_filled_24),
-        contentDescription = context.getString(R.string.next_track),
-        iconSize = iconSize,
-        cornerRadius = cornerRadius
-    )
+    if (backgroundImageRes != null) {
+        WidgetIconButton(
+            modifier = modifier,
+            action = actionRunCallback<PlayerControlActionCallback>(params),
+            backgroundImageRes = backgroundImageRes,
+            iconColor = iconColor,
+            imageProvider = ImageProvider(R.drawable.rounded_skip_next_filled_24),
+            contentDescription = context.getString(R.string.next_track),
+            iconSize = iconSize,
+            cornerRadius = cornerRadius
+        )
+    } else {
+        WidgetIconButton(
+            modifier = modifier,
+            action = actionRunCallback<PlayerControlActionCallback>(params),
+            backgroundColor = backgroundColor,
+            iconColor = iconColor,
+            imageProvider = ImageProvider(R.drawable.rounded_skip_next_filled_24),
+            contentDescription = context.getString(R.string.next_track),
+            iconSize = iconSize,
+            cornerRadius = cornerRadius
+        )
+    }
 }
 
 @Composable
@@ -213,25 +268,39 @@ fun PlayPauseButton(
     backgroundColor: ColorProvider,
     iconColor: ColorProvider,
     cornerRadius: Dp,
-    iconSize: Dp = 22.dp
+    iconSize: Dp = 22.dp,
+    backgroundImageRes: Int? = null
 ) {
     val context = LocalContext.current
     val params = actionParametersOf(PlayerActions.key to PlayerActions.PLAY_PAUSE)
-    WidgetIconButton(
-        modifier = modifier,
-        action = actionRunCallback<PlayerControlActionCallback>(params),
-        backgroundColor = backgroundColor,
-        iconColor = iconColor,
-        imageProvider = ImageProvider(
-            if (isPlaying) R.drawable.rounded_pause_filled_24
-            else R.drawable.rounded_play_arrow_filled_24
-        ),
-        contentDescription = context.getString(
-            if (isPlaying) R.string.cd_pause else R.string.cd_play
-        ),
-        iconSize = iconSize,
-        cornerRadius = cornerRadius
+    val imageProvider = ImageProvider(
+        if (isPlaying) R.drawable.rounded_pause_filled_24
+        else R.drawable.rounded_play_arrow_filled_24
     )
+    val cd = context.getString(if (isPlaying) R.string.cd_pause else R.string.cd_play)
+    if (backgroundImageRes != null) {
+        WidgetIconButton(
+            modifier = modifier,
+            action = actionRunCallback<PlayerControlActionCallback>(params),
+            backgroundImageRes = backgroundImageRes,
+            iconColor = iconColor,
+            imageProvider = imageProvider,
+            contentDescription = cd,
+            iconSize = iconSize,
+            cornerRadius = cornerRadius
+        )
+    } else {
+        WidgetIconButton(
+            modifier = modifier,
+            action = actionRunCallback<PlayerControlActionCallback>(params),
+            backgroundColor = backgroundColor,
+            iconColor = iconColor,
+            imageProvider = imageProvider,
+            contentDescription = cd,
+            iconSize = iconSize,
+            cornerRadius = cornerRadius
+        )
+    }
 }
 
 @Composable
@@ -239,19 +308,32 @@ fun ShuffleButton(
     modifier: GlanceModifier,
     backgroundColor: ColorProvider,
     iconColor: ColorProvider,
-    cornerRadius: Dp
+    cornerRadius: Dp,
+    backgroundImageRes: Int? = null
 ) {
     val context = LocalContext.current
     val params = actionParametersOf(PlayerActions.key to PlayerActions.SHUFFLE)
-    WidgetIconButton(
-        modifier = modifier,
-        action = actionRunCallback<PlayerControlActionCallback>(params),
-        backgroundColor = backgroundColor,
-        iconColor = iconColor,
-        imageProvider = ImageProvider(R.drawable.rounded_shuffle_24),
-        contentDescription = context.getString(R.string.shortcut_shuffle_short),
-        cornerRadius = cornerRadius
-    )
+    if (backgroundImageRes != null) {
+        WidgetIconButton(
+            modifier = modifier,
+            action = actionRunCallback<PlayerControlActionCallback>(params),
+            backgroundImageRes = backgroundImageRes,
+            iconColor = iconColor,
+            imageProvider = ImageProvider(R.drawable.rounded_shuffle_24),
+            contentDescription = context.getString(R.string.shortcut_shuffle_short),
+            cornerRadius = cornerRadius
+        )
+    } else {
+        WidgetIconButton(
+            modifier = modifier,
+            action = actionRunCallback<PlayerControlActionCallback>(params),
+            backgroundColor = backgroundColor,
+            iconColor = iconColor,
+            imageProvider = ImageProvider(R.drawable.rounded_shuffle_24),
+            contentDescription = context.getString(R.string.shortcut_shuffle_short),
+            cornerRadius = cornerRadius
+        )
+    }
 }
 
 @Composable
@@ -260,17 +342,55 @@ fun RepeatButton(
     backgroundColor: ColorProvider,
     iconRes: Int,
     iconColor: ColorProvider,
-    cornerRadius: Dp
+    cornerRadius: Dp,
+    backgroundImageRes: Int? = null
 ) {
     val context = LocalContext.current
     val params = actionParametersOf(PlayerActions.key to PlayerActions.REPEAT)
+    if (backgroundImageRes != null) {
+        WidgetIconButton(
+            modifier = modifier,
+            action = actionRunCallback<PlayerControlActionCallback>(params),
+            backgroundImageRes = backgroundImageRes,
+            iconColor = iconColor,
+            imageProvider = ImageProvider(iconRes),
+            contentDescription = context.getString(R.string.cd_repeat),
+            cornerRadius = cornerRadius
+        )
+    } else {
+        WidgetIconButton(
+            modifier = modifier,
+            action = actionRunCallback<PlayerControlActionCallback>(params),
+            backgroundColor = backgroundColor,
+            iconColor = iconColor,
+            imageProvider = ImageProvider(iconRes),
+            contentDescription = context.getString(R.string.cd_repeat),
+            cornerRadius = cornerRadius
+        )
+    }
+}
+
+@Composable
+fun FavoriteButton(
+    modifier: GlanceModifier,
+    isFavorite: Boolean,
+    iconColor: ColorProvider,
+    cornerRadius: Dp = 24.dp,
+    iconSize: Dp = 20.dp
+) {
+    val context = LocalContext.current
+    val params = actionParametersOf(PlayerActions.key to PlayerActions.FAVORITE)
     WidgetIconButton(
         modifier = modifier,
         action = actionRunCallback<PlayerControlActionCallback>(params),
-        backgroundColor = backgroundColor,
+        backgroundImageRes = R.drawable.kalin_widget_button_glass,
         iconColor = iconColor,
-        imageProvider = ImageProvider(iconRes),
-        contentDescription = context.getString(R.string.cd_repeat),
+        imageProvider = ImageProvider(
+            if (isFavorite) R.drawable.round_favorite_24 else R.drawable.rounded_favorite_24
+        ),
+        contentDescription = context.getString(R.string.cd_favorite),
+        iconSize = iconSize,
         cornerRadius = cornerRadius
     )
 }
+
