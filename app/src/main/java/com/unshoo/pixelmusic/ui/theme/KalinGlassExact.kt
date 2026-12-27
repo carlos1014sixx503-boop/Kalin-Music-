@@ -45,18 +45,18 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 object KalinExactTokens {
-    val DeepObsidian = Color(0xFF04030B)
-    val MidnightNavy = Color(0xFF07081C)
-    val ElectricCyan = Color(0xFF38BDF8)
-    val IceWhite = Color(0xFFF2F8FF)
-    val RoyalBlue = Color(0xFF2563EB)
-    val ElectricIndigo = Color(0xFF5B5BFF)
+    val DeepObsidian = Color(0xFF04071D)
+    val MidnightNavy = Color(0xFF050922)
+    val ElectricCyan = Color(0xFF22E3EE)
+    val IceWhite = Color(0xFFF0F6FF)
+    val RoyalBlue = Color(0xFF1D4ED8)
+    val ElectricIndigo = Color(0xFF6366F1)
     val NeonViolet = Color(0xFF9333EA)
-    val HotMagenta = Color(0xFFFF2EF5)
-    val VividFuchsia = Color(0xFFE879F9)
-    val CoolSilver = Color(0xFFD8D5EA)
-    val DockBodyDark = Color(0xFF05040D)
-    val DockInnerSheen = Color(0xFF17132B)
+    val HotMagenta = Color(0xFFB04BFF)
+    val VividFuchsia = Color(0xFFD946EF)
+    val CoolSilver = Color(0xFFCBD5E1)
+    val DockBodyDark = Color(0xFF080E2A)
+    val DockInnerSheen = Color(0xFF18254A)
 }
 
 @Composable
@@ -294,31 +294,31 @@ fun KalinVortexPlayPauseOrb(
             val cy = size.height / 2f
             val r = minOf(size.width, size.height) * 0.46f
 
-            // Outer ambient electric violet/blue halo
+            // Outer ambient neon orchid purple + electric turquoise halo matching reference orb
             drawCircle(
                 brush = Brush.radialGradient(
                     colorStops = arrayOf(
-                        0.0f to KalinExactTokens.ElectricIndigo.copy(alpha = if (isPlaying) 0.56f else 0.36f),
-                        0.55f to KalinExactTokens.NeonViolet.copy(alpha = if (isPlaying) 0.36f else 0.22f),
-                        0.82f to KalinExactTokens.ElectricCyan.copy(alpha = 0.16f),
+                        0.0f to KalinExactTokens.HotMagenta.copy(alpha = if (isPlaying) 0.50f else 0.34f),
+                        0.52f to KalinExactTokens.NeonViolet.copy(alpha = if (isPlaying) 0.38f else 0.24f),
+                        0.80f to KalinExactTokens.ElectricCyan.copy(alpha = 0.22f),
                         1.0f to Color.Transparent
                     ),
                     center = Offset(cx, cy),
-                    radius = r * 1.48f
+                    radius = r * 1.54f
                 ),
-                radius = r * 1.48f,
+                radius = r * 1.54f,
                 center = Offset(cx, cy)
             )
 
-            // Outer thick crystal glass bezel shell
+            // Outer translucent midnight-navy glass shell
             drawCircle(
                 brush = Brush.radialGradient(
                     colorStops = arrayOf(
-                        0.0f to Color(0xFF060417),
-                        0.72f to Color(0xFF0E0A2A),
-                        0.88f to Color(0xFF312E81).copy(alpha = 0.65f),
-                        0.96f to KalinExactTokens.ElectricCyan.copy(alpha = 0.52f),
-                        1.0f to KalinExactTokens.IceWhite.copy(alpha = 0.80f)
+                        0.0f to Color(0xFF050922),
+                        0.70f to Color(0xFF090E30),
+                        0.88f to Color(0xFF3B1270).copy(alpha = 0.62f),
+                        0.96f to KalinExactTokens.HotMagenta.copy(alpha = 0.52f),
+                        1.0f to KalinExactTokens.HotMagenta.copy(alpha = 0.85f)
                     ),
                     center = Offset(cx, cy),
                     radius = r
@@ -327,14 +327,14 @@ fun KalinVortexPlayPauseOrb(
                 center = Offset(cx, cy)
             )
 
-            // Deep midnight vortex core
-            val coreR = r * 0.84f
+            // Deep midnight vortex core inside inner turquoise ring
+            val coreR = r * 0.82f
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        Color(0xFF1A1048),
-                        Color(0xFF08051C),
-                        Color(0xFF03020B)
+                        Color(0xFF141046),
+                        Color(0xFF070B28),
+                        Color(0xFF04071D)
                     ),
                     center = Offset(cx, cy),
                     radius = coreR
@@ -343,84 +343,121 @@ fun KalinVortexPlayPauseOrb(
                 center = Offset(cx, cy)
             )
 
-            // Swirling multi-color plasma nebula vortex (cyan, electric blue, violet, magenta)
+            // Swirling multi-color plasma nebula vortex (turquoise, electric blue, neon orchid purple)
             rotate(degrees = phase, pivot = Offset(cx, cy)) {
-                drawVortexFilament(cx, cy, coreR * 0.88f, 10f, 165f, 4.4.dp.toPx(), KalinExactTokens.NeonViolet.copy(alpha = 0.92f))
-                drawVortexFilament(cx, cy, coreR * 0.84f, 185f, 155f, 4.2.dp.toPx(), KalinExactTokens.RoyalBlue.copy(alpha = 0.94f))
-                drawVortexFilament(cx, cy, coreR * 0.72f, 45f, 130f, 3.0.dp.toPx(), KalinExactTokens.HotMagenta.copy(alpha = 0.92f))
-                drawVortexFilament(cx, cy, coreR * 0.70f, 225f, 135f, 2.8.dp.toPx(), KalinExactTokens.ElectricCyan.copy(alpha = 0.95f))
-                drawVortexFilament(cx, cy, coreR * 0.62f, 62f, 92f, 1.5.dp.toPx(), Color(0xFFFFD8FF).copy(alpha = 0.95f))
-                drawVortexFilament(cx, cy, coreR * 0.60f, 240f, 88f, 1.5.dp.toPx(), KalinExactTokens.IceWhite.copy(alpha = 0.92f))
+                drawVortexFilament(cx, cy, coreR * 0.88f, 10f, 165f, 4.0.dp.toPx(), KalinExactTokens.HotMagenta.copy(alpha = 0.90f))
+                drawVortexFilament(cx, cy, coreR * 0.84f, 185f, 155f, 3.8.dp.toPx(), KalinExactTokens.ElectricCyan.copy(alpha = 0.92f))
+                drawVortexFilament(cx, cy, coreR * 0.72f, 45f, 130f, 2.6.dp.toPx(), KalinExactTokens.NeonViolet.copy(alpha = 0.90f))
+                drawVortexFilament(cx, cy, coreR * 0.70f, 225f, 135f, 2.6.dp.toPx(), KalinExactTokens.ElectricCyan.copy(alpha = 0.95f))
+                drawVortexFilament(cx, cy, coreR * 0.62f, 62f, 92f, 1.4.dp.toPx(), Color(0xFFF3D5FF).copy(alpha = 0.92f))
+                drawVortexFilament(cx, cy, coreR * 0.60f, 240f, 88f, 1.4.dp.toPx(), KalinExactTokens.IceWhite.copy(alpha = 0.92f))
             }
             rotate(degrees = -phase * 0.65f, pivot = Offset(cx, cy)) {
-                drawVortexFilament(cx, cy, coreR * 0.56f, 120f, 140f, 2.2.dp.toPx(), KalinExactTokens.ElectricCyan.copy(alpha = 0.76f))
-                drawVortexFilament(cx, cy, coreR * 0.54f, 300f, 135f, 2.2.dp.toPx(), KalinExactTokens.VividFuchsia.copy(alpha = 0.80f))
+                drawVortexFilament(cx, cy, coreR * 0.56f, 120f, 140f, 2.0.dp.toPx(), KalinExactTokens.ElectricCyan.copy(alpha = 0.78f))
+                drawVortexFilament(cx, cy, coreR * 0.54f, 300f, 135f, 2.0.dp.toPx(), KalinExactTokens.HotMagenta.copy(alpha = 0.78f))
             }
 
             // Inner dark vignette to keep center outlined icon ultra-crisp
             drawCircle(
                 brush = Brush.radialGradient(
                     colorStops = arrayOf(
-                        0.0f to Color(0xFF04020F).copy(alpha = 0.84f),
-                        0.60f to Color(0xFF060416).copy(alpha = 0.40f),
+                        0.0f to Color(0xFF04071D).copy(alpha = 0.84f),
+                        0.60f to Color(0xFF060A24).copy(alpha = 0.44f),
                         1.0f to Color.Transparent
                     ),
                     center = Offset(cx, cy),
-                    radius = coreR * 0.68f
+                    radius = coreR * 0.72f
                 ),
-                radius = coreR * 0.68f,
+                radius = coreR * 0.72f,
                 center = Offset(cx, cy)
             )
 
-            // Thick transparent outer glass bevel rim
+            // Concentric OUTER glowing neon orchid purple ring (spins subtly!)
             drawCircle(
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        KalinExactTokens.IceWhite.copy(alpha = 0.82f),
-                        Color(0xFF93C5FD).copy(alpha = 0.42f),
-                        KalinExactTokens.NeonViolet.copy(alpha = 0.55f),
-                        KalinExactTokens.IceWhite.copy(alpha = 0.76f)
-                    ),
-                    start = Offset(cx - r, cy - r),
-                    end = Offset(cx + r, cy + r)
-                ),
+                color = KalinExactTokens.HotMagenta.copy(alpha = 0.34f),
                 radius = r,
                 center = Offset(cx, cy),
-                style = Stroke(width = 2.1.dp.toPx())
+                style = Stroke(width = 6.dp.toPx())
             )
+            rotate(degrees = phase * 0.85f, pivot = Offset(cx, cy)) {
+                drawCircle(
+                    brush = Brush.sweepGradient(
+                        colors = listOf(
+                            KalinExactTokens.HotMagenta.copy(alpha = 0.96f),
+                            KalinExactTokens.VividFuchsia.copy(alpha = 0.90f),
+                            KalinExactTokens.NeonViolet.copy(alpha = 0.78f),
+                            Color(0xFFE9C4FF).copy(alpha = 0.96f),
+                            KalinExactTokens.HotMagenta.copy(alpha = 0.96f)
+                        ),
+                        center = Offset(cx, cy)
+                    ),
+                    radius = r,
+                    center = Offset(cx, cy),
+                    style = Stroke(width = 2.4.dp.toPx())
+                )
+            }
 
-            // Crisp bright white top-left & bottom-right specular glass arcs
-            drawArc(
-                brush = Brush.horizontalGradient(
-                    colors = listOf(
-                        Color.Transparent,
-                        KalinExactTokens.IceWhite.copy(alpha = 0.96f),
-                        Color.Transparent
-                    )
-                ),
-                startAngle = 198f,
-                sweepAngle = 74f,
-                useCenter = false,
-                topLeft = Offset(cx - r * 0.90f, cy - r * 0.90f),
-                size = Size(r * 1.80f, r * 1.80f),
-                style = Stroke(width = 2.8.dp.toPx(), cap = StrokeCap.Round)
+            // Concentric INNER glowing electric turquoise ring (counter-rotates!)
+            val innerRingR = r * 0.82f
+            drawCircle(
+                color = KalinExactTokens.ElectricCyan.copy(alpha = 0.30f),
+                radius = innerRingR,
+                center = Offset(cx, cy),
+                style = Stroke(width = 5.dp.toPx())
             )
-            drawArc(
-                brush = Brush.horizontalGradient(
-                    colors = listOf(
-                        Color.Transparent,
-                        KalinExactTokens.ElectricCyan.copy(alpha = 0.85f),
-                        KalinExactTokens.IceWhite.copy(alpha = 0.70f),
-                        Color.Transparent
-                    )
-                ),
-                startAngle = 22f,
-                sweepAngle = 70f,
-                useCenter = false,
-                topLeft = Offset(cx - r * 0.90f, cy - r * 0.90f),
-                size = Size(r * 1.80f, r * 1.80f),
-                style = Stroke(width = 2.0.dp.toPx(), cap = StrokeCap.Round)
-            )
+            rotate(degrees = -phase, pivot = Offset(cx, cy)) {
+                drawCircle(
+                    brush = Brush.sweepGradient(
+                        colors = listOf(
+                            KalinExactTokens.ElectricCyan.copy(alpha = 0.98f),
+                            Color(0xFFB8FCFF).copy(alpha = 0.96f),
+                            Color(0xFF0EA5E9).copy(alpha = 0.76f),
+                            KalinExactTokens.ElectricCyan.copy(alpha = 0.98f)
+                        ),
+                        center = Offset(cx, cy)
+                    ),
+                    radius = innerRingR,
+                    center = Offset(cx, cy),
+                    style = Stroke(width = 2.1.dp.toPx())
+                )
+            }
+
+            // Crisp bright specular orbiting glint arcs
+            rotate(degrees = phase, pivot = Offset(cx, cy)) {
+                drawArc(
+                    brush = Brush.horizontalGradient(
+                        colors = listOf(
+                            Color.Transparent,
+                            Color(0xFFFFD8FF).copy(alpha = 0.96f),
+                            Color.Transparent
+                        )
+                    ),
+                    startAngle = 198f,
+                    sweepAngle = 72f,
+                    useCenter = false,
+                    topLeft = Offset(cx - r * 0.99f, cy - r * 0.99f),
+                    size = Size(r * 1.98f, r * 1.98f),
+                    style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round)
+                )
+            }
+            rotate(degrees = -phase * 1.1f, pivot = Offset(cx, cy)) {
+                drawArc(
+                    brush = Brush.horizontalGradient(
+                        colors = listOf(
+                            Color.Transparent,
+                            KalinExactTokens.ElectricCyan.copy(alpha = 0.92f),
+                            KalinExactTokens.IceWhite.copy(alpha = 0.88f),
+                            Color.Transparent
+                        )
+                    ),
+                    startAngle = 22f,
+                    sweepAngle = 68f,
+                    useCenter = false,
+                    topLeft = Offset(cx - innerRingR, cy - innerRingR),
+                    size = Size(innerRingR * 2f, innerRingR * 2f),
+                    style = Stroke(width = 2.0.dp.toPx(), cap = StrokeCap.Round)
+                )
+            }
 
             // Center glyph: crisp HOLLOW OUTLINED white Pause bars (||) or Play triangle matching Ref Image 1
             val glyphGlow = Stroke(width = 4.2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
@@ -629,6 +666,7 @@ fun KalinSongPlayOrb(
     onClick: (() -> Unit)? = null,
     orbSize: Dp = 40.dp
 ) {
+    val phase = rememberVortexPhase(durationMillis = 5200)
     val clickMod = if (onClick != null) {
         Modifier.clickable(
             role = Role.Button,
@@ -650,18 +688,18 @@ fun KalinSongPlayOrb(
             val cy = size.height / 2f
             val r = minOf(size.width, size.height) * 0.46f
 
-            // Subtle outer electric blue glow
+            // Subtle outer electric blue/violet glow
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        KalinExactTokens.ElectricCyan.copy(alpha = 0.24f),
-                        KalinExactTokens.RoyalBlue.copy(alpha = 0.14f),
+                        KalinExactTokens.ElectricCyan.copy(alpha = 0.28f),
+                        KalinExactTokens.NeonViolet.copy(alpha = 0.16f),
                         Color.Transparent
                     ),
                     center = Offset(cx, cy),
-                    radius = r * 1.40f
+                    radius = r * 1.44f
                 ),
-                radius = r * 1.40f,
+                radius = r * 1.44f,
                 center = Offset(cx, cy)
             )
 
@@ -669,9 +707,9 @@ fun KalinSongPlayOrb(
             drawCircle(
                 brush = Brush.radialGradient(
                     colorStops = arrayOf(
-                        0.0f to Color(0xFF171E42).copy(alpha = 0.88f),
-                        0.68f to Color(0xFF0A0D22).copy(alpha = 0.92f),
-                        1.0f to Color(0xFF040511).copy(alpha = 0.96f)
+                        0.0f to Color(0xFF1A214A).copy(alpha = 0.90f),
+                        0.68f to Color(0xFF0A0D22).copy(alpha = 0.93f),
+                        1.0f to Color(0xFF040511).copy(alpha = 0.97f)
                     ),
                     center = Offset(cx - r * 0.18f, cy - r * 0.22f),
                     radius = r * 1.1f
@@ -680,56 +718,59 @@ fun KalinSongPlayOrb(
                 center = Offset(cx, cy)
             )
 
-            // Subtle blue-white outer ring
-            drawCircle(
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        KalinExactTokens.IceWhite.copy(alpha = 0.72f),
-                        KalinExactTokens.ElectricCyan.copy(alpha = 0.36f),
-                        KalinExactTokens.RoyalBlue.copy(alpha = 0.48f),
-                        Color(0xFF93C5FD).copy(alpha = 0.56f)
+            // Spinning neon cyan-violet-fuchsia rim energy ring
+            rotate(degrees = phase, pivot = Offset(cx, cy)) {
+                drawCircle(
+                    brush = Brush.sweepGradient(
+                        colors = listOf(
+                            KalinExactTokens.IceWhite.copy(alpha = 0.90f),
+                            KalinExactTokens.ElectricCyan.copy(alpha = 0.85f),
+                            KalinExactTokens.RoyalBlue.copy(alpha = 0.25f),
+                            KalinExactTokens.NeonViolet.copy(alpha = 0.72f),
+                            KalinExactTokens.VividFuchsia.copy(alpha = 0.65f),
+                            KalinExactTokens.IceWhite.copy(alpha = 0.90f)
+                        ),
+                        center = Offset(cx, cy)
                     ),
-                    start = Offset(cx - r, cy - r),
-                    end = Offset(cx + r, cy + r)
-                ),
-                radius = r,
-                center = Offset(cx, cy),
-                style = Stroke(width = 1.4.dp.toPx())
-            )
+                    radius = r,
+                    center = Offset(cx, cy),
+                    style = Stroke(width = 1.6.dp.toPx())
+                )
+            }
 
-            // Crisp bright white-blue top-left crescent highlight
-            drawArc(
-                brush = Brush.horizontalGradient(
-                    colors = listOf(
-                        Color.Transparent,
-                        KalinExactTokens.IceWhite.copy(alpha = 0.96f),
-                        Color.Transparent
-                    )
-                ),
-                startAngle = 192f,
-                sweepAngle = 78f,
-                useCenter = false,
-                topLeft = Offset(cx - r * 0.96f, cy - r * 0.96f),
-                size = Size(r * 1.92f, r * 1.92f),
-                style = Stroke(width = 1.9.dp.toPx(), cap = StrokeCap.Round)
-            )
+            // Orbiting bright cyan/white energy arc comet
+            rotate(degrees = phase, pivot = Offset(cx, cy)) {
+                drawArc(
+                    brush = Brush.sweepGradient(
+                        colors = listOf(
+                            Color.Transparent,
+                            KalinExactTokens.ElectricCyan.copy(alpha = 0.92f),
+                            KalinExactTokens.IceWhite.copy(alpha = 0.98f),
+                            Color.Transparent
+                        ),
+                        center = Offset(cx, cy)
+                    ),
+                    startAngle = 0f,
+                    sweepAngle = 82f,
+                    useCenter = false,
+                    topLeft = Offset(cx - r * 0.94f, cy - r * 0.94f),
+                    size = Size(r * 1.88f, r * 1.88f),
+                    style = Stroke(width = 2.1.dp.toPx(), cap = StrokeCap.Round)
+                )
+            }
 
-            // Soft cyan bottom edge glow arc
-            drawArc(
-                brush = Brush.horizontalGradient(
-                    colors = listOf(
-                        Color.Transparent,
-                        KalinExactTokens.ElectricCyan.copy(alpha = 0.65f),
-                        Color.Transparent
-                    )
-                ),
-                startAngle = 32f,
-                sweepAngle = 82f,
-                useCenter = false,
-                topLeft = Offset(cx - r * 0.96f, cy - r * 0.96f),
-                size = Size(r * 1.92f, r * 1.92f),
-                style = Stroke(width = 1.3.dp.toPx(), cap = StrokeCap.Round)
-            )
+            // Counter-rotating soft magenta inner shimmer arc
+            rotate(degrees = -phase * 0.7f, pivot = Offset(cx, cy)) {
+                drawArc(
+                    color = KalinExactTokens.VividFuchsia.copy(alpha = 0.58f),
+                    startAngle = 120f,
+                    sweepAngle = 56f,
+                    useCenter = false,
+                    topLeft = Offset(cx - r * 0.78f, cy - r * 0.78f),
+                    size = Size(r * 1.56f, r * 1.56f),
+                    style = Stroke(width = 1.2.dp.toPx(), cap = StrokeCap.Round)
+                )
+            }
 
             // Solid crisp white right-facing play triangle
             val halfH = r * 0.36f
@@ -790,50 +831,49 @@ fun Modifier.kalinNeonGlassOrb(
             center = Offset(cx, cy)
         )
 
-        // Electric indigo-cyan-white glass rim
-        rotate(degrees = angleDegrees * 0.12f, pivot = Offset(cx, cy)) {
+        // Electric indigo-cyan-white glass rim spinning smoothly 360°
+        rotate(degrees = angleDegrees, pivot = Offset(cx, cy)) {
             drawCircle(
                 brush = Brush.sweepGradient(
                     colors = listOf(
-                        KalinExactTokens.IceWhite.copy(alpha = 0.90f),
-                        KalinExactTokens.ElectricCyan.copy(alpha = 0.65f),
-                        KalinExactTokens.ElectricIndigo.copy(alpha = 0.60f),
-                        KalinExactTokens.NeonViolet.copy(alpha = 0.56f),
-                        KalinExactTokens.IceWhite.copy(alpha = 0.85f),
-                        KalinExactTokens.ElectricCyan.copy(alpha = 0.60f),
-                        KalinExactTokens.IceWhite.copy(alpha = 0.90f)
+                        KalinExactTokens.IceWhite.copy(alpha = 0.92f),
+                        KalinExactTokens.ElectricCyan.copy(alpha = 0.78f),
+                        KalinExactTokens.ElectricIndigo.copy(alpha = 0.50f),
+                        KalinExactTokens.NeonViolet.copy(alpha = 0.68f),
+                        KalinExactTokens.VividFuchsia.copy(alpha = 0.64f),
+                        KalinExactTokens.IceWhite.copy(alpha = 0.92f)
                     ),
                     center = Offset(cx, cy)
                 ),
                 radius = r - 0.8.dp.toPx(),
                 center = Offset(cx, cy),
-                style = Stroke(width = 1.65.dp.toPx())
+                style = Stroke(width = 1.75.dp.toPx())
             )
         }
 
-        // Crisp top-left & bottom-right icy crescent specular glints
-        drawArc(
-            brush = Brush.horizontalGradient(
-                colors = listOf(Color.Transparent, KalinExactTokens.IceWhite.copy(alpha = 0.95f), Color.Transparent)
-            ),
-            startAngle = 196f,
-            sweepAngle = 72f,
-            useCenter = false,
-            topLeft = Offset(cx - r + 1.2.dp.toPx(), cy - r + 1.2.dp.toPx()),
-            size = Size((r - 1.2.dp.toPx()) * 2f, (r - 1.2.dp.toPx()) * 2f),
-            style = Stroke(width = 2.1.dp.toPx(), cap = StrokeCap.Round)
-        )
-        drawArc(
-            brush = Brush.horizontalGradient(
-                colors = listOf(Color.Transparent, KalinExactTokens.IceWhite.copy(alpha = 0.80f), Color.Transparent)
-            ),
-            startAngle = 18f,
-            sweepAngle = 68f,
-            useCenter = false,
-            topLeft = Offset(cx - r + 1.2.dp.toPx(), cy - r + 1.2.dp.toPx()),
-            size = Size((r - 1.2.dp.toPx()) * 2f, (r - 1.2.dp.toPx()) * 2f),
-            style = Stroke(width = 1.7.dp.toPx(), cap = StrokeCap.Round)
-        )
+        // Orbiting icy-white & cyan energy comet glints
+        rotate(degrees = angleDegrees, pivot = Offset(cx, cy)) {
+            drawArc(
+                color = KalinExactTokens.IceWhite.copy(alpha = 0.96f),
+                startAngle = 196f,
+                sweepAngle = 64f,
+                useCenter = false,
+                topLeft = Offset(cx - r + 1.2.dp.toPx(), cy - r + 1.2.dp.toPx()),
+                size = Size((r - 1.2.dp.toPx()) * 2f, (r - 1.2.dp.toPx()) * 2f),
+                style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round)
+            )
+        }
+        rotate(degrees = -angleDegrees * 0.75f, pivot = Offset(cx, cy)) {
+            drawArc(
+                color = KalinExactTokens.ElectricCyan.copy(alpha = 0.82f),
+                startAngle = 18f,
+                sweepAngle = 56f,
+                useCenter = false,
+                topLeft = Offset(cx - r + 1.2.dp.toPx(), cy - r + 1.2.dp.toPx()),
+                size = Size((r - 1.2.dp.toPx()) * 2f, (r - 1.2.dp.toPx()) * 2f),
+                style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round)
+            )
+        }
     }
 
 /**
@@ -891,21 +931,55 @@ fun Modifier.kalinElectricChip(
             size = Size((w - 6.dp.toPx()).coerceAtLeast(1f), h * 0.48f),
             cornerRadius = CornerRadius(h * 0.24f, h * 0.24f)
         )
-        // Bright white-cyan rim
+        // Orbiting radiant white-cyan-magenta rim locked to the pill shape
+        val rad = angleDegrees * (PI / 180.0)
+        val cx = w / 2f
+        val cy = h / 2f
+        val rx = maxOf(w, h) * 0.52f
+        val ry = maxOf(h * 0.85f, 18.dp.toPx())
+        val dx = cos(rad).toFloat() * rx
+        val dy = sin(rad).toFloat() * ry
         drawRoundRect(
             brush = Brush.linearGradient(
                 colors = listOf(
-                    KalinExactTokens.IceWhite.copy(alpha = 0.95f),
+                    KalinExactTokens.IceWhite.copy(alpha = 0.98f),
+                    KalinExactTokens.ElectricCyan.copy(alpha = 0.92f),
+                    KalinExactTokens.NeonViolet.copy(alpha = 0.65f),
+                    KalinExactTokens.VividFuchsia.copy(alpha = 0.94f),
                     KalinExactTokens.ElectricCyan.copy(alpha = 0.82f),
-                    KalinExactTokens.VividFuchsia.copy(alpha = 0.86f),
-                    KalinExactTokens.IceWhite.copy(alpha = 0.90f)
+                    KalinExactTokens.IceWhite.copy(alpha = 0.98f)
                 ),
-                start = Offset(0f, 0f),
-                end = Offset(w, h)
+                start = Offset(cx - dx, cy - dy),
+                end = Offset(cx + dx, cy + dy)
             ),
             cornerRadius = corner,
-            style = Stroke(width = 1.6.dp.toPx())
+            style = Stroke(width = 1.9.dp.toPx())
         )
+        // Secondary travelling bright specular glint along top/bottom rim
+        val glintX = (cx + cos(rad).toFloat() * (w * 0.42f))
+            .coerceIn(h * 0.45f, (w - h * 0.45f).coerceAtLeast(h * 0.45f))
+        val glintHalf = (w * 0.18f).coerceAtMost(38.dp.toPx())
+        val minX = h * 0.35f
+        val maxX = (w - h * 0.35f).coerceAtLeast(minX)
+        val glintStart = (glintX - glintHalf).coerceIn(minX, maxX)
+        val glintEnd = (glintX + glintHalf).coerceIn(minX, maxX)
+        if (glintEnd - glintStart > 2f) {
+            drawLine(
+                brush = Brush.horizontalGradient(
+                    colors = listOf(
+                        Color.Transparent,
+                        KalinExactTokens.IceWhite.copy(alpha = 0.95f),
+                        Color.Transparent
+                    ),
+                    startX = glintStart,
+                    endX = glintEnd
+                ),
+                start = Offset(glintStart, 1.4.dp.toPx()),
+                end = Offset(glintEnd, 1.4.dp.toPx()),
+                strokeWidth = 2.0.dp.toPx(),
+                cap = StrokeCap.Round
+            )
+        }
     } else {
         // Dark navy-obsidian translucent glass pill
         drawRoundRect(

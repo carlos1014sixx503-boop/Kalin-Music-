@@ -41,15 +41,15 @@ import kotlin.math.sin
  * Chromatic iridescence tokens: cyan, electric blue, violet, magenta/orchid, and warm amber/peach highlights.
  */
 object KalinIridescentColors {
-    val Cyan = Color(0xFF38BDF8)
-    val ElectricBlue = Color(0xFF3B82F6)
-    val Violet = Color(0xFFA855F7)
-    val Orchid = Color(0xFFE879F9)
-    val WarmAmber = Color(0xFFFCD34D)
-    val WarmPeach = Color(0xFFFB923C)
-    val SpecularWhite = Color(0xFFFFFFFF)
-    val RefractionCore = Color(0xFF06030E)
-    val ExtrusionDark = Color(0xFF020106)
+    val Cyan = Color(0xFF22E3EE)
+    val ElectricBlue = Color(0xFF0EA5E9)
+    val Violet = Color(0xFF8B5CF6)
+    val Orchid = Color(0xFFB04BFF)
+    val WarmAmber = Color(0xFF22E3EE)
+    val WarmPeach = Color(0xFFB04BFF)
+    val SpecularWhite = Color(0xFFF0F6FF)
+    val RefractionCore = Color(0xFF050922)
+    val ExtrusionDark = Color(0xFF030616)
 }
 
 /**

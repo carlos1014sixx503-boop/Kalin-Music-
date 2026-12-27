@@ -59,7 +59,6 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.unshoo.pixelmusic.data.model.Song
 import com.unshoo.pixelmusic.data.preferences.sanitizeNavBarCornerRadius
-import com.unshoo.pixelmusic.presentation.components.player.KalinDynamicIslandOverlay
 import com.unshoo.pixelmusic.presentation.components.scoped.PlayerAlbumNavigationEffect
 import com.unshoo.pixelmusic.presentation.components.scoped.PlayerArtistNavigationEffect
 import com.unshoo.pixelmusic.presentation.components.scoped.PlayerSheetPredictiveBackHandler
@@ -721,26 +720,6 @@ fun UnifiedPlayerSheetV2(
                 onNavigateToAlbum = sheetActionHandlers.onNavigateToAlbum,
                 onNavigateToArtist = sheetActionHandlers.onNavigateToArtist,
                 onNavigateToGenre = sheetActionHandlers.onNavigateToGenre
-            )
-
-            KalinDynamicIslandOverlay(
-                visible = showPlayerContentArea &&
-                    currentSheetContentState == PlayerSheetState.COLLAPSED &&
-                    !isQueueVisible &&
-                    !internalIsKeyboardVisible,
-                song = infrequentPlayerState.currentSong,
-                isPlaying = infrequentPlayerState.isPlaying,
-                isFavorite = isFavorite,
-                isShuffleEnabled = infrequentPlayerState.isShuffleEnabled,
-                currentPositionProvider = positionToDisplayProvider,
-                totalDurationMs = infrequentPlayerState.totalDuration,
-                onPlayPause = playerViewModel::playPause,
-                onNext = playerViewModel::nextSong,
-                onPrevious = playerViewModel::previousSong,
-                onSeek = playerViewModel::seekTo,
-                onFavoriteToggle = playerViewModel::toggleFavorite,
-                onShuffleToggle = { playerViewModel.toggleShuffle() },
-                onOpenFullPlayer = { playerViewModel.expandPlayerSheet() }
             )
         }
     }

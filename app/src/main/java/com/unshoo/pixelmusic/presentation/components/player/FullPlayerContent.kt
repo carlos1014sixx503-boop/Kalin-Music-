@@ -9,6 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
@@ -24,6 +25,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -42,8 +44,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -75,8 +79,14 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -88,6 +98,7 @@ import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.widthIn
@@ -101,6 +112,7 @@ import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -111,6 +123,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import coil.size.Size
 import com.unshoo.pixelmusic.R
 import com.unshoo.pixelmusic.data.model.Artist
 import com.unshoo.pixelmusic.data.model.Song
@@ -121,6 +134,7 @@ import com.unshoo.pixelmusic.presentation.components.AlbumCarouselSection
 import com.unshoo.pixelmusic.presentation.components.AutoScrollingTextOnDemand
 import com.unshoo.pixelmusic.presentation.components.LocalMaterialTheme
 import com.unshoo.pixelmusic.presentation.components.LyricsSheet
+import com.unshoo.pixelmusic.presentation.components.SmartImage
 import com.unshoo.pixelmusic.presentation.components.scoped.rememberSmoothProgress
 import com.unshoo.pixelmusic.presentation.components.subcomps.FetchLyricsDialog
 import com.unshoo.pixelmusic.presentation.viewmodel.LyricsSearchUiState
@@ -145,6 +159,7 @@ import com.unshoo.pixelmusic.presentation.components.WavySliderExpressive
 import com.unshoo.pixelmusic.presentation.components.ToggleSegmentButton
 import com.unshoo.pixelmusic.ui.theme.KalinChromaticIcon
 import com.unshoo.pixelmusic.ui.theme.KalinChromaticPainterIcon
+import com.unshoo.pixelmusic.ui.theme.KalinExactTokens
 import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
 import com.unshoo.pixelmusic.ui.theme.KalinIridescentColors
 import com.unshoo.pixelmusic.ui.theme.KalinLiquidBackdrop
@@ -153,6 +168,7 @@ import com.unshoo.pixelmusic.ui.theme.kalinGlass3DSurface
 import com.unshoo.pixelmusic.ui.theme.kalinGlassSurface
 import com.unshoo.pixelmusic.ui.theme.kalinNeonGlassOrb
 import com.unshoo.pixelmusic.ui.theme.rememberIridescentSweepAngle
+import com.unshoo.pixelmusic.ui.theme.rememberVortexPhase
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.withContext
@@ -311,16 +327,16 @@ fun FullPlayerContent(
 
     val totalDurationValue = totalDurationProvider()
 
-    val playerOnBaseColor = LocalMaterialTheme.current.onPrimaryContainer
-    val playerAccentColor = LocalMaterialTheme.current.primary
-    val playerOnAccentColor = LocalMaterialTheme.current.onPrimary
+    val playerOnBaseColor = KalinGlassColors.PearlText
+    val playerAccentColor = KalinGlassColors.IceBlueGlint
+    val playerOnAccentColor = KalinGlassColors.VoidBlack
     val transportPlayPauseColors = expressivePlayPauseButtonColors(LocalMaterialTheme.current)
     val transportSkipColors = expressiveSkipButtonColors(LocalMaterialTheme.current)
     val transportSkipButtonColors = TransportButtonColors(
         container = playerAccentColor,
         content = playerOnAccentColor
     )
-    val progressActiveColor = playerOnBaseColor
+    val progressActiveColor = KalinGlassColors.IceBlueGlint
 
     val placeholderColor = playerOnBaseColor.copy(alpha = 0.1f)
     val placeholderOnColor = playerOnBaseColor.copy(alpha = 0.2f)
@@ -582,7 +598,9 @@ fun FullPlayerContent(
             isFavoriteProvider = isFavoriteProvider,
             onShuffleToggle = onShuffleToggle,
             onRepeatToggle = onRepeatToggle,
-            onFavoriteToggle = onFavoriteToggle
+            onFavoriteToggle = onFavoriteToggle,
+            onLyricsClick = onLyricsClick,
+            onQueueClick = onSongMetadataQueueClick
         )
     }
 
@@ -598,11 +616,11 @@ fun FullPlayerContent(
             placeholderOnColor = placeholderOnColor,
             isLandscape = false,
             onLyricsClick = onLyricsClick,
-            playerOnBaseColor = playerOnBaseColor,
+            playerOnBaseColor = KalinGlassColors.PearlText,
             playerViewModel = playerViewModel,
-            gradientEdgeColor = LocalMaterialTheme.current.primaryContainer,
-            chipColor = playerOnAccentColor.copy(alpha = 0.8f),
-            chipContentColor = playerAccentColor,
+            gradientEdgeColor = KalinGlassColors.MidnightBase,
+            chipColor = KalinGlassColors.GlassFillElevated,
+            chipContentColor = KalinGlassColors.IceBlueGlint,
             onQueueClick = onSongMetadataQueueClick,
             onArtistClick = onSongMetadataArtistClick,
             isPlayingProvider = isPlayingProvider
@@ -685,123 +703,9 @@ fun FullPlayerContent(
                 }
             }
         },
+        contentWindowInsets = if (isLandscape) WindowInsets.navigationBars else WindowInsets(0, 0, 0, 0),
         topBar = {
-            AnimatedVisibility(
-                visible = !isLandscape,
-                enter = fadeIn(animationSpec = tween(350, easing = FastOutSlowInEasing)) +
-                        slideInVertically(
-                            initialOffsetY = { -it / 2 },
-                            animationSpec = tween(350, easing = FastOutSlowInEasing)
-                        ),
-                exit = fadeOut(animationSpec = tween(220, easing = FastOutSlowInEasing)) +
-                       slideOutVertically(
-                           targetOffsetY = { -it / 2 },
-                           animationSpec = tween(220, easing = FastOutSlowInEasing)
-                       )
-            ) {
-                TopAppBar(
-                    modifier = Modifier.graphicsLayer {
-                        val fraction = expansionFractionProvider()
-                        val startThreshold = 0f
-                        val endThreshold = 1f
-                        alpha = ((fraction - startThreshold) / (endThreshold - startThreshold)).coerceIn(0f, 1f)
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = Color.Transparent,
-                        titleContentColor = LocalMaterialTheme.current.onPrimaryContainer,
-                    ),
-                    title = {
-                        if (!isOutputConnecting) {
-                            AnimatedVisibility(visible = (!isExternalOutputActive)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        modifier = Modifier.padding(start = 18.dp),
-                                        text = stringResource(R.string.setcat_now_playing),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        style = MaterialTheme.typography.labelLargeEmphasized,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-
-                                    if (currentSong != null && currentSong.contentUriString.startsWith("http")) {
-                                        Icon(
-                                            imageVector = androidx.compose.material.icons.Icons.Rounded.Cloud,
-                                            contentDescription = stringResource(R.string.presentation_batch_g_player_cd_cloud_stream),
-                                            tint = LocalMaterialTheme.current.onPrimaryContainer.copy(alpha = 0.6f),
-                                            modifier = Modifier.padding(start = 8.dp).size(16.dp)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    navigationIcon = {
-                        val navAngle = rememberIridescentSweepAngle(durationMillis = 10000)
-                        Box(
-                            modifier = Modifier
-                                .width(56.dp)
-                                .height(48.dp),
-                            contentAlignment = Alignment.CenterEnd
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .kalinNeonGlassOrb(angleDegrees = navAngle)
-                                    .clickable(onClick = onCollapse),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.rounded_keyboard_arrow_down_24),
-                                    contentDescription = stringResource(R.string.presentation_batch_g_player_cd_collapse),
-                                    tint = Color.White,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            }
-                        }
-                    },
-                    actions = {
-                        val actionAngle = rememberIridescentSweepAngle(durationMillis = 10000)
-                        Row(
-                            modifier = Modifier
-                                .padding(end = 14.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .kalinNeonGlassOrb(angleDegrees = actionAngle + 90f)
-                                    .clickable { showSaveBookmarkDialog = true },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Bookmark,
-                                    contentDescription = stringResource(R.string.audio_bookmarks_cd_add),
-                                    tint = Color.White,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .kalinNeonGlassOrb(angleDegrees = actionAngle + 180f)
-                                    .clickable {
-                                        showSongInfoBottomSheet = true
-                                        onShowQueueClicked()
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.rounded_queue_music_24),
-                                    contentDescription = stringResource(R.string.presentation_batch_g_player_cd_queue),
-                                    tint = Color.White,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-                        }
-                    }
-                )
-            }
+            // In portrait mode, floating top controls + drag handle sit directly over the full-bleed artwork
         }
     ) { paddingValues ->
         var contentVisible by remember(isLandscape) { mutableStateOf(false) }
@@ -816,7 +720,7 @@ fun FullPlayerContent(
                 .fillMaxSize()
                 .graphicsLayer { alpha = contentAlpha }
         ) {
-            KalinLiquidBackdrop(intensity = 0.85f)
+            KalinLiquidBackdrop(intensity = 1.0f)
             if (isLandscape) {
                 FullPlayerLandscapeContent(
                     paddingValues = paddingValues,
@@ -826,9 +730,28 @@ fun FullPlayerContent(
                     controlsSection = controlsSection
                 )
             } else {
-                FullPlayerPortraitContent(
-                    paddingValues = paddingValues,
-                    albumCoverSection = albumCoverSection,
+                val topOverlayAngle = rememberIridescentSweepAngle(durationMillis = 9000)
+                val queueLabel = remember(currentQueueSourceName) {
+                    currentQueueSourceName.trim()
+                }
+                FullPlayerPortraitReferenceContent(
+                    song = song,
+                    queueLabel = queueLabel,
+                    isCloudStream = currentSong != null && currentSong.contentUriString.startsWith("http"),
+                    isOutputConnecting = isOutputConnecting,
+                    isExternalOutputActive = isExternalOutputActive,
+                    isPlayingProvider = isPlayingProvider,
+                    playWhenReadyProvider = playWhenReadyProvider,
+                    expansionFractionProvider = expansionFractionProvider,
+                    topOverlayAngle = topOverlayAngle,
+                    onCollapse = onCollapse,
+                    onBookmarkClick = { showSaveBookmarkDialog = true },
+                    onQueueClick = onSongMetadataQueueClick,
+                    onAlbumClick = {
+                        playerViewModel.triggerAlbumNavigationFromPlayer(song.albumId)
+                    },
+                    onSwipeNext = onNextWithOptimisticCarousel,
+                    onSwipePrevious = onPreviousWithOptimisticCarousel,
                     songMetadataSection = portraitSongMetadataSection,
                     playerProgressSection = playerProgressSection,
                     controlsSection = controlsSection
@@ -1023,7 +946,9 @@ private fun FullPlayerControlsSection(
     isFavoriteProvider: () -> Boolean,
     onShuffleToggle: () -> Unit,
     onRepeatToggle: () -> Unit,
-    onFavoriteToggle: () -> Unit
+    onFavoriteToggle: () -> Unit,
+    onLyricsClick: () -> Unit,
+    onQueueClick: () -> Unit
 ) {
     val stableControlAnimationSpec = remember {
         tween<Float>(durationMillis = 240, easing = FastOutSlowInEasing)
@@ -1036,7 +961,7 @@ private fun FullPlayerControlsSection(
         applyPlaceholderDelayOnClose = loadingTweaks.applyPlaceholdersOnClose,
         switchOnDragRelease = loadingTweaks.switchOnDragRelease,
         isSheetDragGestureActive = isSheetDragGestureActive,
-        sharedBoundsModifier = Modifier.fillMaxWidth().height(182.dp),
+        sharedBoundsModifier = Modifier.fillMaxWidth().height(190.dp),
         expansionFractionProvider = expansionFractionProvider,
         isExpandedOverride = currentSheetState == PlayerSheetState.EXPANDED,
         normalStartThreshold = 0.42f,
@@ -1044,23 +969,24 @@ private fun FullPlayerControlsSection(
         delayCloseThreshold = 1f - (loadingTweaks.contentCloseThresholdPercent / 100f),
         placeholder = {
             if (loadingTweaks.transparentPlaceholders) {
-                Box(Modifier.fillMaxWidth().height(182.dp))
+                Box(Modifier.fillMaxWidth().height(190.dp))
             } else {
                 ControlsPlaceholder(placeholderColor, placeholderOnColor)
             }
         }
     ) {
         Column(
+            modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             AnimatedPlaybackControls(
                 modifier = Modifier
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
                 isPlayingProvider = isPlayingProvider,
                 onPrevious = onPrevious,
                 onPlayPause = onPlayPause,
                 onNext = onNext,
-                height = 80.dp,
+                height = 92.dp,
                 pressAnimationSpec = stableControlAnimationSpec,
                 releaseDelay = 220L,
                 colorOtherButtons = transportSkipColors.container,
@@ -1073,21 +999,22 @@ private fun FullPlayerControlsSection(
                 tintNextIcon = transportSkipColors.content
             )
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             BottomToggleRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(66.dp)
-                    .padding(horizontal = 26.dp, vertical = 0.dp)
-                    .padding(bottom = 6.dp),
+                    .padding(horizontal = 6.dp),
                 isShuffleEnabled = isShuffleEnabledProvider(),
                 isShuffleTransitionInProgress = shuffleTransitionInProgress,
                 repeatMode = repeatModeProvider(),
                 isFavoriteProvider = isFavoriteProvider,
                 onShuffleToggle = onShuffleToggle,
                 onRepeatToggle = onRepeatToggle,
-                onFavoriteToggle = onFavoriteToggle
+                onFavoriteToggle = onFavoriteToggle,
+                onLyricsClick = onLyricsClick,
+                onQueueClick = onQueueClick
             )
         }
     }
@@ -1269,37 +1196,295 @@ private fun FullPlayerSongMetadataSection(
 }
 
 @Composable
-private fun FullPlayerPortraitContent(
-    paddingValues: PaddingValues,
-    albumCoverSection: @Composable (Modifier) -> Unit,
+private fun FullPlayerPortraitReferenceContent(
+    song: Song,
+    queueLabel: String,
+    isCloudStream: Boolean,
+    isOutputConnecting: Boolean,
+    isExternalOutputActive: Boolean,
+    isPlayingProvider: () -> Boolean,
+    playWhenReadyProvider: () -> Boolean,
+    expansionFractionProvider: () -> Float,
+    topOverlayAngle: Float,
+    onCollapse: () -> Unit,
+    onBookmarkClick: () -> Unit,
+    onQueueClick: () -> Unit,
+    onAlbumClick: () -> Unit,
+    onSwipeNext: () -> Unit,
+    onSwipePrevious: () -> Unit,
     songMetadataSection: @Composable () -> Unit,
     playerProgressSection: @Composable () -> Unit,
     controlsSection: @Composable () -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(paddingValues)
-            .padding(
-                horizontal = 24.dp,
-                vertical = 0.dp
-            ),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceAround
-    ) {
-        albumCoverSection(Modifier)
+    val shouldApplyPausedScale = !isPlayingProvider() && !playWhenReadyProvider()
+    val artworkScale by animateFloatAsState(
+        targetValue = if (shouldApplyPausedScale) 0.98f else 1.0f,
+        animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing),
+        label = "HeroArtworkScale"
+    )
+    val latestOnNext = rememberUpdatedState(onSwipeNext)
+    val latestOnPrev = rememberUpdatedState(onSwipePrevious)
+    var cumulativeSwipeX by remember { mutableFloatStateOf(0f) }
 
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val artworkHeight = (maxHeight * 0.52f).coerceIn(280.dp, 460.dp)
+
+        // 1. Edge-to-edge full-bleed hero artwork dissolving seamlessly into the midnight navy/purple/teal backdrop
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(artworkHeight)
+                .align(Alignment.TopCenter)
+                .pointerInput(Unit) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { cumulativeSwipeX = 0f },
+                        onHorizontalDrag = { _, dragAmount ->
+                            cumulativeSwipeX += dragAmount
+                        },
+                        onDragEnd = {
+                            if (cumulativeSwipeX < -90f) {
+                                latestOnNext.value()
+                            } else if (cumulativeSwipeX > 90f) {
+                                latestOnPrev.value()
+                            }
+                            cumulativeSwipeX = 0f
+                        },
+                        onDragCancel = { cumulativeSwipeX = 0f }
+                    )
+                }
         ) {
-            Box(Modifier.align(Alignment.Start)) {
-                songMetadataSection()
+            Crossfade(
+                targetState = song.albumArtUriString,
+                animationSpec = tween(durationMillis = 360),
+                label = "HeroArtworkCrossfade"
+            ) { artUri ->
+                SmartImage(
+                    model = artUri,
+                    contentDescription = song.title,
+                    contentScale = ContentScale.Crop,
+                    targetSize = Size(1080, 1080),
+                    placeHolderBackgroundColor = KalinGlassColors.MidnightBase,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            scaleX = artworkScale
+                            scaleY = artworkScale
+                        }
+                )
             }
-            playerProgressSection()
+
+            // Subtle top vignette so floating orbs and "Playing from" pill stay crisp
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(120.dp)
+                    .align(Alignment.TopCenter)
+                    .background(
+                        Brush.verticalGradient(
+                            colorStops = arrayOf(
+                                0.0f to Color(0xFF050922).copy(alpha = 0.66f),
+                                0.55f to Color(0xFF050922).copy(alpha = 0.24f),
+                                1.0f to Color.Transparent
+                            )
+                        )
+                    )
+            )
+
+            // Tall smooth vertical fade melting artwork straight into the midnight navy nebula backdrop
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(artworkHeight * 0.62f)
+                    .align(Alignment.BottomCenter)
+                    .background(
+                        Brush.verticalGradient(
+                            colorStops = arrayOf(
+                                0.0f to Color.Transparent,
+                                0.28f to Color(0xFF050922).copy(alpha = 0.22f),
+                                0.58f to Color(0xFF060B28).copy(alpha = 0.64f),
+                                0.84f to Color(0xFF050922).copy(alpha = 0.92f),
+                                1.0f to Color(0xFF050922)
+                            )
+                        )
+                    )
+            )
         }
 
-        controlsSection()
+        // 2. Floating top bar + subtle drag handle right over the hero artwork
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .padding(horizontal = 14.dp, vertical = 6.dp)
+                .graphicsLayer {
+                    val fraction = expansionFractionProvider()
+                    alpha = fraction.coerceIn(0f, 1f)
+                },
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(38.dp)
+                    .height(4.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFFDCEBFF).copy(alpha = 0.44f))
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .kalinNeonGlassOrb(angleDegrees = topOverlayAngle)
+                        .clickable(onClick = onCollapse),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.rounded_keyboard_arrow_down_24),
+                        contentDescription = stringResource(R.string.presentation_batch_g_player_cd_collapse),
+                        tint = KalinGlassColors.PearlText,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+
+                if (!isOutputConnecting && !isExternalOutputActive) {
+                    val sourceText = if (queueLabel.isNotEmpty()) {
+                        "Playing from $queueLabel"
+                    } else {
+                        stringResource(R.string.setcat_now_playing)
+                    }
+                    Row(
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .padding(horizontal = 10.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(Color(0xFF141F3E).copy(alpha = 0.62f))
+                            .border(
+                                width = 1.dp,
+                                color = Color(0xFFDCEBFF).copy(alpha = 0.18f),
+                                shape = RoundedCornerShape(999.dp)
+                            )
+                            .padding(horizontal = 14.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = sourceText,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 12.sp
+                            ),
+                            color = KalinGlassColors.PearlText.copy(alpha = 0.90f)
+                        )
+                        if (isCloudStream) {
+                            Icon(
+                                imageVector = Icons.Rounded.Cloud,
+                                contentDescription = stringResource(R.string.presentation_batch_g_player_cd_cloud_stream),
+                                tint = KalinGlassColors.IceBlueGlint.copy(alpha = 0.85f),
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                    }
+                } else {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .kalinNeonGlassOrb(angleDegrees = topOverlayAngle + 90f)
+                            .clickable(onClick = onBookmarkClick),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Bookmark,
+                            contentDescription = stringResource(R.string.audio_bookmarks_cd_add),
+                            tint = KalinGlassColors.PearlText,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .kalinNeonGlassOrb(angleDegrees = topOverlayAngle + 180f)
+                            .clickable(onClick = onQueueClick),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.rounded_queue_music_24),
+                            contentDescription = stringResource(R.string.presentation_batch_g_player_cd_queue),
+                            tint = KalinGlassColors.PearlText,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        // 3. Lower content area floating effortlessly over the midnight navy / purple / teal nebula
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(horizontal = 22.dp)
+                .padding(bottom = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(modifier = Modifier.fillMaxWidth().align(Alignment.Start)) {
+                songMetadataSection()
+            }
+
+            if (song.album.isNotBlank()) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.Start)
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(onClick = onAlbumClick)
+                        .padding(vertical = 6.dp, horizontal = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = song.album,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.Medium
+                        ),
+                        color = KalinGlassColors.LavenderMuted.copy(alpha = 0.88f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.widthIn(max = 260.dp)
+                    )
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = KalinGlassColors.LavenderMuted.copy(alpha = 0.85f),
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            } else {
+                Spacer(modifier = Modifier.height(6.dp))
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            playerProgressSection()
+
+            Spacer(modifier = Modifier.height(18.dp))
+
+            controlsSection()
+        }
     }
 }
 
@@ -1488,18 +1673,19 @@ private fun SongMetadataDisplaySection(
                 }
             }
         } else {
-            FilledIconButton(
+            val lyricsOrbAngle = rememberIridescentSweepAngle(durationMillis = 9500)
+            Box(
                 modifier = Modifier
-                    .size(width = 48.dp, height = 48.dp),
-                colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = chipColor,
-                    contentColor = chipContentColor
-                ),
-                onClick = onClickLyrics,
+                    .size(48.dp)
+                    .kalinNeonGlassOrb(angleDegrees = lyricsOrbAngle + 45f)
+                    .clickable(onClick = onClickLyrics),
+                contentAlignment = Alignment.Center
             ) {
                 Icon(
                     painter = painterResource(R.drawable.rounded_lyrics_24),
-                    contentDescription = stringResource(R.string.presentation_batch_g_player_cd_lyrics)
+                    contentDescription = stringResource(R.string.presentation_batch_g_player_cd_lyrics),
+                    tint = KalinGlassColors.PearlText,
+                    modifier = Modifier.size(21.dp)
                 )
             }
         }
@@ -1753,9 +1939,9 @@ private fun EfficientSlider(
         onValueChange = onValueChangeWithHaptics,
         onValueCommit = onValueCommit,
         isPlaying = isPlaying,
-        playedColor = KalinGlassColors.PearlText,
-        unplayedColor = Color(0xFF6B628A).copy(alpha = 0.55f),
-        glowColor = KalinGlassColors.NeonPurple,
+        playedColor = KalinGlassColors.IceBlueGlint,
+        unplayedColor = Color(0xFF4E5D83).copy(alpha = 0.58f),
+        glowColor = KalinGlassColors.IceBlueGlint,
         semanticsLabel = "Playback position",
         modifier = Modifier
             .fillMaxWidth()
@@ -1815,10 +2001,15 @@ private fun EfficientTimeLabels(
             Surface(
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .padding(horizontal = 58.dp),
+                    .padding(horizontal = 58.dp)
+                    .border(
+                        width = 0.8.dp,
+                        color = Color(0xFFDCEBFF).copy(alpha = 0.16f),
+                        shape = RoundedCornerShape(999.dp)
+                    ),
                 shape = RoundedCornerShape(999.dp),
-                color = textColor.copy(alpha = 0.14f),
-                contentColor = textColor.copy(alpha = 0.96f)
+                color = Color(0xFF1A284C).copy(alpha = 0.72f),
+                contentColor = KalinGlassColors.PearlText.copy(alpha = 0.90f)
             ) {
                 Text(
                     text = audioMetaLabel,
@@ -1828,7 +2019,7 @@ private fun EfficientTimeLabels(
                     ),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                 )
             }
         }
@@ -2410,110 +2601,195 @@ private fun BottomToggleRow(
     isFavoriteProvider: () -> Boolean,
     onShuffleToggle: () -> Unit,
     onRepeatToggle: () -> Unit,
-    onFavoriteToggle: () -> Unit
+    onFavoriteToggle: () -> Unit,
+    onLyricsClick: () -> Unit,
+    onQueueClick: () -> Unit
 ) {
     val isFavorite = isFavoriteProvider()
-    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    val rowCorners = 60.dp
-    val inactiveBg = LocalMaterialTheme.current.onSurface.copy(alpha = 0.07f)
-    val inactiveContentColor = LocalMaterialTheme.current.onSurface
-
-
-    val toggleShape = AbsoluteSmoothCornerShape(
-        cornerRadiusBL = rowCorners,
-        smoothnessAsPercentTR = 60,
-        cornerRadiusBR = rowCorners,
-        smoothnessAsPercentBL = 60,
-        cornerRadiusTL = rowCorners,
-        smoothnessAsPercentBR = 60,
-        cornerRadiusTR = rowCorners,
-        smoothnessAsPercentTL = 60
-    )
+    val haptic = LocalHapticFeedback.current
+    val heartRingPhase = rememberVortexPhase(durationMillis = if (isFavorite) 4200 else 6800)
+    val repeatActive = repeatMode != Player.REPEAT_MODE_OFF
+    val repeatIcon = when (repeatMode) {
+        Player.REPEAT_MODE_ONE -> R.drawable.rounded_repeat_one_24
+        else -> R.drawable.rounded_repeat_24
+    }
+    val inactiveIconTint = KalinGlassColors.IceBlueGlint.copy(alpha = 0.72f)
+    val activeCyanTint = KalinGlassColors.IceBlueGlint
 
     Box(
-        modifier = modifier.kalinGlassSurface(
-            shape = toggleShape,
-            containerColor = KalinGlassColors.GlassFillDark,
-            borderWidth = 1.dp
-        )
+        modifier = modifier
+            .clip(CircleShape)
+            .background(
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color(0xFF1F315B).copy(alpha = 0.56f),
+                        Color(0xFF101C3A).copy(alpha = 0.68f)
+                    )
+                )
+            )
+            .border(
+                width = 1.dp,
+                brush = Brush.horizontalGradient(
+                    colors = listOf(
+                        Color(0xFFDCEBFF).copy(alpha = 0.30f),
+                        KalinGlassColors.IceBlueGlint.copy(alpha = 0.24f),
+                        KalinGlassColors.NeonPurple.copy(alpha = 0.32f),
+                        Color(0xFFDCEBFF).copy(alpha = 0.28f)
+                    )
+                ),
+                shape = CircleShape
+            ),
+        contentAlignment = Alignment.Center
     ) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(6.dp)
-                .clip(
-                    AbsoluteSmoothCornerShape(
-                        cornerRadiusBL = rowCorners,
-                        smoothnessAsPercentTR = 60,
-                        cornerRadiusBR = rowCorners,
-                        smoothnessAsPercentBL = 60,
-                        cornerRadiusTL = rowCorners,
-                        smoothnessAsPercentBR = 60,
-                        cornerRadiusTR = rowCorners,
-                        smoothnessAsPercentTL = 60
-                    )
-                )
-                .background(Color.Transparent),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                .padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            val commonModifier = Modifier.weight(1f)
-
-            ToggleSegmentButton(
-                modifier = commonModifier,
-                active = isShuffleEnabled,
-                enabled = !isShuffleTransitionInProgress,
-                activeColor = LocalMaterialTheme.current.primaryFixed,
-                activeCornerRadius = rowCorners,
-                activeContentColor = LocalMaterialTheme.current.onPrimaryFixed,
-                activeIconTint = Color(0xFF4CF0FF),
-                inactiveColor = inactiveBg,
-                inactiveContentColor = inactiveContentColor,
-                onClick = {
-                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                    onShuffleToggle()
-                },
-                iconId = R.drawable.rounded_shuffle_24,
-                contentDesc = "Shuffle"
-            )
-            val repeatActive = repeatMode != Player.REPEAT_MODE_OFF
-            val repeatIcon = when (repeatMode) {
-                Player.REPEAT_MODE_ONE -> R.drawable.rounded_repeat_one_24
-                Player.REPEAT_MODE_ALL -> R.drawable.rounded_repeat_24
-                else -> R.drawable.rounded_repeat_24
+            // 1. Shuffle
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .clickable(enabled = !isShuffleTransitionInProgress) {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onShuffleToggle()
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.rounded_shuffle_24),
+                    contentDescription = "Shuffle",
+                    tint = if (isShuffleEnabled) activeCyanTint else inactiveIconTint,
+                    modifier = Modifier.size(23.dp)
+                )
             }
-            ToggleSegmentButton(
-                modifier = commonModifier,
-                active = repeatActive,
-                activeColor = LocalMaterialTheme.current.secondaryFixed,
-                activeCornerRadius = rowCorners,
-                activeContentColor = LocalMaterialTheme.current.onSecondaryFixed,
-                activeIconTint = Color(0xFFE0B0FF),
-                inactiveColor = inactiveBg,
-                inactiveContentColor = inactiveContentColor,
-                onClick = {
-                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                    onRepeatToggle()
-                },
-                iconId = repeatIcon,
-                contentDesc = "Repeat"
-            )
-            ToggleSegmentButton(
-                modifier = commonModifier,
-                active = isFavorite,
-                activeColor = LocalMaterialTheme.current.tertiaryFixed,
-                activeCornerRadius = rowCorners,
-                activeContentColor = LocalMaterialTheme.current.onTertiaryFixed,
-                activeIconTint = Color(0xFFFF4D94),
-                inactiveColor = inactiveBg,
-                inactiveContentColor = inactiveContentColor,
-                onClick = {
-                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
-                    onFavoriteToggle()
-                },
-                iconId = if (isFavorite) R.drawable.round_favorite_24 else R.drawable.rounded_favorite_24,
-                contentDesc = "Favorite"
-            )
+
+            // 2. Lyrics
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .clickable {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onLyricsClick()
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.rounded_lyrics_24),
+                    contentDescription = stringResource(R.string.presentation_batch_g_player_cd_lyrics),
+                    tint = inactiveIconTint,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+
+            // 3. Center Favorite Heart inside glowing spinning neon purple-turquoise circle
+            Box(
+                modifier = Modifier
+                    .size(52.dp)
+                    .drawBehind {
+                        val r = size.minDimension * 0.48f
+                        // Outer soft purple/rose aura
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    (if (isFavorite) Color(0xFFFF4D94) else KalinExactTokens.HotMagenta)
+                                        .copy(alpha = if (isFavorite) 0.48f else 0.30f),
+                                    KalinExactTokens.NeonViolet.copy(alpha = 0.16f),
+                                    Color.Transparent
+                                ),
+                                center = center,
+                                radius = r * 1.45f
+                            ),
+                            radius = r * 1.45f,
+                            center = center
+                        )
+                        // Smoked navy core
+                        drawCircle(
+                            color = Color(0xFF1A2246).copy(alpha = 0.78f),
+                            radius = r,
+                            center = center
+                        )
+                        // Spinning neon purple-magenta-cyan ring
+                        rotate(degrees = heartRingPhase, pivot = center) {
+                            drawCircle(
+                                brush = Brush.sweepGradient(
+                                    colors = listOf(
+                                        KalinExactTokens.HotMagenta.copy(alpha = 0.96f),
+                                        Color(0xFFE9C4FF).copy(alpha = 0.92f),
+                                        KalinExactTokens.ElectricCyan.copy(alpha = 0.85f),
+                                        KalinExactTokens.NeonViolet.copy(alpha = 0.92f),
+                                        KalinExactTokens.HotMagenta.copy(alpha = 0.96f)
+                                    ),
+                                    center = center
+                                ),
+                                radius = r,
+                                center = center,
+                                style = Stroke(width = 1.9.dp.toPx())
+                            )
+                        }
+                    }
+                    .clip(CircleShape)
+                    .clickable {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onFavoriteToggle()
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(
+                        if (isFavorite) R.drawable.round_favorite_24 else R.drawable.rounded_favorite_24
+                    ),
+                    contentDescription = "Favorite",
+                    tint = if (isFavorite) Color(0xFFFF4D94) else Color(0xFFF3B8FF),
+                    modifier = Modifier.size(23.dp)
+                )
+            }
+
+            // 4. Repeat
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .clickable {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onRepeatToggle()
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(repeatIcon),
+                    contentDescription = "Repeat",
+                    tint = if (repeatActive) activeCyanTint else inactiveIconTint,
+                    modifier = Modifier.size(23.dp)
+                )
+            }
+
+            // 5. Queue
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .clickable {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onQueueClick()
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.rounded_queue_music_24),
+                    contentDescription = stringResource(R.string.presentation_batch_g_player_cd_queue),
+                    tint = inactiveIconTint,
+                    modifier = Modifier.size(23.dp)
+                )
+            }
         }
     }
 }

@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.presentation.navigation
+package com.unshoo.pixelmusic.presentation.navigation
 
 import DelimiterConfigScreen
 import com.unshoo.pixelmusic.presentation.screens.WordDelimiterConfigScreen
@@ -10,8 +10,11 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -666,6 +669,9 @@ private fun mainRootDirection(
     return if (toIndex > fromIndex) MainRootDirection.FORWARD else MainRootDirection.BACKWARD
 }
 
+private val MAIN_ROOT_SCALE_SPEC =
+    tween<Float>(durationMillis = BOTTOM_NAV_TRANSITION_DURATION, easing = BottomNavEasing)
+
 private fun mainRootEnterTransition(
     fromRoute: String?,
     toRoute: String?,
@@ -674,13 +680,21 @@ private fun mainRootEnterTransition(
     MainRootDirection.FORWARD -> {
         slideInHorizontally(
             animationSpec = MAIN_ROOT_TRANSITION_SPEC,
-            initialOffsetX = { (it * 0.5f).toInt() }
+            initialOffsetX = { (it * 0.36f).toInt() }
+        ) + scaleIn(
+            animationSpec = MAIN_ROOT_SCALE_SPEC,
+            initialScale = 0.93f,
+            transformOrigin = TransformOrigin(0.5f, 0.5f)
         ) + fadeIn(animationSpec = MAIN_ROOT_FADE_SPEC)
     }
     MainRootDirection.BACKWARD -> {
         slideInHorizontally(
             animationSpec = MAIN_ROOT_TRANSITION_SPEC,
-            initialOffsetX = { -(it * 0.5f).toInt() }
+            initialOffsetX = { -(it * 0.36f).toInt() }
+        ) + scaleIn(
+            animationSpec = MAIN_ROOT_SCALE_SPEC,
+            initialScale = 0.93f,
+            transformOrigin = TransformOrigin(0.5f, 0.5f)
         ) + fadeIn(animationSpec = MAIN_ROOT_FADE_SPEC)
     }
     null -> fallback
@@ -694,13 +708,21 @@ private fun mainRootExitTransition(
     MainRootDirection.FORWARD -> {
         slideOutHorizontally(
             animationSpec = MAIN_ROOT_TRANSITION_SPEC,
-            targetOffsetX = { -(it * 0.5f).toInt() }
+            targetOffsetX = { -(it * 0.28f).toInt() }
+        ) + scaleOut(
+            animationSpec = MAIN_ROOT_SCALE_SPEC,
+            targetScale = 0.94f,
+            transformOrigin = TransformOrigin(0.5f, 0.5f)
         ) + fadeOut(animationSpec = MAIN_ROOT_FADE_SPEC)
     }
     MainRootDirection.BACKWARD -> {
         slideOutHorizontally(
             animationSpec = MAIN_ROOT_TRANSITION_SPEC,
-            targetOffsetX = { (it * 0.5f).toInt() }
+            targetOffsetX = { (it * 0.28f).toInt() }
+        ) + scaleOut(
+            animationSpec = MAIN_ROOT_SCALE_SPEC,
+            targetScale = 0.94f,
+            transformOrigin = TransformOrigin(0.5f, 0.5f)
         ) + fadeOut(animationSpec = MAIN_ROOT_FADE_SPEC)
     }
     null -> fallback

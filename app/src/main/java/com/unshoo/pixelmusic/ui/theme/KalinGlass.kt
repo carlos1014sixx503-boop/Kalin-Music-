@@ -39,64 +39,66 @@ import kotlin.math.abs
 import kotlin.math.sin
 
 /**
- * Liquid obsidian glass + cosmic neon violet palette matching the Kalin Music reference aesthetic.
+ * Deep midnight navy + electric turquoise + neon orchid purple liquid-glass palette
+ * matched to the Kalin Music Now Playing reference aesthetic.
  */
 object KalinGlassColors {
-    val VoidBlack = Color(0xFF030208)
-    val MidnightBase = Color(0xFF080515)
-    val DeepIndigo = Color(0xFF0D0A22)
-    val CosmosSlate = Color(0xFF14112C)
+    val VoidBlack = Color(0xFF04071D)
+    val MidnightBase = Color(0xFF050922)
+    val DeepIndigo = Color(0xFF070B2A)
+    val CosmosSlate = Color(0xFF10193A)
 
-    val ElectricViolet = Color(0xFF9D4EDD)
-    val NeonPurple = Color(0xFFA855F7)
-    val NeonOrchid = Color(0xFFC026D3)
-    val GlowMagenta = Color(0xFFE879F9)
-    val RoyalIndigo = Color(0xFF4F46E5)
-    val IceBlueGlint = Color(0xFF7DD3FC)
+    val ElectricViolet = Color(0xFF6B21A8)
+    val NeonPurple = Color(0xFFB04BFF)
+    val NeonOrchid = Color(0xFFC04BFF)
+    val GlowMagenta = Color(0xFFD946EF)
+    val RoyalIndigo = Color(0xFF3B1270)
+    val IceBlueGlint = Color(0xFF22E3EE)
+    val DeepTealNebula = Color(0xFF0C6F82)
 
-    val GlassFillDark = Color(0xFF090616).copy(alpha = 0.72f)
-    val GlassFillElevated = Color(0xFF120C27).copy(alpha = 0.76f)
-    val GlassFillDock = Color(0xFF080514).copy(alpha = 0.84f)
-    val GlassFillCard = Color(0xFF0C081C).copy(alpha = 0.64f)
+    val GlassFillDark = Color(0xFF162344).copy(alpha = 0.62f)
+    val GlassFillElevated = Color(0xFF1A284C).copy(alpha = 0.72f)
+    val GlassFillDock = Color(0xFF09102C).copy(alpha = 0.82f)
+    val GlassFillCard = Color(0xFF0E1736).copy(alpha = 0.66f)
 
-    val RimBrightSilver = Color(0xFFE4DEFA).copy(alpha = 0.38f)
-    val RimMidViolet = Color(0xFF6D54A8).copy(alpha = 0.18f)
-    val RimGlowPurple = Color(0xFFB55EFF).copy(alpha = 0.52f)
-    val RimIceCyan = Color(0xFF7DD3FC).copy(alpha = 0.28f)
+    val RimBrightSilver = Color(0xFFDCEBFF).copy(alpha = 0.36f)
+    val RimMidViolet = Color(0xFF5B1EA6).copy(alpha = 0.24f)
+    val RimGlowPurple = Color(0xFFB04BFF).copy(alpha = 0.56f)
+    val RimIceCyan = Color(0xFF22E3EE).copy(alpha = 0.42f)
 
-    val PearlText = Color(0xFFF5F2FF)
-    val LavenderMuted = Color(0xFF9B92B8)
-    val InactiveIcon = Color(0xFFC9C1E3)
+    val PearlText = Color(0xFFF0F6FF)
+    val LavenderMuted = Color(0xFFA5B4CF)
+    val InactiveIcon = Color(0xFFB8C7E0)
 }
 
 fun kalinGlassBorderBrush(
-    brightAlpha: Float = 0.36f,
-    violetAlpha: Float = 0.38f,
-    cyanAlpha: Float = 0.22f
+    brightAlpha: Float = 0.34f,
+    violetAlpha: Float = 0.44f,
+    cyanAlpha: Float = 0.34f
 ): Brush = Brush.linearGradient(
     colorStops = arrayOf(
-        0.0f to Color(0xFFE7E2FF).copy(alpha = brightAlpha),
-        0.35f to Color(0xFF5D4C8A).copy(alpha = 0.16f),
-        0.70f to KalinGlassColors.NeonPurple.copy(alpha = violetAlpha),
+        0.0f to Color(0xFFDCEBFF).copy(alpha = brightAlpha),
+        0.34f to Color(0xFF22E3EE).copy(alpha = cyanAlpha * 0.68f),
+        0.68f to KalinGlassColors.NeonPurple.copy(alpha = violetAlpha),
         1.0f to KalinGlassColors.IceBlueGlint.copy(alpha = cyanAlpha)
     )
 )
 
 fun kalinActivePillBrush(): Brush = Brush.radialGradient(
     colors = listOf(
-        KalinGlassColors.GlowMagenta.copy(alpha = 0.82f),
-        KalinGlassColors.NeonOrchid.copy(alpha = 0.78f),
-        KalinGlassColors.ElectricViolet.copy(alpha = 0.88f),
-        Color(0xFF280B52)
+        KalinGlassColors.NeonPurple.copy(alpha = 0.84f),
+        KalinGlassColors.RoyalIndigo.copy(alpha = 0.86f),
+        KalinGlassColors.DeepTealNebula.copy(alpha = 0.82f),
+        Color(0xFF10193A)
     )
 )
 
 fun kalinPlayOrbBrush(): Brush = Brush.radialGradient(
     colors = listOf(
-        Color(0xFFE9D5FF).copy(alpha = 0.90f),
-        KalinGlassColors.NeonPurple.copy(alpha = 0.95f),
-        KalinGlassColors.RoyalIndigo.copy(alpha = 0.95f),
-        Color(0xFF140D33)
+        KalinGlassColors.IceBlueGlint.copy(alpha = 0.88f),
+        KalinGlassColors.NeonPurple.copy(alpha = 0.92f),
+        KalinGlassColors.RoyalIndigo.copy(alpha = 0.94f),
+        Color(0xFF070B2A)
     )
 )
 
@@ -114,15 +116,15 @@ fun Modifier.kalinGlassSurface(
         brush = Brush.verticalGradient(
             colors = if (highlightGlow) {
                 listOf(
-                    KalinGlassColors.NeonPurple.copy(alpha = 0.20f),
+                    KalinGlassColors.IceBlueGlint.copy(alpha = 0.16f),
                     containerColor,
-                    Color(0xFF060410).copy(alpha = 0.82f)
+                    Color(0xFF1A0D3D).copy(alpha = 0.80f)
                 )
             } else {
                 listOf(
-                    Color(0xFF241B42).copy(alpha = 0.30f),
+                    Color(0xFF233560).copy(alpha = 0.34f),
                     containerColor,
-                    Color(0xFF05030C).copy(alpha = 0.76f)
+                    Color(0xFF070C28).copy(alpha = 0.78f)
                 )
             }
         ),
@@ -188,131 +190,112 @@ fun KalinLiquidBackdrop(
             val w = size.width
             val h = size.height
 
-            // 1. Deep midnight obsidian base gradient
+            // 1. Deep midnight navy base gradient matching the reference atmosphere
             drawRect(
                 brush = Brush.verticalGradient(
                     colorStops = arrayOf(
-                        0.0f to Color(0xFF0A0619),
-                        0.32f to Color(0xFF05030C),
-                        0.68f to Color(0xFF070514),
-                        1.0f to Color(0xFF0C0920)
+                        0.0f to Color(0xFF050922),
+                        0.34f to Color(0xFF070B28),
+                        0.68f to Color(0xFF050A24),
+                        1.0f to Color(0xFF04081D)
                     )
                 )
             )
 
-            // 2. Cosmic violet & indigo atmospheric nebula pools
+            // 2. Top-left soft cosmic purple nebula pool
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        KalinGlassColors.ElectricViolet.copy(alpha = 0.24f * intensity),
+                        Color(0xFF4C1D95).copy(alpha = 0.36f * intensity),
+                        KalinGlassColors.RoyalIndigo.copy(alpha = 0.18f * intensity),
                         Color.Transparent
                     ),
-                    center = Offset(w * 0.18f, h * 0.18f),
-                    radius = w * 0.78f
+                    center = Offset(w * 0.16f, h * 0.16f),
+                    radius = w * 0.86f
                 ),
-                radius = w * 0.78f,
-                center = Offset(w * 0.18f, h * 0.18f)
+                radius = w * 0.86f,
+                center = Offset(w * 0.16f, h * 0.16f)
             )
+            // 3. Right-mid deep teal / electric turquoise nebula glow
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        KalinGlassColors.RoyalIndigo.copy(alpha = 0.20f * intensity),
+                        Color(0xFF0C6F82).copy(alpha = 0.44f * intensity),
+                        Color(0xFF0A4B63).copy(alpha = 0.22f * intensity),
                         Color.Transparent
                     ),
-                    center = Offset(w * 0.86f, h * 0.44f),
+                    center = Offset(w * 0.94f, h * 0.48f),
                     radius = w * 0.72f
                 ),
                 radius = w * 0.72f,
-                center = Offset(w * 0.86f, h * 0.44f)
+                center = Offset(w * 0.94f, h * 0.48f)
             )
+            // 4. Bottom-left cool teal/turquoise atmospheric mist
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        KalinGlassColors.NeonOrchid.copy(alpha = 0.18f * intensity),
+                        Color(0xFF0B5D73).copy(alpha = 0.34f * intensity),
+                        KalinGlassColors.IceBlueGlint.copy(alpha = 0.10f * intensity),
                         Color.Transparent
                     ),
-                    center = Offset(w * 0.50f, h * 0.90f),
-                    radius = w * 0.80f
+                    center = Offset(w * 0.10f, h * 0.82f),
+                    radius = w * 0.76f
                 ),
-                radius = w * 0.80f,
-                center = Offset(w * 0.50f, h * 0.90f)
+                radius = w * 0.76f,
+                center = Offset(w * 0.10f, h * 0.82f)
+            )
+            // 5. Bottom-right rich neon orchid purple nebula glow
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        Color(0xFF6B21A8).copy(alpha = 0.46f * intensity),
+                        KalinGlassColors.NeonPurple.copy(alpha = 0.22f * intensity),
+                        Color.Transparent
+                    ),
+                    center = Offset(w * 0.88f, h * 0.84f),
+                    radius = w * 0.82f
+                ),
+                radius = w * 0.82f,
+                center = Offset(w * 0.88f, h * 0.84f)
             )
 
-            // 3. Swirling dark liquid-silk ribbons with specular violet rim glints
+            // 6. Soft liquid-silk ribbons with subtle turquoise & purple glints
             val ribbonA = Path().apply {
                 moveTo(-w * 0.1f, h * 0.24f)
-                cubicTo(w * 0.28f, h * 0.04f, w * 0.58f, h * 0.42f, w * 1.15f, h * 0.18f)
+                cubicTo(w * 0.28f, h * 0.06f, w * 0.58f, h * 0.40f, w * 1.15f, h * 0.20f)
             }
             drawPath(
                 path = ribbonA,
                 brush = Brush.linearGradient(
                     colors = listOf(
-                        KalinGlassColors.NeonOrchid.copy(alpha = 0.20f * intensity),
-                        KalinGlassColors.ElectricViolet.copy(alpha = 0.10f * intensity),
-                        KalinGlassColors.IceBlueGlint.copy(alpha = 0.14f * intensity)
+                        Color(0xFF4C1D95).copy(alpha = 0.18f * intensity),
+                        Color(0xFF0A4B63).copy(alpha = 0.14f * intensity),
+                        KalinGlassColors.IceBlueGlint.copy(alpha = 0.12f * intensity)
                     )
                 ),
                 style = Stroke(width = w * 0.26f)
             )
-            drawPath(
-                path = ribbonA,
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        Color(0xFFE9D5FF).copy(alpha = 0.22f * intensity),
-                        KalinGlassColors.NeonPurple.copy(alpha = 0.05f * intensity),
-                        Color(0xFF93C5FD).copy(alpha = 0.16f * intensity)
-                    )
-                ),
-                style = Stroke(width = 3.5f)
-            )
 
             val ribbonB = Path().apply {
-                moveTo(-w * 0.12f, h * 0.62f)
-                cubicTo(w * 0.34f, h * 0.84f, w * 0.64f, h * 0.42f, w * 1.12f, h * 0.72f)
+                moveTo(-w * 0.12f, h * 0.64f)
+                cubicTo(w * 0.34f, h * 0.86f, w * 0.66f, h * 0.44f, w * 1.12f, h * 0.74f)
             }
             drawPath(
                 path = ribbonB,
                 brush = Brush.linearGradient(
                     colors = listOf(
-                        Color(0xFF1D1038).copy(alpha = 0.55f * intensity),
-                        KalinGlassColors.NeonPurple.copy(alpha = 0.22f * intensity),
-                        KalinGlassColors.RoyalIndigo.copy(alpha = 0.18f * intensity)
+                        Color(0xFF0A4B63).copy(alpha = 0.22f * intensity),
+                        Color(0xFF3B1270).copy(alpha = 0.24f * intensity),
+                        KalinGlassColors.NeonPurple.copy(alpha = 0.16f * intensity)
                     )
                 ),
-                style = Stroke(width = w * 0.34f)
-            )
-            drawPath(
-                path = ribbonB,
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        KalinGlassColors.GlowMagenta.copy(alpha = 0.14f * intensity),
-                        Color(0xFFE9D5FF).copy(alpha = 0.24f * intensity),
-                        Color.Transparent
-                    )
-                ),
-                style = Stroke(width = 2.8f)
+                style = Stroke(width = w * 0.32f)
             )
 
-            val ribbonC = Path().apply {
-                moveTo(w * 0.1f, -h * 0.05f)
-                cubicTo(w * 0.75f, h * 0.32f, w * 0.18f, h * 0.68f, w * 0.92f, h * 1.05f)
-            }
-            drawPath(
-                path = ribbonC,
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        Color.Transparent,
-                        Color(0xFF3B1A70).copy(alpha = 0.22f * intensity),
-                        Color.Transparent
-                    )
-                ),
-                style = Stroke(width = w * 0.22f)
-            )
-
-            // 4. Fine cosmic starlight dust
+            // 7. Subtle cosmic starlight dust
             stars.forEach { (fx, fy, r) ->
                 drawCircle(
-                    color = Color(0xFFECE7FF).copy(alpha = 0.28f * intensity),
+                    color = Color(0xFFDCEBFF).copy(alpha = 0.22f * intensity),
                     radius = r * density,
                     center = Offset(w * fx, h * fy)
                 )
@@ -332,9 +315,9 @@ fun KalinWaveformSeekBar(
     isPlaying: Boolean,
     modifier: Modifier = Modifier,
     barCount: Int = 58,
-    playedColor: Color = KalinGlassColors.PearlText,
-    unplayedColor: Color = Color(0xFF5D5678).copy(alpha = 0.55f),
-    glowColor: Color = KalinGlassColors.NeonPurple,
+    playedColor: Color = KalinGlassColors.IceBlueGlint,
+    unplayedColor: Color = Color(0xFF4E5D83).copy(alpha = 0.58f),
+    glowColor: Color = KalinGlassColors.IceBlueGlint,
     semanticsLabel: String = "Playback position"
 ) {
     val haptics = LocalHapticFeedback.current
@@ -405,18 +388,18 @@ fun KalinWaveformSeekBar(
         val barWidth = (slot * 0.48f).coerceIn(2.dp.toPx(), 4.dp.toPx())
         val corner = CornerRadius(barWidth / 2f, barWidth / 2f)
 
-        // Subtle aura glow around the active playhead
+        // Glowing electric turquoise aura around the active playhead
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    glowColor.copy(alpha = if (isPlaying) 0.42f else 0.22f),
-                    KalinGlassColors.IceBlueGlint.copy(alpha = 0.14f),
+                    glowColor.copy(alpha = if (isPlaying) 0.50f else 0.30f),
+                    KalinGlassColors.NeonPurple.copy(alpha = 0.16f),
                     Color.Transparent
                 ),
                 center = Offset(playheadX, centerY),
-                radius = 28.dp.toPx()
+                radius = 30.dp.toPx()
             ),
-            radius = 28.dp.toPx(),
+            radius = 30.dp.toPx(),
             center = Offset(playheadX, centerY)
         )
 
@@ -428,8 +411,8 @@ fun KalinWaveformSeekBar(
             val nearPlayhead = abs(frac - progress) < 0.045f
 
             val color = when {
-                nearPlayhead -> KalinGlassColors.PearlText
-                isPlayed -> playedColor.copy(alpha = 0.90f)
+                nearPlayhead -> Color(0xFFC8FBFF)
+                isPlayed -> playedColor.copy(alpha = 0.94f)
                 else -> unplayedColor
             }
             drawRoundRect(
@@ -440,11 +423,17 @@ fun KalinWaveformSeekBar(
             )
         }
 
-        // Crisp glowing playhead vertical needle
+        // Crisp glowing turquoise-white playhead vertical needle
         drawRoundRect(
-            color = KalinGlassColors.PearlText,
-            topLeft = Offset(playheadX - 1.5.dp.toPx(), centerY - h * 0.42f),
-            size = Size(3.dp.toPx(), h * 0.84f),
+            color = KalinGlassColors.IceBlueGlint.copy(alpha = 0.55f),
+            topLeft = Offset(playheadX - 3.dp.toPx(), centerY - h * 0.45f),
+            size = Size(6.dp.toPx(), h * 0.90f),
+            cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
+        )
+        drawRoundRect(
+            color = Color(0xFFE6FEFF),
+            topLeft = Offset(playheadX - 1.5.dp.toPx(), centerY - h * 0.44f),
+            size = Size(3.dp.toPx(), h * 0.88f),
             cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx())
         )
     }
