@@ -166,142 +166,18 @@ fun Modifier.kalinNeonAura(
 }
 
 /**
- * Full-screen liquid obsidian cosmic purple backdrop with glossy silk wave ribbons and subtle starlight.
+ * Full-screen HD liquid holographic silk + floating NEON ORBIT backdrop shared across
+ * Home, Search, Library, and the Full Player.
  */
 @Composable
 fun KalinLiquidBackdrop(
     modifier: Modifier = Modifier,
     intensity: Float = 1f
 ) {
-    val stars = remember {
-        listOf(
-            Triple(0.08f, 0.12f, 1.3f), Triple(0.22f, 0.06f, 0.9f), Triple(0.41f, 0.16f, 1.4f),
-            Triple(0.67f, 0.09f, 1.0f), Triple(0.84f, 0.14f, 1.6f), Triple(0.93f, 0.28f, 0.8f),
-            Triple(0.14f, 0.34f, 1.1f), Triple(0.32f, 0.29f, 0.8f), Triple(0.56f, 0.26f, 1.2f),
-            Triple(0.76f, 0.39f, 1.0f), Triple(0.05f, 0.54f, 1.5f), Triple(0.27f, 0.48f, 0.9f),
-            Triple(0.49f, 0.55f, 1.1f), Triple(0.88f, 0.52f, 1.3f), Triple(0.18f, 0.69f, 0.8f),
-            Triple(0.63f, 0.64f, 1.5f), Triple(0.81f, 0.72f, 1.0f), Triple(0.36f, 0.78f, 1.2f),
-            Triple(0.11f, 0.88f, 1.1f), Triple(0.54f, 0.91f, 1.4f), Triple(0.90f, 0.86f, 0.9f)
-        )
-    }
-
-    Box(modifier = modifier.fillMaxSize()) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-
-            // 1. Deep midnight navy base gradient matching the reference atmosphere
-            drawRect(
-                brush = Brush.verticalGradient(
-                    colorStops = arrayOf(
-                        0.0f to Color(0xFF050922),
-                        0.34f to Color(0xFF070B28),
-                        0.68f to Color(0xFF050A24),
-                        1.0f to Color(0xFF04081D)
-                    )
-                )
-            )
-
-            // 2. Top-left soft cosmic purple nebula pool
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color(0xFF4C1D95).copy(alpha = 0.36f * intensity),
-                        KalinGlassColors.RoyalIndigo.copy(alpha = 0.18f * intensity),
-                        Color.Transparent
-                    ),
-                    center = Offset(w * 0.16f, h * 0.16f),
-                    radius = w * 0.86f
-                ),
-                radius = w * 0.86f,
-                center = Offset(w * 0.16f, h * 0.16f)
-            )
-            // 3. Right-mid deep teal / electric turquoise nebula glow
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color(0xFF0C6F82).copy(alpha = 0.44f * intensity),
-                        Color(0xFF0A4B63).copy(alpha = 0.22f * intensity),
-                        Color.Transparent
-                    ),
-                    center = Offset(w * 0.94f, h * 0.48f),
-                    radius = w * 0.72f
-                ),
-                radius = w * 0.72f,
-                center = Offset(w * 0.94f, h * 0.48f)
-            )
-            // 4. Bottom-left cool teal/turquoise atmospheric mist
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color(0xFF0B5D73).copy(alpha = 0.34f * intensity),
-                        KalinGlassColors.IceBlueGlint.copy(alpha = 0.10f * intensity),
-                        Color.Transparent
-                    ),
-                    center = Offset(w * 0.10f, h * 0.82f),
-                    radius = w * 0.76f
-                ),
-                radius = w * 0.76f,
-                center = Offset(w * 0.10f, h * 0.82f)
-            )
-            // 5. Bottom-right rich neon orchid purple nebula glow
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color(0xFF6B21A8).copy(alpha = 0.46f * intensity),
-                        KalinGlassColors.NeonPurple.copy(alpha = 0.22f * intensity),
-                        Color.Transparent
-                    ),
-                    center = Offset(w * 0.88f, h * 0.84f),
-                    radius = w * 0.82f
-                ),
-                radius = w * 0.82f,
-                center = Offset(w * 0.88f, h * 0.84f)
-            )
-
-            // 6. Soft liquid-silk ribbons with subtle turquoise & purple glints
-            val ribbonA = Path().apply {
-                moveTo(-w * 0.1f, h * 0.24f)
-                cubicTo(w * 0.28f, h * 0.06f, w * 0.58f, h * 0.40f, w * 1.15f, h * 0.20f)
-            }
-            drawPath(
-                path = ribbonA,
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        Color(0xFF4C1D95).copy(alpha = 0.18f * intensity),
-                        Color(0xFF0A4B63).copy(alpha = 0.14f * intensity),
-                        KalinGlassColors.IceBlueGlint.copy(alpha = 0.12f * intensity)
-                    )
-                ),
-                style = Stroke(width = w * 0.26f)
-            )
-
-            val ribbonB = Path().apply {
-                moveTo(-w * 0.12f, h * 0.64f)
-                cubicTo(w * 0.34f, h * 0.86f, w * 0.66f, h * 0.44f, w * 1.12f, h * 0.74f)
-            }
-            drawPath(
-                path = ribbonB,
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        Color(0xFF0A4B63).copy(alpha = 0.22f * intensity),
-                        Color(0xFF3B1270).copy(alpha = 0.24f * intensity),
-                        KalinGlassColors.NeonPurple.copy(alpha = 0.16f * intensity)
-                    )
-                ),
-                style = Stroke(width = w * 0.32f)
-            )
-
-            // 7. Subtle cosmic starlight dust
-            stars.forEach { (fx, fy, r) ->
-                drawCircle(
-                    color = Color(0xFFDCEBFF).copy(alpha = 0.22f * intensity),
-                    radius = r * density,
-                    center = Offset(w * fx, h * fy)
-                )
-            }
-        }
-    }
+    KalinLiquidHolographicBackdrop(
+        modifier = modifier,
+        intensity = intensity
+    )
 }
 
 /**

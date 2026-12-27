@@ -185,9 +185,15 @@ fun Modifier.kalinSmokedDockCapsule(): Modifier = this.drawBehind {
 fun KalinVortexNavRing(
     modifier: Modifier = Modifier
 ) {
-    val phase = rememberVortexPhase(durationMillis = 4800)
+    val clockState = LocalKalinFrameMillis.current
+    val fallbackPhase = if (clockState == null) rememberVortexPhase(durationMillis = 4800) else 0f
 
     Canvas(modifier = modifier) {
+        val phase = if (clockState != null) {
+            computeKalinAngle(clockState.value, 2640)
+        } else {
+            fallbackPhase
+        }
         val cx = size.width / 2f
         val cy = size.height / 2f
         val r = minOf(size.width, size.height) * 0.44f
@@ -266,7 +272,13 @@ fun KalinVortexPlayPauseOrb(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val phase = rememberVortexPhase(durationMillis = if (isPlaying) 4200 else 7800)
+    val clockState = LocalKalinFrameMillis.current
+    val fallbackPhase = if (clockState == null) {
+        rememberVortexPhase(durationMillis = if (isPlaying) 4200 else 7800)
+    } else {
+        0f
+    }
+    val orbDurationMs = if (isPlaying) 2310 else 4290
     val interactionSource = remember { MutableInteractionSource() }
 
     Box(
@@ -281,6 +293,11 @@ fun KalinVortexPlayPauseOrb(
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
+            val phase = if (clockState != null) {
+                computeKalinAngle(clockState.value, orbDurationMs)
+            } else {
+                fallbackPhase
+            }
             val cx = size.width / 2f
             val cy = size.height / 2f
             val r = minOf(size.width, size.height) * 0.46f
@@ -657,7 +674,8 @@ fun KalinSongPlayOrb(
     onClick: (() -> Unit)? = null,
     orbSize: Dp = 40.dp
 ) {
-    val phase = rememberVortexPhase(durationMillis = 5200)
+    val clockState = LocalKalinFrameMillis.current
+    val fallbackPhase = if (clockState == null) rememberVortexPhase(durationMillis = 5200) else 0f
     val clickMod = if (onClick != null) {
         Modifier.clickable(
             role = Role.Button,
@@ -675,6 +693,11 @@ fun KalinSongPlayOrb(
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.size(orbSize)) {
+            val phase = if (clockState != null) {
+                computeKalinAngle(clockState.value, 2860)
+            } else {
+                fallbackPhase
+            }
             val cx = size.width / 2f
             val cy = size.height / 2f
             val r = minOf(size.width, size.height) * 0.46f

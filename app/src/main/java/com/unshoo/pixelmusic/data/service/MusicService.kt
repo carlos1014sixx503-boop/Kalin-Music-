@@ -14,7 +14,10 @@ import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
+import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
@@ -1220,7 +1223,21 @@ class MusicService : MediaSessionService() {
                 .equals("youtube", ignoreCase = true)
             val isBotBlocked = isYouTube && com.unshoo.pixelmusic.data.youtube.YouTubeStreamDataSource.isBotBlockError(error)
             val skipLimit = if (isYouTube) 2 else maxConsecutivePlaybackErrors
-            if (!isBotBlocked && player.hasNextMediaItem() && consecutivePlaybackErrors < skipLimit) {
+            if (isBotBlocked) {
+                consecutivePlaybackErrors = 0
+                player.playWhenReady = false
+                val now = SystemClock.elapsedRealtime()
+                if (now - lastBotBlockToastElapsedMs > 12_000L) {
+                    lastBotBlockToastElapsedMs = now
+                    Handler(Looper.getMainLooper()).post {
+                        Toast.makeText(
+                            applicationContext,
+                            "YouTube bloqueó temporalmente esta red/IP (LOGIN_REQUIRED). Prueba en otra red o en tu teléfono físico.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            } else if (player.hasNextMediaItem() && consecutivePlaybackErrors < skipLimit) {
                 consecutivePlaybackErrors++
                 player.seekToNextMediaItem()
                 player.prepare()
@@ -1228,6 +1245,7 @@ class MusicService : MediaSessionService() {
                 consecutivePlaybackErrors = 0
             }
         }
+        private var lastBotBlockToastElapsedMs: Long = 0L
     }
 
     /** Applies the user's playback speed to [player], preserving pitch (time-stretch). */
