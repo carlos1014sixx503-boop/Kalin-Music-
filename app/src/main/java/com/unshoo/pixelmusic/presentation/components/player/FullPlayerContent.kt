@@ -115,8 +115,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.ui.platform.testTag
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.unshoo.pixelmusic.presentation.components.PlaylistBottomSheet
+import com.unshoo.pixelmusic.presentation.components.TimerOptionsBottomSheet
 import com.unshoo.pixelmusic.presentation.viewmodel.AudioBookmarksViewModel
+import com.unshoo.pixelmusic.presentation.viewmodel.KalinDownloadUiState
+import com.unshoo.pixelmusic.presentation.viewmodel.KalinPlayerOptionsViewModel
+import com.unshoo.pixelmusic.presentation.viewmodel.PlaylistViewModel
+import kotlinx.collections.immutable.persistentListOf
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.runtime.derivedStateOf
@@ -265,8 +273,34 @@ fun FullPlayerContent(
     var showLyricsSheet by remember { mutableStateOf(false) }
     var showArtistPicker by rememberSaveable { mutableStateOf(false) }
     var showSaveBookmarkDialog by rememberSaveable { mutableStateOf(false) }
+    var showKalinOptionsMenu by remember { mutableStateOf(false) }
+    var showAddToPlaylistSheet by remember { mutableStateOf(false) }
+    var showSongDetailsDialog by remember { mutableStateOf(false) }
+    var showTimerOptionsSheet by remember { mutableStateOf(false) }
+    var showLyricsOffsetDialog by remember { mutableStateOf(false) }
+    var relatedSheetState by remember { mutableStateOf<Pair<String, String>?>(null) }
     val bookmarksViewModel: AudioBookmarksViewModel = hiltViewModel()
-    
+    val optionsViewModel: KalinPlayerOptionsViewModel = hiltViewModel()
+    val playlistViewModel: PlaylistViewModel = hiltViewModel()
+
+    val dislikedSongIds by optionsViewModel.dislikedSongIds.collectAsStateWithLifecycle()
+    val downloadStates by optionsViewModel.downloadStates.collectAsStateWithLifecycle()
+    val isLoadingRadio by optionsViewModel.isLoadingRadio.collectAsStateWithLifecycle()
+    val isLoadingRelated by optionsViewModel.isLoadingRelated.collectAsStateWithLifecycle()
+    val relatedSongs by optionsViewModel.relatedSongs.collectAsStateWithLifecycle()
+    val relatedError by optionsViewModel.relatedError.collectAsStateWithLifecycle()
+    val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
+    val activeTimerValueDisplay by playerViewModel.activeTimerValueDisplay.collectAsStateWithLifecycle()
+    val activeTimerDurationMinutes by playerViewModel.activeTimerDurationMinutes.collectAsStateWithLifecycle()
+    val playCount by playerViewModel.playCount.collectAsStateWithLifecycle()
+    val isEndOfTrackTimerActive by playerViewModel.isEndOfTrackTimerActive.collectAsStateWithLifecycle()
+
+    LaunchedEffect(showKalinOptionsMenu, song.id) {
+        if (showKalinOptionsMenu) {
+            optionsViewModel.refreshDownloadState(song)
+        }
+    }
+
     val lyricsSearchUiState by playerViewModel.lyricsSearchUiState.collectAsStateWithLifecycle()
 
     val fullPlayerSlice by playerViewModel.fullPlayerSlice.collectAsStateWithLifecycle()
@@ -749,6 +783,7 @@ fun FullPlayerContent(
                     onCollapse = onCollapse,
                     onBookmarkClick = { showSaveBookmarkDialog = true },
                     onQueueClick = onSongMetadataQueueClick,
+                    onMoreOptionsClick = { showKalinOptionsMenu = true },
                     onAlbumClick = {
                         playerViewModel.triggerAlbumNavigationFromPlayer(song.albumId)
                     },
@@ -821,6 +856,204 @@ fun FullPlayerContent(
                 playerViewModel.triggerArtistNavigationFromPlayer(artist.id)
                 showArtistPicker = false
             }
+        )
+    }
+
+    val currentDownloadState = downloadStates[song.id] ?: KalinDownloadUiState.Idle
+    val activeTimerLabel = when {
+        isEndOfTrackTimerActive -> "Fin de pista"
+        !activeTimerValueDisplay.isNullOrBlank() -> activeTimerValueDisplay
+        playCount > 0f -> "${playCount.toInt()} rep."
+        else -> null
+    }
+
+    KalinPlayerOptionsMenuOverlay(
+        visible = showKalinOptionsMenu,
+        song = song,
+        isFavorite = isFavoriteProvider(),
+        isDisliked = song.id in dislikedSongIds,
+        isLoadingRadio = isLoadingRadio,
+        downloadState = currentDownloadState,
+        activeTimerLabel = activeTimerLabel,
+        lyricsOffsetMs = lyricsSyncOffset,
+        onDismiss = { showKalinOptionsMenu = false },
+        onLikeClick = {
+            onFavoriteToggle()
+        },
+        onDislikeClick = {
+            val nowDisliked = optionsViewModel.toggleDislike(song)
+            if (nowDisliked) {
+                if (isFavoriteProvider()) {
+                    onFavoriteToggle()
+                }
+                playerViewModel.sendToast("Marcada como No me gusta")
+                showKalinOptionsMenu = false
+                onNext()
+            } else {
+                playerViewModel.sendToast("Se quitó No me gusta")
+            }
+        },
+        onShareClick = {
+            showKalinOptionsMenu = false
+            optionsViewModel.shareSong(context, song)
+        },
+        onRevertOriginalClick = {
+            showKalinOptionsMenu = false
+            optionsViewModel.revertToOriginal(song) {
+                playerViewModel.setLyricsSyncOffset(song.id, 0)
+                playerViewModel.resetLyricsForCurrentSong()
+            }
+        },
+        onAddToPlaylistClick = {
+            showKalinOptionsMenu = false
+            showAddToPlaylistSheet = true
+        },
+        onStartRadioClick = {
+            optionsViewModel.startRadio(song, currentPlaybackQueue) { radioTracks ->
+                radioTracks.asReversed().forEach { track ->
+                    playerViewModel.addSongNextToQueue(track)
+                }
+                showKalinOptionsMenu = false
+            }
+        },
+        onPlayNextClick = {
+            playerViewModel.addSongNextToQueue(song)
+            playerViewModel.sendToast("Se reproducirá a continuación")
+            showKalinOptionsMenu = false
+        },
+        onAddToQueueClick = {
+            playerViewModel.addSongToQueue(song)
+            playerViewModel.sendToast("Agregada a la cola")
+            showKalinOptionsMenu = false
+        },
+        onDownloadClick = {
+            optionsViewModel.downloadSong(song)
+        },
+        onRemoveFromCacheClick = {
+            optionsViewModel.removeFromCache(song)
+        },
+        onOpenAlbumClick = {
+            showKalinOptionsMenu = false
+            if (song.albumId > 0L) {
+                playerViewModel.triggerAlbumNavigationFromPlayer(song.albumId)
+            } else {
+                val label = song.album.ifBlank { song.title }
+                relatedSheetState = "Álbum" to label
+                optionsViewModel.fetchRelatedTracks("${song.displayArtist} ${song.album}".trim())
+            }
+        },
+        onOpenArtistClick = {
+            showKalinOptionsMenu = false
+            if (currentSongArtists.size > 1) {
+                showArtistPicker = true
+            } else {
+                val localArtistId = currentSongArtists.firstOrNull { it.id > 0L }?.id ?: song.artistId
+                if (localArtistId > 0L) {
+                    playerViewModel.triggerArtistNavigationFromPlayer(localArtistId)
+                } else {
+                    relatedSheetState = "Artista" to song.displayArtist
+                    optionsViewModel.fetchRelatedTracks(song.displayArtist)
+                }
+            }
+        },
+        onSongInfoClick = {
+            showKalinOptionsMenu = false
+            showSongDetailsDialog = true
+        },
+        onSleepTimerClick = {
+            showKalinOptionsMenu = false
+            showTimerOptionsSheet = true
+        },
+        onLyricsOffsetClick = {
+            showKalinOptionsMenu = false
+            showLyricsOffsetDialog = true
+        },
+        onCopyLogClick = {
+            showKalinOptionsMenu = false
+            optionsViewModel.copyDiagnosticLog(
+                song = song,
+                positionMs = currentPositionProvider(),
+                durationMs = totalDurationValue,
+                isPlaying = isPlayingProvider(),
+                isBuffering = playerViewModel.stablePlayerState.value.isBuffering,
+                repeatMode = repeatMode,
+                isShuffleEnabled = isShuffleEnabled,
+                lyricsOffsetMs = lyricsSyncOffset,
+                queueSourceName = currentQueueSourceName,
+                sampleRate = playbackAudioMetadata.sampleRate,
+                bitrate = playbackAudioMetadata.bitrate,
+                mimeType = playbackAudioMetadata.mimeType
+            )
+        }
+    )
+
+    if (showAddToPlaylistSheet) {
+        PlaylistBottomSheet(
+            playlistUiState = playlistUiState,
+            songs = persistentListOf(song),
+            onDismiss = { showAddToPlaylistSheet = false },
+            bottomBarHeight = 0.dp,
+            playerViewModel = playerViewModel
+        )
+    }
+
+    if (showSongDetailsDialog) {
+        KalinSongInfoDialog(
+            song = song,
+            queueSourceName = currentQueueSourceName,
+            sampleRate = playbackAudioMetadata.sampleRate,
+            bitrate = playbackAudioMetadata.bitrate,
+            mimeType = playbackAudioMetadata.mimeType,
+            downloadState = currentDownloadState,
+            youTubeVideoId = optionsViewModel.extractYouTubeVideoId(song),
+            onDismiss = { showSongDetailsDialog = false }
+        )
+    }
+
+    if (showTimerOptionsSheet) {
+        TimerOptionsBottomSheet(
+            onPlayCounter = playerViewModel::playCounted,
+            activeTimerValueDisplay = activeTimerValueDisplay,
+            activeTimerDurationMinutes = activeTimerDurationMinutes,
+            playCount = playCount,
+            isEndOfTrackTimerActive = isEndOfTrackTimerActive,
+            onDismiss = { showTimerOptionsSheet = false },
+            onCancelCountedPlay = playerViewModel::cancelCountedPlay,
+            onSetPredefinedTimer = { minutes -> playerViewModel.setSleepTimer(minutes) },
+            onSetEndOfTrackTimer = { enable -> playerViewModel.setEndOfTrackTimer(enable) },
+            onOpenCustomTimePicker = {},
+            onCancelTimer = { playerViewModel.cancelSleepTimer() }
+        )
+    }
+
+    if (showLyricsOffsetDialog) {
+        KalinLyricsOffsetDialog(
+            songTitle = song.title,
+            offsetMillis = lyricsSyncOffset,
+            onOffsetChange = { offset ->
+                playerViewModel.setLyricsSyncOffset(song.id, offset)
+            },
+            onDismiss = { showLyricsOffsetDialog = false }
+        )
+    }
+
+    relatedSheetState?.let { (header, subtitle) ->
+        KalinRelatedTracksSheet(
+            headerLabel = header,
+            subtitle = subtitle,
+            songs = relatedSongs,
+            isLoading = isLoadingRelated,
+            errorMessage = relatedError,
+            onSongSelected = { selected, list ->
+                playerViewModel.showAndPlaySong(
+                    song = selected,
+                    contextSongs = list,
+                    queueName = "$header: $subtitle",
+                    indexInQueue = list.indexOf(selected).takeIf { it >= 0 }
+                )
+                relatedSheetState = null
+            },
+            onDismiss = { relatedSheetState = null }
         )
     }
 }
@@ -1211,6 +1444,7 @@ private fun FullPlayerPortraitReferenceContent(
     onCollapse: () -> Unit,
     onBookmarkClick: () -> Unit,
     onQueueClick: () -> Unit,
+    onMoreOptionsClick: () -> Unit,
     onAlbumClick: () -> Unit,
     onSwipeNext: () -> Unit,
     onSwipePrevious: () -> Unit,
@@ -1287,7 +1521,7 @@ private fun FullPlayerPortraitReferenceContent(
                         Row(
                             modifier = Modifier
                                 .weight(1f, fill = false)
-                                .padding(horizontal = 10.dp)
+                                .padding(horizontal = 6.dp)
                                 .clip(RoundedCornerShape(999.dp))
                                 .background(Color(0xFF141F3E).copy(alpha = 0.56f))
                                 .border(
@@ -1295,7 +1529,7 @@ private fun FullPlayerPortraitReferenceContent(
                                     color = Color(0xFFDCEBFF).copy(alpha = 0.18f),
                                     shape = RoundedCornerShape(999.dp)
                                 )
-                                .padding(horizontal = 14.dp, vertical = 6.dp),
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
@@ -1324,7 +1558,7 @@ private fun FullPlayerPortraitReferenceContent(
                     }
 
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
@@ -1351,6 +1585,21 @@ private fun FullPlayerPortraitReferenceContent(
                             Icon(
                                 painter = painterResource(R.drawable.rounded_queue_music_24),
                                 contentDescription = stringResource(R.string.presentation_batch_g_player_cd_queue),
+                                tint = KalinGlassColors.PearlText,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .kalinNeonGlassOrb(angleDegrees = topOverlayAngle + 270f)
+                                .testTag("player_more_options_button")
+                                .clickable(onClick = onMoreOptionsClick),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.MoreVert,
+                                contentDescription = "Más opciones",
                                 tint = KalinGlassColors.PearlText,
                                 modifier = Modifier.size(22.dp)
                             )
