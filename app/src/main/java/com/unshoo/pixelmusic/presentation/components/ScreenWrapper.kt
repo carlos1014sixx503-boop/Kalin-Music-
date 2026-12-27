@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.presentation.components
+package com.unshoo.pixelmusic.presentation.components
 
 import androidx.annotation.OptIn
 import androidx.compose.animation.core.animateFloatAsState
@@ -11,12 +11,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.Modifier
@@ -103,10 +106,35 @@ fun ScreenWrapper(
         label = "dimAlpha"
     )
 
+    // Frame-clock-driven entrance animation so screen & tab transitions still animate smoothly
+    // even when the device has ANIMATOR_DURATION_SCALE = 0 or "Remove animations" enabled.
+    val entranceProgress = remember(myEntry?.id) { mutableFloatStateOf(0f) }
+    LaunchedEffect(myEntry?.id, isResumed) {
+        if (!isResumed) return@LaunchedEffect
+        val durationNanos = 320_000_000L
+        var startNanos = -1L
+        entranceProgress.floatValue = 0f
+        while (entranceProgress.floatValue < 1f) {
+            withFrameNanos { frameNanos ->
+                if (startNanos < 0L) startNanos = frameNanos
+                val rawT = ((frameNanos - startNanos).toFloat() / durationNanos.toFloat()).coerceIn(0f, 1f)
+                // Smooth cubic ease-out
+                val inv = 1f - rawT
+                entranceProgress.floatValue = 1f - inv * inv * inv
+            }
+        }
+    }
+
     Box(
         modifier = modifier
             .fillMaxSize()
             .graphicsLayer {
+                val p = entranceProgress.floatValue
+                alpha = 0.35f + 0.65f * p
+                val scale = 0.94f + 0.06f * p
+                scaleX = scale
+                scaleY = scale
+                translationY = (1f - p) * 28.dp.toPx()
                 compositingStrategy = if (shouldRunDepthEffects) {
                     CompositingStrategy.Offscreen
                 } else {

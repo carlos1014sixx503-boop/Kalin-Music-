@@ -15,8 +15,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
+import kotlinx.coroutines.isActive
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
@@ -53,21 +60,65 @@ object KalinIridescentColors {
 }
 
 /**
- * Slow continuous angle for sweeping prismatic rim lights around 3D glass icons and cards.
+ * Shared frame clock in elapsed milliseconds driven directly by Choreographer (withFrameNanos).
+ * Unlike rememberInfiniteTransition, this keeps spinning animations alive even when the device
+ * has Animator duration scale = 0, "Remove animations", or aggressive battery-saver throttling.
+ */
+val LocalKalinFrameMillis = compositionLocalOf<State<Long>?> { null }
+
+@Composable
+fun ProvideKalinAnimationClock(content: @Composable () -> Unit) {
+    val elapsedMsState = remember { mutableLongStateOf(0L) }
+    LaunchedEffect(Unit) {
+        var lastFrameNanos = -1L
+        while (isActive) {
+            withFrameNanos { frameNanos ->
+                if (lastFrameNanos >= 0L) {
+                    val deltaMs = ((frameNanos - lastFrameNanos) / 1_000_000L).coerceIn(0L, 64L)
+                    elapsedMsState.longValue += deltaMs
+                }
+                lastFrameNanos = frameNanos
+            }
+        }
+    }
+    CompositionLocalProvider(LocalKalinFrameMillis provides elapsedMsState) {
+        content()
+    }
+}
+
+@Composable
+fun rememberKalinFrameAngle(durationMillis: Int): Float {
+    val safeDuration = durationMillis.coerceIn(1200, 12000).toLong()
+    val sharedClock = LocalKalinFrameMillis.current
+    if (sharedClock != null) {
+        val elapsedMs = sharedClock.value
+        return ((elapsedMs % safeDuration).toFloat() / safeDuration.toFloat()) * 360f
+    }
+    val localElapsedMs = remember { mutableLongStateOf(0L) }
+    LaunchedEffect(Unit) {
+        var lastFrameNanos = -1L
+        while (isActive) {
+            withFrameNanos { frameNanos ->
+                if (lastFrameNanos >= 0L) {
+                    val deltaMs = ((frameNanos - lastFrameNanos) / 1_000_000L).coerceIn(0L, 64L)
+                    localElapsedMs.longValue += deltaMs
+                }
+                lastFrameNanos = frameNanos
+            }
+        }
+    }
+    val elapsedMs = localElapsedMs.longValue
+    return ((elapsedMs % safeDuration).toFloat() / safeDuration.toFloat()) * 360f
+}
+
+/**
+ * Continuous angle for sweeping prismatic rim lights around 3D glass orbs, icons, chips, and cards.
+ * Uses the Choreographer frame clock directly so animations never freeze when system scale is 0.
  */
 @Composable
 fun rememberIridescentSweepAngle(durationMillis: Int = 9000): Float {
-    val transition = rememberInfiniteTransition(label = "iridescentSweep")
-    val angle by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = durationMillis, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "iridescentAngle"
-    )
-    return angle
+    val crispDuration = (durationMillis * 0.45f).toInt().coerceIn(2600, 5200)
+    return rememberKalinFrameAngle(durationMillis = crispDuration)
 }
 
 /**

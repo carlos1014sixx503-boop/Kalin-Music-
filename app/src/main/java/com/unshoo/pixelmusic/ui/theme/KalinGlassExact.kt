@@ -61,17 +61,8 @@ object KalinExactTokens {
 
 @Composable
 fun rememberVortexPhase(durationMillis: Int = 5400): Float {
-    val transition = rememberInfiniteTransition(label = "kalinVortexPhase")
-    val phase by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = durationMillis, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "kalinVortexAngle"
-    )
-    return phase
+    val crispDuration = (durationMillis * 0.55f).toInt().coerceIn(2000, 4800)
+    return rememberKalinFrameAngle(durationMillis = crispDuration)
 }
 
 /**

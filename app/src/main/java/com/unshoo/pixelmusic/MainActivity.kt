@@ -136,6 +136,7 @@ import com.unshoo.pixelmusic.presentation.viewmodel.MainViewModel
 import com.unshoo.pixelmusic.presentation.viewmodel.PlayerViewModel
 import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
 import com.unshoo.pixelmusic.ui.theme.PixelPlayerTheme
+import com.unshoo.pixelmusic.ui.theme.ProvideKalinAnimationClock
 import com.unshoo.pixelmusic.ui.theme.kalinGlassBorderBrush
 import com.unshoo.pixelmusic.ui.theme.kalinIridescentRimBrush
 import com.unshoo.pixelmusic.ui.theme.kalinSmokedDockCapsule
@@ -344,6 +345,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            ProvideKalinAnimationClock {
             PixelPlayerTheme(
                 darkTheme = useDarkTheme,
                 colorSchemePairOverride = appWideNowPlayingScheme
@@ -399,6 +401,7 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 }
+            }
             }
         }
         handleIntent(intent)
