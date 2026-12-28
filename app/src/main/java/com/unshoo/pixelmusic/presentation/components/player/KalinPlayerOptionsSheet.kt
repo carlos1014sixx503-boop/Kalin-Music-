@@ -43,6 +43,7 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.HeartBroken
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material.icons.rounded.Share
@@ -107,6 +108,7 @@ fun KalinPlayerOptionsMenuOverlay(
     onSleepTimerClick: () -> Unit,
     onLyricsOffsetClick: () -> Unit,
     onCopyLogClick: () -> Unit,
+    onOpenLyricsClick: () -> Unit = {},
     isLiquidGlassNotificationEnabled: Boolean = false,
     onToggleNotificationStyle: () -> Unit = {}
 ) {
@@ -386,6 +388,14 @@ fun KalinPlayerOptionsMenuOverlay(
                         iconTint = if (activeTimerLabel != null) KalinGlassColors.IceBlueGlint else KalinGlassColors.PearlText,
                         tag = "option_sleep_timer",
                         onClick = onSleepTimerClick
+                    )
+                    MenuOptionRow(
+                        icon = Icons.Rounded.Lyrics,
+                        title = "Ver letras",
+                        subtitle = "Letra sincronizada en vivo",
+                        iconTint = KalinGlassColors.IceBlueGlint,
+                        tag = "option_view_lyrics",
+                        onClick = onOpenLyricsClick
                     )
                     MenuOptionRow(
                         icon = Icons.Rounded.Tune,

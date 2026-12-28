@@ -14,10 +14,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,6 +47,7 @@ fun KalinCollectionQuickAccessRow(
     onDownloadsClick: () -> Unit,
     onFavoritesClick: () -> Unit,
     onPlaylistsClick: () -> Unit,
+    onImportYouTubeClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -90,6 +94,78 @@ fun KalinCollectionQuickAccessRow(
                 onClick = onPlaylistsClick,
                 modifier = Modifier.weight(1f)
             )
+        }
+        if (onImportYouTubeClick != null) {
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = listOf(
+                                KalinGlassColors.IceBlueGlint.copy(alpha = 0.22f),
+                                KalinGlassColors.GlassFillElevated,
+                                KalinGlassColors.NeonPurple.copy(alpha = 0.26f)
+                            )
+                        )
+                    )
+                    .border(
+                        width = 1.dp,
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(
+                                KalinGlassColors.IceBlueGlint.copy(alpha = 0.65f),
+                                KalinGlassColors.NeonPurple.copy(alpha = 0.55f)
+                            )
+                        ),
+                        shape = RoundedCornerShape(18.dp)
+                    )
+                    .clickable(onClick = onImportYouTubeClick)
+                    .padding(horizontal = 14.dp, vertical = 12.dp)
+                    .testTag("home_import_youtube_playlist_card"),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(KalinGlassColors.IceBlueGlint.copy(alpha = 0.22f))
+                        .border(1.dp, KalinGlassColors.IceBlueGlint.copy(alpha = 0.58f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Link,
+                        contentDescription = "Importar playlist de YouTube",
+                        tint = KalinGlassColors.IceBlueGlint,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Importar playlist de YouTube",
+                        color = KalinGlassColors.PearlText,
+                        fontFamily = KalinDisplayFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "Pega un enlace público o no listado (sin iniciar sesión)",
+                        color = KalinGlassColors.LavenderMuted,
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = KalinGlassColors.IceBlueGlint,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
         }
     }
 }

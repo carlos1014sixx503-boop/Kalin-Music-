@@ -105,6 +105,7 @@ import com.unshoo.pixelmusic.presentation.components.subcomps.PlayingEqIcon
 import com.unshoo.pixelmusic.presentation.navigation.Screen
 import com.unshoo.pixelmusic.data.model.isSmartPlaylist
 import com.unshoo.pixelmusic.presentation.components.KalinCollectionQuickAccessRow
+import com.unshoo.pixelmusic.presentation.components.KalinImportYouTubePlaylistDialog
 import com.unshoo.pixelmusic.presentation.components.StreamingProviderSheet
 import com.unshoo.pixelmusic.presentation.viewmodel.KalinCollectionViewModel
 import com.unshoo.pixelmusic.presentation.viewmodel.PlayerViewModel
@@ -267,6 +268,11 @@ fun HomeScreen(
     var showChangelogBottomSheet by remember { mutableStateOf(false) }
     var showBetaInfoBottomSheet by remember { mutableStateOf(false) }
     var showStreamingProviderSheet by remember { mutableStateOf(false) }
+    var showImportYouTubeDialog by remember { mutableStateOf(false) }
+    var importYouTubeUrl by remember { mutableStateOf("") }
+    var importYouTubeCustomName by remember { mutableStateOf("") }
+    var isImportingYouTube by remember { mutableStateOf(false) }
+    var importYouTubeError by remember { mutableStateOf<String?>(null) }
     val sheetState = rememberModalSheetState()
     val betaSheetState = rememberModalSheetState()
     val scope = rememberCoroutineScope()
@@ -369,6 +375,12 @@ fun HomeScreen(
                         },
                         onPlaylistsClick = {
                             navController.navigateSafely(Screen.KalinCollection.createRoute("playlists"))
+                        },
+                        onImportYouTubeClick = {
+                            importYouTubeUrl = ""
+                            importYouTubeCustomName = ""
+                            importYouTubeError = null
+                            showImportYouTubeDialog = true
                         }
                     )
                 }
@@ -612,6 +624,46 @@ fun HomeScreen(
             isJellyfinLoggedIn = isJellyfinLoggedIn,
             onNavigateToJellyfinDashboard = {
                 navController.navigateSafely(Screen.JellyfinDashboard.route)
+            }
+        )
+    }
+    if (showImportYouTubeDialog) {
+        KalinImportYouTubePlaylistDialog(
+            urlValue = importYouTubeUrl,
+            customNameValue = importYouTubeCustomName,
+            isImporting = isImportingYouTube,
+            errorMessage = importYouTubeError,
+            onUrlChange = {
+                importYouTubeUrl = it
+                importYouTubeError = null
+            },
+            onCustomNameChange = { importYouTubeCustomName = it },
+            onDismiss = {
+                showImportYouTubeDialog = false
+                importYouTubeError = null
+            },
+            onImportConfirm = {
+                isImportingYouTube = true
+                importYouTubeError = null
+                playlistViewModel.importYouTubePlaylist(
+                    rawUrl = importYouTubeUrl,
+                    customName = importYouTubeCustomName.takeIf { it.isNotBlank() }
+                ) { result ->
+                    isImportingYouTube = false
+                    result.onSuccess { (name, count) ->
+                        showImportYouTubeDialog = false
+                        importYouTubeUrl = ""
+                        importYouTubeCustomName = ""
+                        android.widget.Toast.makeText(
+                            context,
+                            "Importada «$name» ($count canciones)",
+                            android.widget.Toast.LENGTH_LONG
+                        ).show()
+                        navController.navigateSafely(Screen.KalinCollection.createRoute("playlists"))
+                    }.onFailure { err ->
+                        importYouTubeError = err.message ?: "No se pudo importar la lista."
+                    }
+                }
             }
         )
     }

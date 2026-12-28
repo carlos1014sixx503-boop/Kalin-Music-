@@ -981,6 +981,10 @@ fun FullPlayerContent(
             showKalinOptionsMenu = false
             showLyricsOffsetDialog = true
         },
+        onOpenLyricsClick = {
+            showKalinOptionsMenu = false
+            showLyricsSheet = true
+        },
         onCopyLogClick = {
             showKalinOptionsMenu = false
             optionsViewModel.copyDiagnosticLog(
@@ -2994,14 +2998,15 @@ private fun BottomToggleRow(
                     .clickable {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onLyricsClick()
-                    },
+                    }
+                    .testTag("player_lyrics_button"),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     painter = painterResource(R.drawable.rounded_lyrics_24),
                     contentDescription = stringResource(R.string.presentation_batch_g_player_cd_lyrics),
-                    tint = inactiveIconTint,
-                    modifier = Modifier.size(22.dp)
+                    tint = activeCyanTint.copy(alpha = 0.92f),
+                    modifier = Modifier.size(23.dp)
                 )
             }
 
