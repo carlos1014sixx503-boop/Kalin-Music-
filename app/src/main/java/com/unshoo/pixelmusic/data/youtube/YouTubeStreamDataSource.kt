@@ -105,7 +105,7 @@ class YouTubeStreamDataSource(
         val rawDetail = lastReason?.takeIf { it.isNotBlank() } ?: "No se pudo abrir el audio"
         if (isBotBlockMessage(rawDetail)) {
             val friendlyMessage =
-                "YouTube bloqueó temporalmente el acceso desde esta red/IP (LOGIN_REQUIRED). Prueba en otra red o en un teléfono físico."
+                "YouTube bloqueó temporalmente la IP de tu red móvil. Activa y desactiva el modo avión o cambia a Wi-Fi."
             recentBotBlocks[videoId] = BotBlockEntry(friendlyMessage, System.currentTimeMillis())
             Timber.w("YouTubeStreamDataSource bot-blocked for %s: %s", videoId, rawDetail)
             throw IOException(friendlyMessage, lastError)

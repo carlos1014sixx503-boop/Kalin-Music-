@@ -271,6 +271,13 @@ class KalinPlayerOptionsViewModel @Inject constructor(
                 tempFile.copyTo(targetFile, overwrite = true)
                 tempFile.delete()
             }
+            com.unshoo.pixelmusic.data.kalin.KalinCollectionStore.saveDownloadMetadata(
+                context = context,
+                videoId = videoId,
+                song = song,
+                audioFile = targetFile,
+                mimeType = stream.mimeType
+            )
             targetFile
         } catch (e: Exception) {
             tempFile.delete()
@@ -292,12 +299,7 @@ class KalinPlayerOptionsViewModel @Inject constructor(
                 if (videoId != null) {
                     youTubeMusicRepository.invalidateCachedStreams(videoId)
                     invalidatedStream = true
-                    youTubeDownloadsDir(context).listFiles()
-                        ?.filter { it.name.startsWith("$videoId.") }
-                        ?.forEach { file ->
-                            freedBytes += file.length()
-                            file.delete()
-                        }
+                    freedBytes += com.unshoo.pixelmusic.data.kalin.KalinCollectionStore.removeDownloadFiles(context, videoId)
                 }
 
                 if (CloudOfflineRepository.isCloudSong(song)) {

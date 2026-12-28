@@ -233,8 +233,12 @@ object AppModule {
         @ApplicationContext context: Context,
         okHttpClient: OkHttpClient
     ): ImageLoader {
+        val imageOkHttpClient = okHttpClient.newBuilder()
+            .connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
+            .readTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
+            .build()
         return ImageLoader.Builder(context)
-            .okHttpClient(okHttpClient)
+            .okHttpClient(imageOkHttpClient)
             .dispatcher(Dispatchers.Default)
             .allowHardware(true)
             .memoryCache {
@@ -385,9 +389,20 @@ object AppModule {
             .retryOnConnectionFailure(true)
             .addInterceptor { chain ->
                 val originalRequest = chain.request()
+                val host = originalRequest.url.host.lowercase()
+                val defaultUa = if (
+                    host.contains("googleusercontent.com") ||
+                    host.contains("ggpht.com") ||
+                    host.contains("ytimg.com") ||
+                    host.contains("youtube.com")
+                ) {
+                    "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+                } else {
+                    "PixelMusic/1.0 (Android; Music Player)"
+                }
                 val requestWithUserAgent = if (originalRequest.header("User-Agent") == null) {
                     originalRequest.newBuilder()
-                        .header("User-Agent", "PixelMusic/1.0 (Android; Music Player)")
+                        .header("User-Agent", defaultUa)
                         .build()
                 } else {
                     originalRequest

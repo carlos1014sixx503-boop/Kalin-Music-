@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.presentation.navigation
+package com.unshoo.pixelmusic.presentation.navigation
 
 import android.net.Uri
 import androidx.compose.runtime.Immutable
@@ -78,6 +78,9 @@ sealed class Screen(val route: String) {
     object NavidromeDashboard : Screen("navidrome_dashboard")
     object JellyfinDashboard : Screen("jellyfin_dashboard")
     object CloudDownloads : Screen("cloud_downloads")
+    object KalinCollection : Screen("kalin_collection?tab={tab}") {
+        fun createRoute(tab: String = "downloads") = "kalin_collection?tab=$tab"
+    }
 
     object AudioBookmarks : Screen("audio_bookmarks")
     object AudioBookmarkFolder : Screen("audio_bookmarks/{songId}") {

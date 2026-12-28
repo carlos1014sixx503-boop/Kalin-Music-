@@ -40,6 +40,7 @@ import com.unshoo.pixelmusic.presentation.screens.AlbumDetailScreen
 import com.unshoo.pixelmusic.presentation.screens.AudioBookmarkFolderScreen
 import com.unshoo.pixelmusic.presentation.screens.AudioBookmarksScreen
 import com.unshoo.pixelmusic.presentation.screens.CloudDownloadsScreen
+import com.unshoo.pixelmusic.presentation.screens.KalinCollectionScreen
 import com.unshoo.pixelmusic.presentation.screens.AccountsScreen
 import com.unshoo.pixelmusic.presentation.screens.ArtistDetailScreen
 import com.unshoo.pixelmusic.presentation.screens.ArtistSettingsScreen
@@ -605,6 +606,28 @@ fun AppNavigation(
             ) {
                 ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
                     CloudDownloadsScreen(onBack = { navController.popBackStack() })
+                }
+            }
+            composable(
+                Screen.KalinCollection.route,
+                arguments = listOf(
+                    navArgument("tab") {
+                        type = NavType.StringType
+                        defaultValue = "downloads"
+                    }
+                ),
+                enterTransition = { enterTransition() },
+                exitTransition = { exitTransition() },
+                popEnterTransition = { popEnterTransition() },
+                popExitTransition = { popExitTransition() },
+            ) { backStackEntry ->
+                val tabKey = backStackEntry.arguments?.getString("tab") ?: "downloads"
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
+                    KalinCollectionScreen(
+                        initialTabKey = tabKey,
+                        navController = navController,
+                        playerViewModel = playerViewModel
+                    )
                 }
             }
             composable(

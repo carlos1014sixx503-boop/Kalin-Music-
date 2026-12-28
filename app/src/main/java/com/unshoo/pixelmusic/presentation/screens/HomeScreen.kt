@@ -103,8 +103,12 @@ import com.unshoo.pixelmusic.presentation.model.collectRecentlyPlayedSongIds
 import com.unshoo.pixelmusic.presentation.model.mapRecentlyPlayedSongs
 import com.unshoo.pixelmusic.presentation.components.subcomps.PlayingEqIcon
 import com.unshoo.pixelmusic.presentation.navigation.Screen
+import com.unshoo.pixelmusic.data.model.isSmartPlaylist
+import com.unshoo.pixelmusic.presentation.components.KalinCollectionQuickAccessRow
 import com.unshoo.pixelmusic.presentation.components.StreamingProviderSheet
+import com.unshoo.pixelmusic.presentation.viewmodel.KalinCollectionViewModel
 import com.unshoo.pixelmusic.presentation.viewmodel.PlayerViewModel
+import com.unshoo.pixelmusic.presentation.viewmodel.PlaylistViewModel
 import com.unshoo.pixelmusic.presentation.viewmodel.SettingsViewModel
 import com.unshoo.pixelmusic.presentation.viewmodel.StatsViewModel
 import com.unshoo.pixelmusic.ui.theme.ExpTitleTypography
@@ -151,6 +155,14 @@ fun HomeScreen(
         (context as? android.app.Activity)?.intent?.getBooleanExtra("is_benchmark", false) ?: false
     }
     val statsViewModel: StatsViewModel = hiltViewModel()
+    val collectionViewModel: KalinCollectionViewModel = hiltViewModel()
+    val playlistViewModel: PlaylistViewModel = hiltViewModel()
+    val downloadedItems by collectionViewModel.downloadedItems.collectAsStateWithLifecycle()
+    val favoriteSongsList by collectionViewModel.favoriteSongs.collectAsStateWithLifecycle()
+    val homePlaylistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
+    val userPlaylistsCount = remember(homePlaylistUiState.playlists) {
+        homePlaylistUiState.playlists.count { !it.isSmartPlaylist }
+    }
     val settingsUiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val dailyMixSongs by playerViewModel.dailyMixSongs.collectAsStateWithLifecycle()
     val curatedYourMixSongs by playerViewModel.yourMixSongs.collectAsStateWithLifecycle()
@@ -341,6 +353,25 @@ fun HomeScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(24.dp)
             ) {
+                item(
+                    key = "kalin_collection_quick_row",
+                    contentType = "kalin_collection_quick_row"
+                ) {
+                    KalinCollectionQuickAccessRow(
+                        downloadsCount = downloadedItems.size,
+                        favoritesCount = favoriteSongsList.size,
+                        playlistsCount = userPlaylistsCount,
+                        onDownloadsClick = {
+                            navController.navigateSafely(Screen.KalinCollection.createRoute("downloads"))
+                        },
+                        onFavoritesClick = {
+                            navController.navigateSafely(Screen.KalinCollection.createRoute("favorites"))
+                        },
+                        onPlaylistsClick = {
+                            navController.navigateSafely(Screen.KalinCollection.createRoute("playlists"))
+                        }
+                    )
+                }
                 if (yourMixSongs.isEmpty()) {
                     item(
                         key = "your_mix_placeholder",

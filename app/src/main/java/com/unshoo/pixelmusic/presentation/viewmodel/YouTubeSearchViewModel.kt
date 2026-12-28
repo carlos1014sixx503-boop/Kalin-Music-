@@ -10,12 +10,14 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 import javax.inject.Inject
 
 enum class SearchSourceTab {
@@ -71,7 +73,9 @@ class YouTubeSearchViewModel @Inject constructor(
         suggestionJob?.cancel()
         suggestionJob = viewModelScope.launch {
             delay(220L)
-            val list = youTubeRepository.getSuggestions(trimmed)
+            val list = runCatching {
+                withTimeout(5_000L) { youTubeRepository.getSuggestions(trimmed) }
+            }.getOrDefault(emptyList())
             _uiState.update { it.copy(suggestions = list.toImmutableList()) }
         }
 
@@ -105,13 +109,23 @@ class YouTubeSearchViewModel @Inject constructor(
             )
         }
         try {
-            val songs = youTubeRepository.search(query, mode)
+            val songs = withTimeout(15_000L) {
+                youTubeRepository.search(query, mode)
+            }
             _uiState.update {
                 it.copy(
                     results = songs.toImmutableList(),
                     isLoading = false,
                     hasSearched = true,
                     errorMessage = if (songs.isEmpty()) "No se encontraron resultados para \"$query\"." else null
+                )
+            }
+        } catch (_: TimeoutCancellationException) {
+            _uiState.update {
+                it.copy(
+                    isLoading = false,
+                    hasSearched = true,
+                    errorMessage = "YouTube tardó demasiado en responder. Revisa tu señal o toca Reintentar."
                 )
             }
         } catch (e: Exception) {

@@ -102,21 +102,30 @@ class YouTubeMusicRepository @Inject constructor(
             .build()
     }
 
+    @Volatile
+    private var cachedVisitorData: String? = null
+    @Volatile
+    private var visitorDataTimestampMs: Long = 0L
+
     private data class InnerTubeClientProfile(
         val name: String,
+        val clientId: String,
         val clientVersion: String,
         val userAgent: String,
         val deviceMake: String? = null,
         val deviceModel: String? = null,
         val osName: String? = null,
         val osVersion: String? = null,
-        val androidSdkVersion: Int? = null
+        val androidSdkVersion: Int? = null,
+        val origin: String? = null,
+        val referer: String? = null
     )
 
     // Verified live InnerTube client profiles (2025/2026) that return direct googlevideo.com URLs.
     private val innerTubeProfiles = listOf(
         InnerTubeClientProfile(
             name = "ANDROID_VR",
+            clientId = "28",
             clientVersion = "1.60.19",
             userAgent = USER_AGENT_ANDROID_VR,
             deviceMake = "Oculus",
@@ -127,6 +136,7 @@ class YouTubeMusicRepository @Inject constructor(
         ),
         InnerTubeClientProfile(
             name = "IOS",
+            clientId = "5",
             clientVersion = "20.10.4",
             userAgent = USER_AGENT_IOS,
             deviceMake = "Apple",
@@ -136,6 +146,7 @@ class YouTubeMusicRepository @Inject constructor(
         ),
         InnerTubeClientProfile(
             name = "ANDROID",
+            clientId = "3",
             clientVersion = "20.10.38",
             userAgent = USER_AGENT_ANDROID,
             osName = "Android",
@@ -143,7 +154,16 @@ class YouTubeMusicRepository @Inject constructor(
             androidSdkVersion = 34
         ),
         InnerTubeClientProfile(
+            name = "TVHTML5_SIMPLY_EMBEDDED_PLAYER",
+            clientId = "85",
+            clientVersion = "2.0",
+            userAgent = USER_AGENT_TV,
+            origin = "https://www.youtube.com",
+            referer = "https://www.youtube.com/tv"
+        ),
+        InnerTubeClientProfile(
             name = "VISIONOS",
+            clientId = "101",
             clientVersion = "0.1",
             userAgent = USER_AGENT_VISIONOS,
             deviceMake = "Apple",
@@ -225,6 +245,8 @@ class YouTubeMusicRepository @Inject constructor(
                         .maxByOrNull { it.width * it.height }
                         ?.url
                         ?.let(::upgradeThumbnailUrl)
+                        ?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
+                        ?: "https://i.ytimg.com/vi/$videoId/hqdefault.jpg"
 
                     val artistName = item.uploaderName
                         ?.replace(" - Topic", "")
@@ -360,20 +382,68 @@ class YouTubeMusicRepository @Inject constructor(
         runCatching { resolveAudioStreamCandidates(videoId) }
     }
 
+    private fun getOrFetchVisitorData(forceRefresh: Boolean = false): String? {
+        val now = System.currentTimeMillis()
+        val existing = cachedVisitorData
+        if (!forceRefresh && !existing.isNullOrBlank() && (now - visitorDataTimestampMs) < VISITOR_DATA_TTL_MS) {
+            return existing
+        }
+        return runCatching {
+            val locale = Locale.getDefault()
+            val hl = locale.language.ifBlank { "es" }
+            val gl = locale.country.ifBlank { "US" }
+            val body = JSONObject().put(
+                "context",
+                JSONObject().put(
+                    "client",
+                    JSONObject()
+                        .put("clientName", "ANDROID")
+                        .put("clientVersion", "20.10.38")
+                        .put("hl", hl)
+                        .put("gl", gl)
+                )
+            ).toString()
+            val req = Request.Builder()
+                .url(INNERTUBE_VISITOR_ID_URL)
+                .header("Content-Type", "application/json")
+                .header("User-Agent", USER_AGENT_ANDROID)
+                .header("X-YouTube-Client-Name", "3")
+                .header("X-YouTube-Client-Version", "20.10.38")
+                .post(body.toRequestBody(JSON_MEDIA_TYPE))
+                .build()
+            innerTubeClient.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@use null
+                val json = JSONObject(resp.body.string())
+                val vd = json.optJSONObject("responseContext")?.optString("visitorData")
+                    ?.takeIf { it.isNotBlank() }
+                if (vd != null) {
+                    cachedVisitorData = vd
+                    visitorDataTimestampMs = System.currentTimeMillis()
+                }
+                vd
+            }
+        }.onFailure { e ->
+            Timber.w(e, "Failed fetching YouTube visitorData")
+        }.getOrNull()
+    }
+
     private fun fetchInnerTubeStreams(
         videoId: String,
-        profile: InnerTubeClientProfile
+        profile: InnerTubeClientProfile,
+        allowVisitorRetry: Boolean = true
     ): YouTubeExtractionBatch {
         return try {
             val locale = Locale.getDefault()
             val hl = locale.language.ifBlank { "es" }
             val gl = locale.country.ifBlank { "US" }
+            val visitorData = getOrFetchVisitorData(forceRefresh = false)
 
             val clientJson = JSONObject().apply {
                 put("clientName", profile.name)
                 put("clientVersion", profile.clientVersion)
                 put("hl", hl)
                 put("gl", gl)
+                visitorData?.let { put("visitorData", it) }
                 profile.deviceMake?.let { put("deviceMake", it) }
                 profile.deviceModel?.let { put("deviceModel", it) }
                 profile.osName?.let { put("osName", it) }
@@ -381,23 +451,34 @@ class YouTubeMusicRepository @Inject constructor(
                 profile.androidSdkVersion?.let { put("androidSdkVersion", it) }
             }
 
-            val payload = JSONObject().apply {
+            val payloadObj = JSONObject().apply {
                 put("videoId", videoId)
                 put("context", JSONObject().put("client", clientJson))
                 put("contentCheckOk", true)
                 put("racyCheckOk", true)
-            }.toString()
+            }
+            if (profile.name == "TVHTML5_SIMPLY_EMBEDDED_PLAYER") {
+                payloadObj.put(
+                    "thirdParty",
+                    JSONObject().put("embedUrl", "https://www.youtube.com/watch?v=$videoId")
+                )
+            }
 
-            val request = Request.Builder()
+            val requestBuilder = Request.Builder()
                 .url(INNERTUBE_PLAYER_URL)
                 .header("Content-Type", "application/json")
                 .header("User-Agent", profile.userAgent)
+                .header("X-YouTube-Client-Name", profile.clientId)
+                .header("X-YouTube-Client-Version", profile.clientVersion)
                 .header("Accept", "application/json")
                 .header("Accept-Encoding", "identity")
-                .post(payload.toRequestBody(JSON_MEDIA_TYPE))
-                .build()
+                .post(payloadObj.toString().toRequestBody(JSON_MEDIA_TYPE))
 
-            innerTubeClient.newCall(request).execute().use { response ->
+            visitorData?.let { requestBuilder.header("X-Goog-Visitor-Id", it) }
+            profile.origin?.let { requestBuilder.header("Origin", it) }
+            profile.referer?.let { requestBuilder.header("Referer", it) }
+
+            innerTubeClient.newCall(requestBuilder.build()).execute().use { response ->
                 if (!response.isSuccessful) {
                     val reason = "HTTP ${response.code}"
                     Timber.w("InnerTube %s returned %s for %s", profile.name, reason, videoId)
@@ -405,21 +486,38 @@ class YouTubeMusicRepository @Inject constructor(
                 }
 
                 val root = JSONObject(response.body.string())
+                root.optJSONObject("responseContext")?.optString("visitorData")
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let {
+                        cachedVisitorData = it
+                        visitorDataTimestampMs = System.currentTimeMillis()
+                    }
                 val playability = root.optJSONObject("playabilityStatus")
                 val status = playability?.optString("status").orEmpty()
                 if (status.isNotEmpty() && !status.equals("OK", ignoreCase = true)) {
                     val reasonText = playability?.optString("reason").orEmpty().ifBlank { status }
                     Timber.w("InnerTube %s playability=%s (%s) for %s", profile.name, status, reasonText, videoId)
+                    if (allowVisitorRetry &&
+                        (status.equals("LOGIN_REQUIRED", ignoreCase = true) ||
+                            reasonText.contains("not a bot", ignoreCase = true)) &&
+                        (System.currentTimeMillis() - visitorDataTimestampMs) > 10_000L
+                    ) {
+                        getOrFetchVisitorData(forceRefresh = true)
+                        return fetchInnerTubeStreams(videoId, profile, allowVisitorRetry = false)
+                    }
                     return YouTubeExtractionBatch(profile.name, emptyList(), reasonText)
                 }
 
                 val streamingData = root.optJSONObject("streamingData")
                     ?: return YouTubeExtractionBatch(profile.name, emptyList(), "Sin streamingData")
 
-                val defaultHeaders = mapOf(
+                val defaultHeaders = mutableMapOf(
                     "User-Agent" to profile.userAgent,
                     "Accept-Encoding" to "identity"
-                )
+                ).apply {
+                    profile.origin?.let { put("Origin", it) }
+                    profile.referer?.let { put("Referer", it) }
+                }
 
                 val adaptiveAudio = parseFormats(
                     array = streamingData.optJSONArray("adaptiveFormats"),
@@ -590,9 +688,12 @@ class YouTubeMusicRepository @Inject constructor(
         const val ID_PREFIX = "yt_"
 
         private const val STREAM_CACHE_TTL_MS = 45L * 60L * 1000L
+        private const val VISITOR_DATA_TTL_MS = 30L * 60L * 1000L
 
         private const val INNERTUBE_PLAYER_URL =
             "https://www.youtube.com/youtubei/v1/player?prettyPrint=false"
+        private const val INNERTUBE_VISITOR_ID_URL =
+            "https://www.youtube.com/youtubei/v1/visitor_id?prettyPrint=false"
         private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
 
         const val USER_AGENT_ANDROID_VR =
@@ -612,18 +713,22 @@ class YouTubeMusicRepository @Inject constructor(
         private val YTIMG_SQP_REGEX = Regex("\\?sqp=.*$")
 
         /**
-         * Upgrades low-resolution YouTube Music search thumbnails (often 60x60 or 120x120)
-         * to crisp 1200x1200 HD artwork when served by Google's image CDN, and removes the
-         * tiny `sqp=` resize query from `i.ytimg.com` thumbnails.
+         * Normalizes protocol-relative URLs and upgrades low-resolution YouTube Music thumbnails
+         * to crisp mobile-friendly 600x600 HD artwork that loads reliably over LTE.
          */
         fun upgradeThumbnailUrl(rawUrl: String): String {
-            val trimmed = rawUrl.trim()
+            var trimmed = rawUrl.trim()
             if (trimmed.isEmpty()) return rawUrl
+            if (trimmed.startsWith("//")) {
+                trimmed = "https:$trimmed"
+            } else if (trimmed.startsWith("http://")) {
+                trimmed = "https://" + trimmed.removePrefix("http://")
+            }
             val lower = trimmed.lowercase(Locale.ROOT)
             return when {
                 lower.contains("googleusercontent.com") || lower.contains("ggpht.com") -> {
                     if (GOOGLE_THUMBNAIL_SIZE_REGEX.containsMatchIn(trimmed)) {
-                        trimmed.replace(GOOGLE_THUMBNAIL_SIZE_REGEX, "=w1200-h1200-l90-rj")
+                        trimmed.replace(GOOGLE_THUMBNAIL_SIZE_REGEX, "=w600-h600-l90-rj")
                     } else {
                         trimmed
                     }

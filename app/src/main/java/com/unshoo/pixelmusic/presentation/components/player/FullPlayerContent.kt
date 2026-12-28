@@ -884,12 +884,19 @@ fun FullPlayerContent(
         lyricsOffsetMs = lyricsSyncOffset,
         onDismiss = { showKalinOptionsMenu = false },
         onLikeClick = {
+            val willBeFavorite = !isFavoriteProvider()
+            if (willBeFavorite) {
+                com.unshoo.pixelmusic.data.kalin.KalinCollectionStore.saveFavoriteSnapshot(context, song)
+            } else {
+                com.unshoo.pixelmusic.data.kalin.KalinCollectionStore.removeFavoriteSnapshot(context, song.id)
+            }
             onFavoriteToggle()
         },
         onDislikeClick = {
             val nowDisliked = optionsViewModel.toggleDislike(song)
             if (nowDisliked) {
                 if (isFavoriteProvider()) {
+                    com.unshoo.pixelmusic.data.kalin.KalinCollectionStore.removeFavoriteSnapshot(context, song.id)
                     onFavoriteToggle()
                 }
                 playerViewModel.sendToast("Marcada como No me gusta")

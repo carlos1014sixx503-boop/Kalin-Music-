@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.presentation.viewmodel
+package com.unshoo.pixelmusic.presentation.viewmodel
 
 import android.net.Uri
 import android.content.Intent
@@ -6,6 +6,9 @@ import android.widget.Toast
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.unshoo.pixelmusic.data.DailyMixManager
+import com.unshoo.pixelmusic.data.kalin.KalinCollectionStore
+import com.unshoo.pixelmusic.data.kalin.KalinPlaylistImportResult
+import com.unshoo.pixelmusic.data.kalin.KalinYouTubePlaylistImporter
 import com.unshoo.pixelmusic.data.model.Playlist
 import com.unshoo.pixelmusic.data.model.SmartPlaylistRule
 import com.unshoo.pixelmusic.data.model.Song
@@ -222,7 +225,7 @@ class PlaylistViewModel @Inject constructor(
                             ?: PlaylistSongsOrderMode.Manual
 
                         val songsList: List<Song> = withContext(kotlinx.coroutines.Dispatchers.IO) {
-                            musicRepository.getSongsByIds(playlistForDisplay.songIds).first()
+                            resolvePlaylistSongs(playlistForDisplay.songIds)
                         }
 
                         val orderedSongs = when (orderMode) {
@@ -487,10 +490,58 @@ class PlaylistViewModel @Inject constructor(
         }
     }
 
+    private suspend fun resolvePlaylistSongs(songIds: List<String>): List<Song> {
+        if (songIds.isEmpty()) return emptyList()
+        val localSongs = musicRepository.getSongsByIds(songIds).first()
+        val byId = localSongs.associateBy { it.id }.toMutableMap()
+        val hasMissingOnline = songIds.any { it !in byId }
+        if (hasMissingOnline) {
+            val ytSnapshots = KalinCollectionStore.getYouTubeSongSnapshots(context)
+            ytSnapshots.forEach { (id, song) ->
+                byId.putIfAbsent(id, song)
+            }
+            if (songIds.any { it !in byId }) {
+                val favSnapshots = KalinCollectionStore.getFavoriteSnapshots(context)
+                favSnapshots.forEach { (id, song) ->
+                    byId.putIfAbsent(id, song)
+                }
+            }
+        }
+        return songIds.mapNotNull { byId[it] }
+    }
+
+    fun importYouTubePlaylist(
+        rawUrl: String,
+        customName: String? = null,
+        onResult: (Result<Pair<String, Int>>) -> Unit
+    ) {
+        viewModelScope.launch {
+            when (val result = KalinYouTubePlaylistImporter.fetchPlaylist(rawUrl)) {
+                is KalinPlaylistImportResult.Success -> {
+                    val finalName = customName?.trim()?.takeIf { it.isNotBlank() }
+                        ?: result.playlistName
+                    withContext(Dispatchers.IO) {
+                        KalinCollectionStore.saveYouTubeSongSnapshots(context, result.songs)
+                        playlistPreferencesRepository.createPlaylist(
+                            name = finalName,
+                            songIds = result.songs.map { it.id },
+                            source = "YOUTUBE"
+                        )
+                    }
+                    _playlistCreationEvent.emit(true)
+                    onResult(Result.success(finalName to result.songs.size))
+                }
+                is KalinPlaylistImportResult.Error -> {
+                    onResult(Result.failure(IllegalStateException(result.message)))
+                }
+            }
+        }
+    }
+
     fun exportM3u(playlist: Playlist, uri: Uri, context: android.content.Context) {
         viewModelScope.launch {
             try {
-                val songs = musicRepository.getSongsByIds(playlist.songIds).first()
+                val songs = withContext(Dispatchers.IO) { resolvePlaylistSongs(playlist.songIds) }
                 val m3uContent = m3uManager.generateM3u(playlist, songs)
                 context.contentResolver.openOutputStream(uri)?.use { outputStream ->
                     OutputStreamWriter(outputStream).use { writer ->
@@ -917,7 +968,7 @@ class PlaylistViewModel @Inject constructor(
         return try {
             val selectedPlaylists = _uiState.value.playlists.filter { it.id in playlistIds }
             selectedPlaylists.map { playlist ->
-                val songs = musicRepository.getSongsByIds(playlist.songIds).first()
+                val songs = withContext(Dispatchers.IO) { resolvePlaylistSongs(playlist.songIds) }
                 playlist to songs
             }
         } catch (e: Exception) {
