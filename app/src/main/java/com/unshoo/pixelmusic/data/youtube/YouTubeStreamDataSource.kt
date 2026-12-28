@@ -59,10 +59,15 @@ class YouTubeStreamDataSource(
         var lastError: Throwable? = null
         var lastReason: String? = null
 
-        // 1. Fail fast if YouTube just IP-blocked this video in the last few seconds
-        //    (avoids ExoPlayer's default 3-4 back-to-back retry blasts).
+        // 1. Fail fast if YouTube recently issued a LOGIN_REQUIRED / IP bot-block
+        //    (avoids ExoPlayer's retry blasts across clients on the same blocked mobile IP).
+        val nowMs = System.currentTimeMillis()
+        val globalBlock = globalBotBlockEntry
+        if (globalBlock != null && (nowMs - globalBlock.timestampMs) < GLOBAL_BOT_BLOCK_COOLDOWN_MS) {
+            throw IOException(globalBlock.message)
+        }
         val recentBlock = recentBotBlocks[videoId]
-        if (recentBlock != null && (System.currentTimeMillis() - recentBlock.timestampMs) < BOT_BLOCK_BACKOFF_MS) {
+        if (recentBlock != null && (nowMs - recentBlock.timestampMs) < BOT_BLOCK_BACKOFF_MS) {
             throw IOException(recentBlock.message)
         }
 
@@ -96,6 +101,7 @@ class YouTubeStreamDataSource(
             val openResult = tryCandidates(videoId, dataSpec, batch.streams, triedUrls)
             if (openResult.openedLength != null) {
                 recentBotBlocks.remove(videoId)
+                globalBotBlockEntry = null
                 return openResult.openedLength
             }
             lastError = openResult.lastError ?: lastError
@@ -106,7 +112,9 @@ class YouTubeStreamDataSource(
         if (isBotBlockMessage(rawDetail)) {
             val friendlyMessage =
                 "YouTube bloqueó temporalmente la IP de tu red móvil. Activa y desactiva el modo avión o cambia a Wi-Fi."
-            recentBotBlocks[videoId] = BotBlockEntry(friendlyMessage, System.currentTimeMillis())
+            val entry = BotBlockEntry(friendlyMessage, System.currentTimeMillis())
+            recentBotBlocks[videoId] = entry
+            globalBotBlockEntry = entry
             Timber.w("YouTubeStreamDataSource bot-blocked for %s: %s", videoId, rawDetail)
             throw IOException(friendlyMessage, lastError)
         }
@@ -231,15 +239,18 @@ class YouTubeStreamDataSource(
     }
 
     companion object {
-        private const val CONNECT_TIMEOUT_MS = 15_000
-        private const val READ_TIMEOUT_MS = 25_000
-        private const val BOT_BLOCK_BACKOFF_MS = 15_000L
+        private const val CONNECT_TIMEOUT_MS = 10_000
+        private const val READ_TIMEOUT_MS = 20_000
+        private const val BOT_BLOCK_BACKOFF_MS = 20_000L
+        private const val GLOBAL_BOT_BLOCK_COOLDOWN_MS = 15_000L
 
         private data class BotBlockEntry(
             val message: String,
             val timestampMs: Long
         )
 
+        @Volatile
+        private var globalBotBlockEntry: BotBlockEntry? = null
         private val recentBotBlocks = java.util.concurrent.ConcurrentHashMap<String, BotBlockEntry>()
 
         fun isBotBlockMessage(message: String?): Boolean {

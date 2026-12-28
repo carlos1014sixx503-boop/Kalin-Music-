@@ -143,7 +143,7 @@ fun KalinCollectionQuickAccessRow(
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Importar playlist de YouTube",
+                        text = "Importar playlists",
                         color = KalinGlassColors.PearlText,
                         fontFamily = KalinDisplayFontFamily,
                         fontWeight = FontWeight.Bold,
@@ -152,7 +152,7 @@ fun KalinCollectionQuickAccessRow(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "Pega un enlace público o no listado (sin iniciar sesión)",
+                        text = "YouTube · Spotify · Apple Music (enlaces públicos)",
                         color = KalinGlassColors.LavenderMuted,
                         fontSize = 11.sp,
                         maxLines = 1,

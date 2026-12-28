@@ -133,6 +133,7 @@ fun KalinCollectionScreen(
     var importYouTubeUrl by remember { mutableStateOf("") }
     var importYouTubeCustomName by remember { mutableStateOf("") }
     var isImportingYouTube by remember { mutableStateOf(false) }
+    var importYouTubeProgress by remember { mutableStateOf<String?>(null) }
     var importYouTubeError by remember { mutableStateOf<String?>(null) }
     var pendingDeleteDownload by remember { mutableStateOf<KalinCollectionDownload?>(null) }
     var pendingDeletePlaylist by remember { mutableStateOf<Playlist?>(null) }
@@ -439,6 +440,7 @@ fun KalinCollectionScreen(
             customNameValue = importYouTubeCustomName,
             isImporting = isImportingYouTube,
             errorMessage = importYouTubeError,
+            progressText = importYouTubeProgress,
             onUrlChange = {
                 importYouTubeUrl = it
                 importYouTubeError = null
@@ -446,23 +448,27 @@ fun KalinCollectionScreen(
             onCustomNameChange = { importYouTubeCustomName = it },
             onDismiss = {
                 showImportYouTubeDialog = false
+                importYouTubeProgress = null
                 importYouTubeError = null
             },
             onImportConfirm = {
                 isImportingYouTube = true
+                importYouTubeProgress = "Leyendo playlist..."
                 importYouTubeError = null
-                playlistViewModel.importYouTubePlaylist(
+                playlistViewModel.importExternalPlaylist(
                     rawUrl = importYouTubeUrl,
-                    customName = importYouTubeCustomName.takeIf { it.isNotBlank() }
+                    customName = importYouTubeCustomName.takeIf { it.isNotBlank() },
+                    onProgress = { msg -> importYouTubeProgress = msg }
                 ) { result ->
                     isImportingYouTube = false
-                    result.onSuccess { (name, count) ->
+                    importYouTubeProgress = null
+                    result.onSuccess { (name, count, sourceLabel) ->
                         showImportYouTubeDialog = false
                         importYouTubeUrl = ""
                         importYouTubeCustomName = ""
                         Toast.makeText(
                             context,
-                            "Importada «$name» ($count canciones)",
+                            "Importada «$name» desde $sourceLabel ($count canciones)",
                             Toast.LENGTH_LONG
                         ).show()
                     }.onFailure { err ->
@@ -813,7 +819,7 @@ private fun PlaylistsTabContent(
                         fontSize = 15.sp
                     )
                     Text(
-                        text = "Crea listas propias o importa listas públicas de YouTube",
+                        text = "Crea listas propias o importa de YouTube, Spotify y Apple Music",
                         color = KalinGlassColors.LavenderMuted,
                         fontSize = 12.sp
                     )
@@ -870,7 +876,7 @@ private fun PlaylistsTabContent(
                         )
                         Spacer(modifier = Modifier.width(5.dp))
                         Text(
-                            text = "De YouTube",
+                            text = "Importar",
                             color = KalinGlassColors.PearlText,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -888,7 +894,7 @@ private fun PlaylistsTabContent(
                     CollectionEmptyState(
                         icon = Icons.AutoMirrored.Rounded.PlaylistPlay,
                         title = "Crea o importa tu primera lista",
-                        subtitle = "Pulsa «Nueva lista», «De YouTube» para pegar un enlace público, o «Añadir a la lista» desde el reproductor."
+                        subtitle = "Pulsa «Nueva lista», «Importar» para pegar un enlace de YouTube, Spotify o Apple Music, o añade canciones desde el reproductor."
                     )
                 }
             }
@@ -945,10 +951,15 @@ private fun PlaylistsTabContent(
                             overflow = TextOverflow.Ellipsis
                         )
                         val count = playlist.songIds.size
-                        val isYouTube = playlist.source.equals("YOUTUBE", ignoreCase = true)
+                        val sourceLabelAndColor = when (playlist.source.uppercase(Locale.US)) {
+                            "YOUTUBE" -> " · YouTube" to KalinGlassColors.IceBlueGlint.copy(alpha = 0.92f)
+                            "SPOTIFY" -> " · Spotify" to Color(0xFF1ED760)
+                            "APPLE_MUSIC" -> " · Apple Music" to Color(0xFFFF5C8D)
+                            else -> "" to KalinGlassColors.LavenderMuted
+                        }
                         Text(
-                            text = "$count ${if (count == 1) "canción" else "canciones"}" + if (isYouTube) " · YouTube" else "",
-                            color = if (isYouTube) KalinGlassColors.IceBlueGlint.copy(alpha = 0.9f) else KalinGlassColors.LavenderMuted,
+                            text = "$count ${if (count == 1) "canción" else "canciones"}${sourceLabelAndColor.first}",
+                            color = sourceLabelAndColor.second,
                             fontSize = 12.sp
                         )
                     }

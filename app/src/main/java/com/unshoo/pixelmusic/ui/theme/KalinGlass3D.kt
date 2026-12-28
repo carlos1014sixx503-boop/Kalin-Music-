@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.isActive
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -75,8 +76,17 @@ internal fun computeKalinAngle(elapsedMs: Long, durationMillis: Int): Float {
 
 @Composable
 fun ProvideKalinAnimationClock(content: @Composable () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.LaunchedEffect(context) {
+        com.unshoo.pixelmusic.data.kalin.KalinVisualPreferences.init(context)
+    }
+    val visualStateState = androidx.compose.runtime.remember {
+        com.unshoo.pixelmusic.data.kalin.KalinVisualPreferences.state
+    }
+    val visualState = visualStateState.collectAsStateWithLifecycle().value
     val elapsedMsState = remember { mutableLongStateOf(0L) }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(visualState.reduceAnimationsEnabled) {
+        if (visualState.reduceAnimationsEnabled) return@LaunchedEffect
         var lastFrameNanos = -1L
         var pendingMs = 0L
         while (isActive) {

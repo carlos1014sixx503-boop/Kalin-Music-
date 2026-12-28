@@ -88,14 +88,30 @@ class YouTubeMusicRepository @Inject constructor(
         fun isExpired(): Boolean = System.currentTimeMillis() - timestampMs > STREAM_CACHE_TTL_MS
     }
 
+    private data class CachedList<T>(
+        val items: List<T>,
+        val timestampMs: Long
+    ) {
+        fun isExpired(ttlMs: Long): Boolean = System.currentTimeMillis() - timestampMs > ttlMs
+    }
+
     private val streamCache = ConcurrentHashMap<String, CachedStreams>()
+    private val searchCache = object : LinkedHashMap<String, CachedList<Song>>(32, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CachedList<Song>>?): Boolean = size > 40
+    }
+    private val suggestionCache = object : LinkedHashMap<String, CachedList<String>>(32, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CachedList<String>>?): Boolean = size > 60
+    }
+    private val searchCacheLock = Any()
+    private val suggestionCacheLock = Any()
+    private val inFlightSearches = ConcurrentHashMap<String, kotlinx.coroutines.CompletableDeferred<List<Song>>>()
 
     // Clean standalone client with zero app-level interceptors so InnerTube headers stay intact.
     private val innerTubeClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(20, TimeUnit.SECONDS)
-            .writeTimeout(15, TimeUnit.SECONDS)
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(18, TimeUnit.SECONDS)
+            .writeTimeout(12, TimeUnit.SECONDS)
             .followRedirects(true)
             .followSslRedirects(true)
             .retryOnConnectionFailure(true)
@@ -204,23 +220,59 @@ class YouTubeMusicRepository @Inject constructor(
         rawQuery: String,
         mode: YouTubeSearchMode = YouTubeSearchMode.SONGS
     ): List<Song> = withContext(Dispatchers.IO) {
-        val query = rawQuery.trim()
+        val query = rawQuery.trim().replace(Regex("\\s+"), " ")
         if (query.isEmpty()) return@withContext emptyList()
+        val cacheKey = "${mode.name}|${query.lowercase(Locale.ROOT)}"
 
-        ensureInitialized()
-        val youtube = ServiceList.YouTube
-        val primaryFilter = when (mode) {
-            YouTubeSearchMode.SONGS -> YoutubeSearchQueryHandlerFactory.MUSIC_SONGS
-            YouTubeSearchMode.VIDEOS -> YoutubeSearchQueryHandlerFactory.VIDEOS
+        // 1. Return fresh cached search results without hitting YouTube again.
+        synchronized(searchCacheLock) {
+            val cached = searchCache[cacheKey]
+            if (cached != null && !cached.isExpired(SEARCH_CACHE_TTL_MS)) {
+                return@withContext cached.items
+            }
         }
 
-        val primaryResults = runSearch(youtube, query, primaryFilter)
-        if (primaryResults.isNotEmpty() || mode == YouTubeSearchMode.VIDEOS) {
-            return@withContext primaryResults
+        // 2. Deduplicate identical concurrent requests so dual callers share one network hit.
+        val existingDeferred = inFlightSearches[cacheKey]
+        if (existingDeferred != null) {
+            return@withContext existingDeferred.await()
         }
 
-        // Fallback to general YouTube videos when MUSIC_SONGS shelf yields no items
-        runSearch(youtube, query, YoutubeSearchQueryHandlerFactory.VIDEOS)
+        val deferred = kotlinx.coroutines.CompletableDeferred<List<Song>>()
+        val raced = inFlightSearches.putIfAbsent(cacheKey, deferred)
+        if (raced != null) {
+            return@withContext raced.await()
+        }
+
+        try {
+            ensureInitialized()
+            val youtube = ServiceList.YouTube
+            val primaryFilter = when (mode) {
+                YouTubeSearchMode.SONGS -> YoutubeSearchQueryHandlerFactory.MUSIC_SONGS
+                YouTubeSearchMode.VIDEOS -> YoutubeSearchQueryHandlerFactory.VIDEOS
+            }
+
+            val primaryResults = runSearch(youtube, query, primaryFilter)
+            val resolved = if (primaryResults.isNotEmpty() || mode == YouTubeSearchMode.VIDEOS) {
+                primaryResults
+            } else {
+                // Fallback to general YouTube videos when MUSIC_SONGS shelf yields no items
+                runSearch(youtube, query, YoutubeSearchQueryHandlerFactory.VIDEOS)
+            }
+
+            if (resolved.isNotEmpty()) {
+                synchronized(searchCacheLock) {
+                    searchCache[cacheKey] = CachedList(resolved, System.currentTimeMillis())
+                }
+            }
+            deferred.complete(resolved)
+            resolved
+        } catch (t: Throwable) {
+            deferred.completeExceptionally(t)
+            throw t
+        } finally {
+            inFlightSearches.remove(cacheKey, deferred)
+        }
     }
 
     private fun runSearch(
@@ -293,11 +345,24 @@ class YouTubeMusicRepository @Inject constructor(
      * Fetches lightweight search suggestions directly from YouTube.
      */
     suspend fun getSuggestions(rawQuery: String): List<String> = withContext(Dispatchers.IO) {
-        val query = rawQuery.trim()
+        val query = rawQuery.trim().replace(Regex("\\s+"), " ")
         if (query.length < 2) return@withContext emptyList()
+        val key = query.lowercase(Locale.ROOT)
+        synchronized(suggestionCacheLock) {
+            val cached = suggestionCache[key]
+            if (cached != null && !cached.isExpired(SUGGESTION_CACHE_TTL_MS)) {
+                return@withContext cached.items
+            }
+        }
         return@withContext try {
             ensureInitialized()
-            ServiceList.YouTube.suggestionExtractor.suggestionList(query).take(8)
+            val list = ServiceList.YouTube.suggestionExtractor.suggestionList(query).take(8)
+            if (list.isNotEmpty()) {
+                synchronized(suggestionCacheLock) {
+                    suggestionCache[key] = CachedList(list, System.currentTimeMillis())
+                }
+            }
+            list
         } catch (e: Exception) {
             Timber.w(e, "YouTube suggestions failed for query='$query'")
             emptyList()
@@ -689,6 +754,8 @@ class YouTubeMusicRepository @Inject constructor(
 
         private const val STREAM_CACHE_TTL_MS = 45L * 60L * 1000L
         private const val VISITOR_DATA_TTL_MS = 30L * 60L * 1000L
+        private const val SEARCH_CACHE_TTL_MS = 10L * 60L * 1000L
+        private const val SUGGESTION_CACHE_TTL_MS = 15L * 60L * 1000L
 
         private const val INNERTUBE_PLAYER_URL =
             "https://www.youtube.com/youtubei/v1/player?prettyPrint=false"

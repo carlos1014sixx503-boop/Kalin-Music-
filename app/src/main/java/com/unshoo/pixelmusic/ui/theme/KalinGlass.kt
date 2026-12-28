@@ -172,11 +172,15 @@ fun Modifier.kalinNeonAura(
 @Composable
 fun KalinLiquidBackdrop(
     modifier: Modifier = Modifier,
-    intensity: Float = 1f
+    intensity: Float = 1f,
+    dynamicPrimary: Color? = null,
+    dynamicAccent: Color? = null
 ) {
     KalinLiquidHolographicBackdrop(
         modifier = modifier,
-        intensity = intensity
+        intensity = intensity,
+        dynamicPrimary = dynamicPrimary,
+        dynamicAccent = dynamicAccent
     )
 }
 

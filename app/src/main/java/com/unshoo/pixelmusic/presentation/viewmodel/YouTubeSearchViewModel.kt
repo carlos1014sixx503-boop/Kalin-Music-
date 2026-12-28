@@ -108,19 +108,28 @@ class YouTubeSearchViewModel @Inject constructor(
                 lastQuery = query
             )
         }
-        try {
-            val songs = withTimeout(15_000L) {
-                youTubeRepository.search(query, mode)
+        var songs: List<Song> = emptyList()
+        var lastError: Exception? = null
+        for (attempt in 0..1) {
+            try {
+                songs = withTimeout(14_000L) {
+                    youTubeRepository.search(query, mode)
+                }
+                lastError = null
+                if (songs.isNotEmpty() || attempt == 1) break
+                delay(700L)
+            } catch (e: TimeoutCancellationException) {
+                lastError = e
+                break
+            } catch (e: Exception) {
+                lastError = e
+                if (attempt == 0) {
+                    delay(900L)
+                }
             }
-            _uiState.update {
-                it.copy(
-                    results = songs.toImmutableList(),
-                    isLoading = false,
-                    hasSearched = true,
-                    errorMessage = if (songs.isEmpty()) "No se encontraron resultados para \"$query\"." else null
-                )
-            }
-        } catch (_: TimeoutCancellationException) {
+        }
+
+        if (lastError is TimeoutCancellationException) {
             _uiState.update {
                 it.copy(
                     isLoading = false,
@@ -128,12 +137,21 @@ class YouTubeSearchViewModel @Inject constructor(
                     errorMessage = "YouTube tardó demasiado en responder. Revisa tu señal o toca Reintentar."
                 )
             }
-        } catch (e: Exception) {
+        } else if (lastError != null) {
             _uiState.update {
                 it.copy(
                     isLoading = false,
                     hasSearched = true,
-                    errorMessage = "No se pudo conectar con YouTube Music. Revisa tu conexión e inténtalo de nuevo."
+                    errorMessage = "No se pudo conectar con YouTube Music en este momento. Revisa tu conexión e inténtalo de nuevo."
+                )
+            }
+        } else {
+            _uiState.update {
+                it.copy(
+                    results = songs.toImmutableList(),
+                    isLoading = false,
+                    hasSearched = true,
+                    errorMessage = if (songs.isEmpty()) "No se encontraron resultados para \"$query\"." else null
                 )
             }
         }

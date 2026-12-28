@@ -272,6 +272,7 @@ fun HomeScreen(
     var importYouTubeUrl by remember { mutableStateOf("") }
     var importYouTubeCustomName by remember { mutableStateOf("") }
     var isImportingYouTube by remember { mutableStateOf(false) }
+    var importYouTubeProgress by remember { mutableStateOf<String?>(null) }
     var importYouTubeError by remember { mutableStateOf<String?>(null) }
     val sheetState = rememberModalSheetState()
     val betaSheetState = rememberModalSheetState()
@@ -633,6 +634,7 @@ fun HomeScreen(
             customNameValue = importYouTubeCustomName,
             isImporting = isImportingYouTube,
             errorMessage = importYouTubeError,
+            progressText = importYouTubeProgress,
             onUrlChange = {
                 importYouTubeUrl = it
                 importYouTubeError = null
@@ -640,23 +642,27 @@ fun HomeScreen(
             onCustomNameChange = { importYouTubeCustomName = it },
             onDismiss = {
                 showImportYouTubeDialog = false
+                importYouTubeProgress = null
                 importYouTubeError = null
             },
             onImportConfirm = {
                 isImportingYouTube = true
+                importYouTubeProgress = "Leyendo playlist..."
                 importYouTubeError = null
-                playlistViewModel.importYouTubePlaylist(
+                playlistViewModel.importExternalPlaylist(
                     rawUrl = importYouTubeUrl,
-                    customName = importYouTubeCustomName.takeIf { it.isNotBlank() }
+                    customName = importYouTubeCustomName.takeIf { it.isNotBlank() },
+                    onProgress = { msg -> importYouTubeProgress = msg }
                 ) { result ->
                     isImportingYouTube = false
-                    result.onSuccess { (name, count) ->
+                    importYouTubeProgress = null
+                    result.onSuccess { (name, count, sourceLabel) ->
                         showImportYouTubeDialog = false
                         importYouTubeUrl = ""
                         importYouTubeCustomName = ""
                         android.widget.Toast.makeText(
                             context,
-                            "Importada «$name» ($count canciones)",
+                            "Importada «$name» desde $sourceLabel ($count canciones)",
                             android.widget.Toast.LENGTH_LONG
                         ).show()
                         navController.navigateSafely(Screen.KalinCollection.createRoute("playlists"))

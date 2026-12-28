@@ -7,6 +7,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.unshoo.pixelmusic.data.DailyMixManager
 import com.unshoo.pixelmusic.data.kalin.KalinCollectionStore
+import com.unshoo.pixelmusic.data.kalin.KalinExternalImportResult
+import com.unshoo.pixelmusic.data.kalin.KalinExternalPlaylistImporter
 import com.unshoo.pixelmusic.data.kalin.KalinPlaylistImportResult
 import com.unshoo.pixelmusic.data.kalin.KalinYouTubePlaylistImporter
 import com.unshoo.pixelmusic.data.model.Playlist
@@ -532,6 +534,37 @@ class PlaylistViewModel @Inject constructor(
                     onResult(Result.success(finalName to result.songs.size))
                 }
                 is KalinPlaylistImportResult.Error -> {
+                    onResult(Result.failure(IllegalStateException(result.message)))
+                }
+            }
+        }
+    }
+
+    fun importExternalPlaylist(
+        rawUrl: String,
+        customName: String? = null,
+        onProgress: (String) -> Unit = {},
+        onResult: (Result<Triple<String, Int, String>>) -> Unit
+    ) {
+        viewModelScope.launch {
+            when (val result = KalinExternalPlaylistImporter.importPlaylist(rawUrl) { msg ->
+                viewModelScope.launch(Dispatchers.Main) { onProgress(msg) }
+            }) {
+                is KalinExternalImportResult.Success -> {
+                    val finalName = customName?.trim()?.takeIf { it.isNotBlank() }
+                        ?: result.playlistName
+                    withContext(Dispatchers.IO) {
+                        KalinCollectionStore.saveYouTubeSongSnapshots(context, result.songs)
+                        playlistPreferencesRepository.createPlaylist(
+                            name = finalName,
+                            songIds = result.songs.map { it.id },
+                            source = result.source.storageValue
+                        )
+                    }
+                    _playlistCreationEvent.emit(true)
+                    onResult(Result.success(Triple(finalName, result.songs.size, result.source.displayLabel)))
+                }
+                is KalinExternalImportResult.Error -> {
                     onResult(Result.failure(IllegalStateException(result.message)))
                 }
             }

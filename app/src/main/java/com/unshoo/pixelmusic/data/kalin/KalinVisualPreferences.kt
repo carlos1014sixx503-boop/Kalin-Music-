@@ -1,0 +1,176 @@
+package com.unshoo.pixelmusic.data.kalin
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.Color
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+@Immutable
+data class KalinThemePalette(
+    val displayName: String,
+    val subtitle: String,
+    val baseDark: Color,
+    val deepMid: Color,
+    val secondaryTone: Color,
+    val primaryGlow: Color,
+    val accentGlow: Color,
+    val prismHighlight: Color,
+    val pearlText: Color = Color(0xFFF0F6FF),
+    val mutedText: Color = Color(0xFFA5B4CF)
+)
+
+enum class KalinThemeId(val storageKey: String, val palette: KalinThemePalette) {
+    NEON_PULSE(
+        storageKey = "neon_pulse",
+        palette = KalinThemePalette(
+            displayName = "Neon Pulse",
+            subtitle = "Cian · Violeta · Navy",
+            baseDark = Color(0xFF050821),
+            deepMid = Color(0xFF140F4B),
+            secondaryTone = Color(0xFF09506C),
+            primaryGlow = Color(0xFF22E3EE),
+            accentGlow = Color(0xFFB04BFF),
+            prismHighlight = Color(0xFFD66BFF)
+        )
+    ),
+    PURPLE_GALAXY(
+        storageKey = "purple_galaxy",
+        palette = KalinThemePalette(
+            displayName = "Purple Galaxy",
+            subtitle = "Púrpura · Índigo · Magenta",
+            baseDark = Color(0xFF09041E),
+            deepMid = Color(0xFF230B52),
+            secondaryTone = Color(0xFF421576),
+            primaryGlow = Color(0xFFC084FC),
+            accentGlow = Color(0xFFF43F9E),
+            prismHighlight = Color(0xFF818CF8)
+        )
+    ),
+    CYBER_PINK(
+        storageKey = "cyber_pink",
+        palette = KalinThemePalette(
+            displayName = "Cyber Pink",
+            subtitle = "Rosa coral · Fucsia · Obsidiana",
+            baseDark = Color(0xFF11051A),
+            deepMid = Color(0xFF330C36),
+            secondaryTone = Color(0xFF6B1248),
+            primaryGlow = Color(0xFFFF5C8D),
+            accentGlow = Color(0xFFD946EF),
+            prismHighlight = Color(0xFF38BDF8)
+        )
+    ),
+    LIQUID_CRYSTAL(
+        storageKey = "liquid_crystal",
+        palette = KalinThemePalette(
+            displayName = "Liquid Crystal",
+            subtitle = "Turquesa hielo · Plata · Glaciar",
+            baseDark = Color(0xFF04101F),
+            deepMid = Color(0xFF0B2942),
+            secondaryTone = Color(0xFF0E5E73),
+            primaryGlow = Color(0xFF5EF2FF),
+            accentGlow = Color(0xFF93C5FD),
+            prismHighlight = Color(0xFFE0F2FE)
+        )
+    );
+
+    companion object {
+        fun fromKey(key: String?): KalinThemeId =
+            entries.firstOrNull { it.storageKey == key } ?: NEON_PULSE
+    }
+}
+
+enum class KalinVisualizerStyle(val storageKey: String, val label: String) {
+    BARS("bars", "Barras"),
+    WAVE("wave", "Ondas"),
+    CIRCULAR("circular", "Circular"),
+    ORBS("orbs", "Orbes"),
+    HOLO_WAVES("holo_waves", "Holográfico");
+
+    companion object {
+        fun fromKey(key: String?): KalinVisualizerStyle =
+            entries.firstOrNull { it.storageKey == key } ?: BARS
+    }
+}
+
+@Immutable
+data class KalinVisualState(
+    val themeId: KalinThemeId = KalinThemeId.NEON_PULSE,
+    val visualizerEnabled: Boolean = true,
+    val visualizerStyle: KalinVisualizerStyle = KalinVisualizerStyle.BARS,
+    val dynamicArtworkColorsEnabled: Boolean = true,
+    val reduceAnimationsEnabled: Boolean = false
+) {
+    val palette: KalinThemePalette
+        get() = themeId.palette
+}
+
+/**
+ * Lightweight SharedPreferences + StateFlow store for Kalin Music visual themes,
+ * battery-saving animation toggle, dynamic album-art color adaptation, and HD audio visualizer.
+ *
+ * Uses zero Room schema changes so existing songs, favorites, downloads, and playlists
+ * remain 100% untouched.
+ */
+object KalinVisualPreferences {
+    private const val PREFS_NAME = "kalin_visual_preferences"
+    private const val KEY_THEME_ID = "theme_id"
+    private const val KEY_VISUALIZER_ENABLED = "visualizer_enabled"
+    private const val KEY_VISUALIZER_STYLE = "visualizer_style"
+    private const val KEY_DYNAMIC_ART_COLORS = "dynamic_art_colors_enabled"
+    private const val KEY_REDUCE_ANIMATIONS = "reduce_animations_enabled"
+
+    @Volatile
+    private var prefs: SharedPreferences? = null
+
+    private val _state = MutableStateFlow(KalinVisualState())
+    val state: StateFlow<KalinVisualState> = _state.asStateFlow()
+
+    fun init(context: Context) {
+        if (prefs != null) return
+        synchronized(this) {
+            if (prefs != null) return
+            val sp = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            prefs = sp
+            _state.value = KalinVisualState(
+                themeId = KalinThemeId.fromKey(sp.getString(KEY_THEME_ID, KalinThemeId.NEON_PULSE.storageKey)),
+                visualizerEnabled = sp.getBoolean(KEY_VISUALIZER_ENABLED, true),
+                visualizerStyle = KalinVisualizerStyle.fromKey(sp.getString(KEY_VISUALIZER_STYLE, KalinVisualizerStyle.BARS.storageKey)),
+                dynamicArtworkColorsEnabled = sp.getBoolean(KEY_DYNAMIC_ART_COLORS, true),
+                reduceAnimationsEnabled = sp.getBoolean(KEY_REDUCE_ANIMATIONS, false)
+            )
+        }
+    }
+
+    fun setTheme(context: Context, themeId: KalinThemeId) {
+        init(context)
+        prefs?.edit()?.putString(KEY_THEME_ID, themeId.storageKey)?.apply()
+        _state.value = _state.value.copy(themeId = themeId)
+    }
+
+    fun setVisualizerEnabled(context: Context, enabled: Boolean) {
+        init(context)
+        prefs?.edit()?.putBoolean(KEY_VISUALIZER_ENABLED, enabled)?.apply()
+        _state.value = _state.value.copy(visualizerEnabled = enabled)
+    }
+
+    fun setVisualizerStyle(context: Context, style: KalinVisualizerStyle) {
+        init(context)
+        prefs?.edit()?.putString(KEY_VISUALIZER_STYLE, style.storageKey)?.apply()
+        _state.value = _state.value.copy(visualizerStyle = style)
+    }
+
+    fun setDynamicArtworkColorsEnabled(context: Context, enabled: Boolean) {
+        init(context)
+        prefs?.edit()?.putBoolean(KEY_DYNAMIC_ART_COLORS, enabled)?.apply()
+        _state.value = _state.value.copy(dynamicArtworkColorsEnabled = enabled)
+    }
+
+    fun setReduceAnimationsEnabled(context: Context, enabled: Boolean) {
+        init(context)
+        prefs?.edit()?.putBoolean(KEY_REDUCE_ANIMATIONS, enabled)?.apply()
+        _state.value = _state.value.copy(reduceAnimationsEnabled = enabled)
+    }
+}

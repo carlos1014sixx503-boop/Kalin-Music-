@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.presentation.screens
+package com.unshoo.pixelmusic.presentation.screens
 
 import com.unshoo.pixelmusic.presentation.navigation.navigateSafely
 
@@ -276,6 +276,11 @@ fun SettingsScreen(
                         )
                     }
                 }
+                Spacer(modifier = Modifier.height(4.dp))
+            }
+
+            item {
+                com.unshoo.pixelmusic.presentation.components.KalinVisualSettingsCard()
                 Spacer(modifier = Modifier.height(4.dp))
             }
 

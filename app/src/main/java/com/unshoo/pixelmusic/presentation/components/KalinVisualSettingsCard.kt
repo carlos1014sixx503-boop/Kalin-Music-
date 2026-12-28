@@ -1,0 +1,342 @@
+package com.unshoo.pixelmusic.presentation.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BatterySaver
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.unshoo.pixelmusic.data.kalin.KalinThemeId
+import com.unshoo.pixelmusic.data.kalin.KalinVisualPreferences
+import com.unshoo.pixelmusic.data.kalin.KalinVisualizerStyle
+import com.unshoo.pixelmusic.ui.theme.KalinDisplayFontFamily
+import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
+
+/**
+ * Liquid Glass settings card allowing instant customization of:
+ * 1) 4 selectable Liquid Glass Neon themes
+ * 2) Dynamic album-art dominant colors
+ * 3) Battery-saving reduced animations mode
+ * 4) Real-audio HD visualizer toggle + 5 styles
+ */
+@Composable
+fun KalinVisualSettingsCard(
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val visualState by KalinVisualPreferences.state.collectAsStateWithLifecycle()
+    val palette = visualState.palette
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        palette.deepMid.copy(alpha = 0.85f),
+                        palette.baseDark.copy(alpha = 0.94f)
+                    )
+                )
+            )
+            .border(
+                width = 1.dp,
+                brush = Brush.linearGradient(
+                    colors = listOf(
+                        palette.primaryGlow.copy(alpha = 0.65f),
+                        palette.accentGlow.copy(alpha = 0.55f),
+                        Color.White.copy(alpha = 0.25f)
+                    )
+                ),
+                shape = RoundedCornerShape(24.dp)
+            )
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = Icons.Rounded.Palette,
+                contentDescription = null,
+                tint = palette.primaryGlow,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = "Temas y Visualizador Kalin",
+                fontFamily = KalinDisplayFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                color = KalinGlassColors.PearlText
+            )
+        }
+
+        // 4 selectable theme swatch cards (2x2 clean grid)
+        val themes = KalinThemeId.entries
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ThemeSwatchTile(
+                    themeId = themes[0],
+                    selected = visualState.themeId == themes[0],
+                    onClick = { KalinVisualPreferences.setTheme(context, themes[0]) },
+                    modifier = Modifier.weight(1f)
+                )
+                ThemeSwatchTile(
+                    themeId = themes[1],
+                    selected = visualState.themeId == themes[1],
+                    onClick = { KalinVisualPreferences.setTheme(context, themes[1]) },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ThemeSwatchTile(
+                    themeId = themes[2],
+                    selected = visualState.themeId == themes[2],
+                    onClick = { KalinVisualPreferences.setTheme(context, themes[2]) },
+                    modifier = Modifier.weight(1f)
+                )
+                ThemeSwatchTile(
+                    themeId = themes[3],
+                    selected = visualState.themeId == themes[3],
+                    onClick = { KalinVisualPreferences.setTheme(context, themes[3]) },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(2.dp))
+
+        VisualToggleRow(
+            icon = Icons.Rounded.AutoAwesome,
+            title = "Colores dinámicos de portada",
+            subtitle = "Adapta el reproductor a cada canción sin parpadeos",
+            checked = visualState.dynamicArtworkColorsEnabled,
+            accent = palette.primaryGlow,
+            testTag = "toggle_dynamic_art_colors",
+            onCheckedChange = { KalinVisualPreferences.setDynamicArtworkColorsEnabled(context, it) }
+        )
+
+        VisualToggleRow(
+            icon = Icons.Rounded.BatterySaver,
+            title = "Ahorrar batería (menos efectos)",
+            subtitle = "Reduce animaciones y congela el fondo animado",
+            checked = visualState.reduceAnimationsEnabled,
+            accent = palette.accentGlow,
+            testTag = "toggle_reduce_animations",
+            onCheckedChange = { KalinVisualPreferences.setReduceAnimationsEnabled(context, it) }
+        )
+
+        VisualToggleRow(
+            icon = Icons.Rounded.GraphicEq,
+            title = "Visualizador de audio HD",
+            subtitle = "Reacciona al audio real sin usar el micrófono",
+            checked = visualState.visualizerEnabled,
+            accent = palette.primaryGlow,
+            testTag = "toggle_audio_visualizer",
+            onCheckedChange = { KalinVisualPreferences.setVisualizerEnabled(context, it) }
+        )
+
+        if (visualState.visualizerEnabled) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                KalinVisualizerStyle.entries.forEach { style ->
+                    val selected = visualState.visualizerStyle == style
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(
+                                if (selected) palette.primaryGlow.copy(alpha = 0.28f)
+                                else Color.White.copy(alpha = 0.08f)
+                            )
+                            .border(
+                                width = 1.dp,
+                                color = if (selected) palette.primaryGlow else Color.White.copy(alpha = 0.16f),
+                                shape = RoundedCornerShape(14.dp)
+                            )
+                            .clickable { KalinVisualPreferences.setVisualizerStyle(context, style) }
+                            .padding(horizontal = 14.dp, vertical = 10.dp)
+                            .testTag("visualizer_style_${style.storageKey}"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = style.label,
+                            fontFamily = KalinDisplayFontFamily,
+                            fontSize = 12.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (selected) palette.primaryGlow else KalinGlassColors.PearlText.copy(alpha = 0.85f),
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemeSwatchTile(
+    themeId: KalinThemeId,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val p = themeId.palette
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(
+                Brush.horizontalGradient(
+                    colors = listOf(p.baseDark, p.deepMid)
+                )
+            )
+            .border(
+                width = if (selected) 1.6.dp else 1.dp,
+                color = if (selected) p.primaryGlow else Color.White.copy(alpha = 0.18f),
+                shape = RoundedCornerShape(16.dp)
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 10.dp)
+            .testTag("theme_swatch_${themeId.storageKey}"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(26.dp)
+                .clip(CircleShape)
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(p.primaryGlow, p.accentGlow)
+                    )
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            if (selected) {
+                Icon(
+                    imageVector = Icons.Rounded.Check,
+                    contentDescription = "Activo",
+                    tint = Color(0xFF04071D),
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = p.displayName,
+                fontFamily = KalinDisplayFontFamily,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = KalinGlassColors.PearlText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = p.subtitle,
+                fontSize = 9.5.sp,
+                color = KalinGlassColors.LavenderMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun VisualToggleRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    accent: Color,
+    testTag: String,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable { onCheckedChange(!checked) }
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = accent,
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(modifier = Modifier.width(10.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                fontFamily = KalinDisplayFontFamily,
+                fontSize = 13.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = KalinGlassColors.PearlText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = subtitle,
+                fontSize = 11.sp,
+                color = KalinGlassColors.LavenderMuted,
+                lineHeight = 14.sp
+            )
+        }
+        Spacer(modifier = Modifier.width(8.dp))
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Color(0xFF04071D),
+                checkedTrackColor = accent
+            ),
+            modifier = Modifier.testTag(testTag)
+        )
+    }
+}

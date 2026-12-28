@@ -1025,7 +1025,8 @@ class DualPlayerEngine @Inject constructor(
                     .setAudioProcessorChain(
                         DefaultAudioSink.DefaultAudioProcessorChain(
                             HiResSampleRateCapAudioProcessor(),
-                            SurroundDownmixProcessor()
+                            SurroundDownmixProcessor(),
+                            com.unshoo.pixelmusic.data.kalin.KalinAudioSpectrumProcessor()
                         )
                     )
                     .build()

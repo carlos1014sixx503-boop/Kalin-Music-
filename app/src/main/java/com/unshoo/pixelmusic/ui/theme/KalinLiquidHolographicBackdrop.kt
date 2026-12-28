@@ -3,11 +3,14 @@ package com.unshoo.pixelmusic.ui.theme
 import android.graphics.RuntimeShader
 import android.os.Build
 import androidx.annotation.RequiresApi
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
@@ -20,7 +23,10 @@ import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.unshoo.pixelmusic.data.kalin.KalinVisualPreferences
 import kotlinx.coroutines.isActive
 import kotlin.math.PI
 import kotlin.math.cos
@@ -28,15 +34,19 @@ import kotlin.math.sin
 
 /**
  * High-definition AGSL liquid holographic silk shader (Android 13+ / API 33+).
- * Runs directly on the GPU in native screen resolution using the app's dominant
- * midnight navy, electric turquoise, deep teal, and neon orchid purple palette.
+ * Dynamically parameterized with the active Kalin theme palette and optional
+ * smooth album-art dominant colors.
  */
 private const val KALIN_LIQUID_HOLO_AGSL = """
 uniform float2 iResolution;
 uniform float iTime;
 uniform float iIntensity;
+uniform float3 iBaseCol;
+uniform float3 iMidCol;
+uniform float3 iSecCol;
+uniform float3 iPrimaryGlow;
+uniform float3 iAccentGlow;
 
-// Fast single-warp liquid silk field with analytical-style sheen (~60% fewer GPU trig ops per pixel)
 float3 liquidField(float2 p, float t) {
     float wx = p.x + 0.34 * sin(p.y * 2.15 + t * 0.40);
     float wy = p.y + 0.32 * cos(p.x * 1.95 - t * 0.34);
@@ -61,48 +71,37 @@ half4 main(float2 fragCoord) {
 
     float3 f = liquidField(uv, t);
     float h0 = f.x;
-
-    // Glossy 3D silk fold normal derived in one pass (no extra heightfield samples!)
     float3 n = normalize(float3(-f.y * 1.15, -f.z * 1.15, 1.0));
 
     float ridge = clamp(0.5 + 0.5 * h0, 0.0, 1.0);
     float holoBand = 0.5 + 0.5 * sin(h0 * 3.8 + n.x * 2.6 + t * 0.22);
     float secondBand = 0.5 + 0.5 * cos(h0 * 2.6 - normUv.y * 2.8 + t * 0.16);
 
-    // Dominant Kalin Music palette: midnight navy, deep indigo, teal, turquoise & neon orchid purple
-    float3 midnightNavy = float3(0.018, 0.032, 0.128);
-    float3 deepIndigo   = float3(0.080, 0.060, 0.295);
-    float3 deepTeal     = float3(0.035, 0.315, 0.425);
-    float3 turquoise    = float3(0.133, 0.890, 0.933);
-    float3 neonPurple   = float3(0.690, 0.294, 1.000);
-    float3 prismViolet  = float3(0.840, 0.420, 0.980);
-    float3 icePearl     = float3(0.910, 0.968, 1.000);
+    float3 icePearl = float3(0.920, 0.968, 1.000);
+    float3 col = mix(iBaseCol, iMidCol, smoothstep(0.12, 0.72, ridge));
+    col = mix(col, iSecCol, smoothstep(0.28, 0.92, holoBand) * 0.72);
+    col = mix(col, iAccentGlow * 0.72, smoothstep(0.45, 0.98, secondBand) * 0.62);
 
-    float3 col = mix(midnightNavy, deepIndigo, smoothstep(0.12, 0.72, ridge));
-    col = mix(col, deepTeal, smoothstep(0.28, 0.92, holoBand) * 0.72);
-    col = mix(col, neonPurple * 0.72, smoothstep(0.45, 0.98, secondBand) * 0.62);
+    float3 lPrimary = float3(-0.54, -0.63, 0.56);
+    float3 lAccent = float3(0.62, 0.56, 0.54);
 
-    float3 lCyan = float3(-0.54, -0.63, 0.56);
-    float3 lOrchid = float3(0.62, 0.56, 0.54);
-
-    float ndlCyan = max(dot(n, lCyan), 0.0);
-    float ndlOrchid = max(dot(n, lOrchid), 0.0);
-    float specCyan = pow(max(ndlCyan, 0.0001), 10.0);
-    float specOrchid = pow(max(ndlOrchid, 0.0001), 8.0);
+    float ndlP = max(dot(n, lPrimary), 0.0);
+    float ndlA = max(dot(n, lAccent), 0.0);
+    float specP = pow(max(ndlP, 0.0001), 10.0);
+    float specA = pow(max(ndlA, 0.0001), 8.0);
     float fresnel = pow(max(1.0 - max(n.z, 0.0), 0.0001), 2.2);
 
-    col += turquoise * (ndlCyan * 0.20 + specCyan * 0.52);
-    col += neonPurple * (ndlOrchid * 0.22 + specOrchid * 0.48);
+    col += iPrimaryGlow * (ndlP * 0.20 + specP * 0.52);
+    col += iAccentGlow * (ndlA * 0.22 + specA * 0.48);
 
-    float3 irid = mix(turquoise, prismViolet, holoBand);
+    float3 irid = mix(iPrimaryGlow, iAccentGlow, holoBand);
     col += irid * fresnel * (0.34 + 0.22 * secondBand);
-    col += icePearl * (specCyan * 0.30 + specOrchid * 0.24);
+    col += icePearl * (specP * 0.28 + specA * 0.22);
 
-    // Keep text and player controls crisp and readable on top
     float centerDist = length((normUv - float2(0.5, 0.5)) * float2(1.0, 0.85));
     float readVeil = mix(0.38, 0.16, smoothstep(0.18, 0.92, centerDist));
-    col = mix(col, midnightNavy, readVeil);
-    col = mix(midnightNavy, col, clamp(iIntensity, 0.35, 1.15));
+    col = mix(col, iBaseCol, readVeil);
+    col = mix(iBaseCol, col, clamp(iIntensity, 0.35, 1.15));
 
     return half4(clamp(col, 0.0, 1.0), 1.0);
 }
@@ -117,17 +116,17 @@ private data class NeonOrbitOrb(
     val speedX: Float,
     val speedY: Float,
     val phaseOffset: Float,
-    val isCyan: Boolean,
+    val isPrimary: Boolean,
     val alpha: Float
 )
 
 private val DefaultNeonOrbitOrbs = listOf(
-    NeonOrbitOrb(0.18f, 0.20f, 0.42f, 0.07f, 0.06f, 0.31f, 0.23f, 0.2f, isCyan = false, alpha = 0.24f),
-    NeonOrbitOrb(0.84f, 0.28f, 0.36f, 0.06f, 0.07f, 0.25f, 0.34f, 1.6f, isCyan = true, alpha = 0.22f),
-    NeonOrbitOrb(0.24f, 0.72f, 0.44f, 0.08f, 0.05f, 0.22f, 0.29f, 3.1f, isCyan = true, alpha = 0.20f),
-    NeonOrbitOrb(0.82f, 0.78f, 0.48f, 0.07f, 0.06f, 0.28f, 0.19f, 4.4f, isCyan = false, alpha = 0.26f),
-    NeonOrbitOrb(0.54f, 0.46f, 0.24f, 0.11f, 0.09f, 0.39f, 0.27f, 0.9f, isCyan = true, alpha = 0.16f),
-    NeonOrbitOrb(0.46f, 0.14f, 0.20f, 0.09f, 0.06f, 0.34f, 0.41f, 2.4f, isCyan = false, alpha = 0.18f)
+    NeonOrbitOrb(0.18f, 0.20f, 0.42f, 0.07f, 0.06f, 0.31f, 0.23f, 0.2f, isPrimary = false, alpha = 0.24f),
+    NeonOrbitOrb(0.84f, 0.28f, 0.36f, 0.06f, 0.07f, 0.25f, 0.34f, 1.6f, isPrimary = true, alpha = 0.22f),
+    NeonOrbitOrb(0.24f, 0.72f, 0.44f, 0.08f, 0.05f, 0.22f, 0.29f, 3.1f, isPrimary = true, alpha = 0.20f),
+    NeonOrbitOrb(0.82f, 0.78f, 0.48f, 0.07f, 0.06f, 0.28f, 0.19f, 4.4f, isPrimary = false, alpha = 0.26f),
+    NeonOrbitOrb(0.54f, 0.46f, 0.24f, 0.11f, 0.09f, 0.39f, 0.27f, 0.9f, isPrimary = true, alpha = 0.16f),
+    NeonOrbitOrb(0.46f, 0.14f, 0.20f, 0.09f, 0.06f, 0.34f, 0.41f, 2.4f, isPrimary = false, alpha = 0.18f)
 )
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
@@ -139,13 +138,47 @@ private class LiquidHoloShaderHolder {
 @Composable
 internal fun KalinLiquidHolographicBackdrop(
     modifier: Modifier = Modifier,
-    intensity: Float = 1f
+    intensity: Float = 1f,
+    dynamicPrimary: Color? = null,
+    dynamicAccent: Color? = null
 ) {
-    // Reuse the single app-wide Choreographer frame clock so the background never
-    // creates extra coroutines and stays silky even when system ANIMATOR_DURATION_SCALE = 0.
+    val visualState by KalinVisualPreferences.state.collectAsStateWithLifecycle()
+    val palette = visualState.palette
+    val useDynamic = visualState.dynamicArtworkColorsEnabled
+
+    // Smoothly blend album art dominant colors into the selected theme palette (no flicker)
+    val targetBase = palette.baseDark
+    val targetMid = if (useDynamic && dynamicPrimary != null) {
+        lerp(palette.deepMid, dynamicPrimary, 0.30f)
+    } else {
+        palette.deepMid
+    }
+    val targetSec = if (useDynamic && dynamicAccent != null) {
+        lerp(palette.secondaryTone, dynamicAccent, 0.34f)
+    } else {
+        palette.secondaryTone
+    }
+    val targetPrimaryGlow = if (useDynamic && dynamicPrimary != null) {
+        lerp(palette.primaryGlow, dynamicPrimary, 0.48f)
+    } else {
+        palette.primaryGlow
+    }
+    val targetAccentGlow = if (useDynamic && dynamicAccent != null) {
+        lerp(palette.accentGlow, dynamicAccent, 0.45f)
+    } else {
+        palette.accentGlow
+    }
+
+    val colorAnimSpec = tween<Color>(durationMillis = if (visualState.reduceAnimationsEnabled) 120 else 750)
+    val animBase by animateColorAsState(targetBase, colorAnimSpec, label = "kalinBgBase")
+    val animMid by animateColorAsState(targetMid, colorAnimSpec, label = "kalinBgMid")
+    val animSec by animateColorAsState(targetSec, colorAnimSpec, label = "kalinBgSec")
+    val animPrimary by animateColorAsState(targetPrimaryGlow, colorAnimSpec, label = "kalinBgPrimary")
+    val animAccent by animateColorAsState(targetAccentGlow, colorAnimSpec, label = "kalinBgAccent")
+
     val sharedClock = LocalKalinFrameMillis.current
     val fallbackClock = remember { mutableLongStateOf(0L) }
-    if (sharedClock == null) {
+    if (sharedClock == null && !visualState.reduceAnimationsEnabled) {
         LaunchedEffect(Unit) {
             var lastNanos = -1L
             var pendingMs = 0L
@@ -184,8 +217,11 @@ internal fun KalinLiquidHolographicBackdrop(
             val h = size.height
             if (w <= 1f || h <= 1f) return@Canvas
 
-            // Reading clockState.value strictly in the draw phase avoids recomposing parent UI screens.
-            val timeSec = (clockState.value % 600_000L) / 1000f
+            val timeSec = if (visualState.reduceAnimationsEnabled) {
+                4.2f // Crisp static aesthetic frame for battery saver
+            } else {
+                (clockState.value % 600_000L) / 1000f
+            }
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && shaderHolder != null) {
                 drawLiquidHoloShader(
@@ -193,23 +229,36 @@ internal fun KalinLiquidHolographicBackdrop(
                     width = w,
                     height = h,
                     timeSec = timeSec,
-                    intensity = intensity
+                    intensity = intensity,
+                    baseCol = animBase,
+                    midCol = animMid,
+                    secCol = animSec,
+                    primaryGlow = animPrimary,
+                    accentGlow = animAccent
                 )
             } else {
                 drawLiquidHoloFallback(
                     width = w,
                     height = h,
                     timeSec = timeSec,
-                    intensity = intensity
+                    intensity = intensity,
+                    baseCol = animBase,
+                    midCol = animMid,
+                    secCol = animSec,
+                    primaryGlow = animPrimary,
+                    accentGlow = animAccent
                 )
             }
 
-            // Soft luminous NEON ORBIT floating orbs layered gently for depth and glow
             drawFloatingNeonOrbs(
                 width = w,
                 height = h,
                 timeSec = timeSec,
-                intensity = intensity
+                intensity = if (visualState.reduceAnimationsEnabled) intensity * 0.7f else intensity,
+                primaryGlow = animPrimary,
+                accentGlow = animAccent,
+                midCol = animMid,
+                secCol = animSec
             )
         }
     }
@@ -221,31 +270,43 @@ private fun DrawScope.drawLiquidHoloShader(
     width: Float,
     height: Float,
     timeSec: Float,
-    intensity: Float
+    intensity: Float,
+    baseCol: Color,
+    midCol: Color,
+    secCol: Color,
+    primaryGlow: Color,
+    accentGlow: Color
 ) {
     holder.shader.setFloatUniform("iResolution", width, height)
     holder.shader.setFloatUniform("iTime", timeSec * 0.58f)
     holder.shader.setFloatUniform("iIntensity", intensity)
+    holder.shader.setFloatUniform("iBaseCol", baseCol.red, baseCol.green, baseCol.blue)
+    holder.shader.setFloatUniform("iMidCol", midCol.red, midCol.green, midCol.blue)
+    holder.shader.setFloatUniform("iSecCol", secCol.red, secCol.green, secCol.blue)
+    holder.shader.setFloatUniform("iPrimaryGlow", primaryGlow.red, primaryGlow.green, primaryGlow.blue)
+    holder.shader.setFloatUniform("iAccentGlow", accentGlow.red, accentGlow.green, accentGlow.blue)
     drawRect(brush = holder.brush)
 }
 
-/**
- * Smooth, lightweight liquid-silk fallback for Android 11–12 (API 30–32).
- */
 private fun DrawScope.drawLiquidHoloFallback(
     width: Float,
     height: Float,
     timeSec: Float,
-    intensity: Float
+    intensity: Float,
+    baseCol: Color,
+    midCol: Color,
+    secCol: Color,
+    primaryGlow: Color,
+    accentGlow: Color
 ) {
     val t = timeSec * 0.42f
     drawRect(
         brush = Brush.verticalGradient(
             colorStops = arrayOf(
-                0.0f to Color(0xFF050922),
-                0.36f to Color(0xFF0B1038),
-                0.70f to Color(0xFF070C2B),
-                1.0f to Color(0xFF04081D)
+                0.0f to baseCol,
+                0.36f to midCol,
+                0.70f to lerp(baseCol, secCol, 0.35f),
+                1.0f to baseCol
             )
         )
     )
@@ -265,9 +326,9 @@ private fun DrawScope.drawLiquidHoloFallback(
         path = silkA,
         brush = Brush.linearGradient(
             colors = listOf(
-                Color(0xFF5B1EA6).copy(alpha = 0.44f * intensity),
-                Color(0xFF0C6F82).copy(alpha = 0.46f * intensity),
-                Color(0xFF22E3EE).copy(alpha = 0.34f * intensity)
+                accentGlow.copy(alpha = 0.38f * intensity),
+                secCol.copy(alpha = 0.46f * intensity),
+                primaryGlow.copy(alpha = 0.34f * intensity)
             )
         ),
         style = Stroke(width = width * 0.34f, cap = StrokeCap.Round)
@@ -276,9 +337,9 @@ private fun DrawScope.drawLiquidHoloFallback(
         path = silkA,
         brush = Brush.linearGradient(
             colors = listOf(
-                Color(0xFFB04BFF).copy(alpha = 0.42f * intensity),
-                Color(0xFFF0F6FF).copy(alpha = 0.26f * intensity),
-                Color(0xFF22E3EE).copy(alpha = 0.44f * intensity)
+                accentGlow.copy(alpha = 0.42f * intensity),
+                Color(0xFFF0F6FF).copy(alpha = 0.24f * intensity),
+                primaryGlow.copy(alpha = 0.44f * intensity)
             )
         ),
         style = Stroke(width = 6.dp.toPx(), cap = StrokeCap.Round)
@@ -296,9 +357,9 @@ private fun DrawScope.drawLiquidHoloFallback(
         path = silkB,
         brush = Brush.linearGradient(
             colors = listOf(
-                Color(0xFF0C6F82).copy(alpha = 0.42f * intensity),
-                Color(0xFF3B1270).copy(alpha = 0.48f * intensity),
-                Color(0xFFB04BFF).copy(alpha = 0.36f * intensity)
+                secCol.copy(alpha = 0.42f * intensity),
+                midCol.copy(alpha = 0.48f * intensity),
+                accentGlow.copy(alpha = 0.36f * intensity)
             )
         ),
         style = Stroke(width = width * 0.38f, cap = StrokeCap.Round)
@@ -307,9 +368,9 @@ private fun DrawScope.drawLiquidHoloFallback(
         path = silkB,
         brush = Brush.linearGradient(
             colors = listOf(
-                Color(0xFF22E3EE).copy(alpha = 0.36f * intensity),
-                Color(0xFFF0F6FF).copy(alpha = 0.24f * intensity),
-                Color(0xFFB04BFF).copy(alpha = 0.40f * intensity)
+                primaryGlow.copy(alpha = 0.36f * intensity),
+                Color(0xFFF0F6FF).copy(alpha = 0.22f * intensity),
+                accentGlow.copy(alpha = 0.40f * intensity)
             )
         ),
         style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round)
@@ -320,23 +381,26 @@ private fun DrawScope.drawFloatingNeonOrbs(
     width: Float,
     height: Float,
     timeSec: Float,
-    intensity: Float
+    intensity: Float,
+    primaryGlow: Color,
+    accentGlow: Color,
+    midCol: Color,
+    secCol: Color
 ) {
     val minDim = minOf(width, height)
     DefaultNeonOrbitOrbs.forEach { orb ->
         val cx = width * (orb.baseX + orb.ampX * sin((timeSec * orb.speedX + orb.phaseOffset).toDouble()).toFloat())
         val cy = height * (orb.baseY + orb.ampY * cos((timeSec * orb.speedY + orb.phaseOffset * 1.3f).toDouble()).toFloat())
         val r = minDim * orb.radiusFactor
-        val coreColor = if (orb.isCyan) Color(0xFF22E3EE) else Color(0xFFB04BFF)
-        val midColor = if (orb.isCyan) Color(0xFF0C6F82) else Color(0xFF5B1EA6)
+        val coreColor = if (orb.isPrimary) primaryGlow else accentGlow
+        val outerColor = if (orb.isPrimary) secCol else midCol
         val a = (orb.alpha * intensity).coerceIn(0f, 0.42f)
 
-        // Soft outer faux-blur halo (zero expensive RenderEffect pass)
         drawCircle(
             brush = Brush.radialGradient(
                 colorStops = arrayOf(
                     0.0f to coreColor.copy(alpha = a),
-                    0.42f to midColor.copy(alpha = a * 0.52f),
+                    0.42f to outerColor.copy(alpha = a * 0.52f),
                     1.0f to Color.Transparent
                 ),
                 center = Offset(cx, cy),
@@ -346,8 +410,7 @@ private fun DrawScope.drawFloatingNeonOrbs(
             center = Offset(cx, cy)
         )
 
-        // Subtle delicate orbiting specular glint inside the orb for depth
-        val angle = (timeSec * (if (orb.isCyan) 0.28f else -0.22f) + orb.phaseOffset) * PI
+        val angle = (timeSec * (if (orb.isPrimary) 0.28f else -0.22f) + orb.phaseOffset) * PI
         val glintX = cx + cos(angle).toFloat() * r * 0.22f
         val glintY = cy + sin(angle).toFloat() * r * 0.22f
         drawCircle(

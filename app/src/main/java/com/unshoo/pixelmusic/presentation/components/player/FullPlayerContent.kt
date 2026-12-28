@@ -762,7 +762,33 @@ fun FullPlayerContent(
                 .fillMaxSize()
                 .graphicsLayer { alpha = contentAlpha }
         ) {
-            KalinLiquidBackdrop(intensity = 1.0f)
+            val kalinVisualState by com.unshoo.pixelmusic.data.kalin.KalinVisualPreferences.state.collectAsStateWithLifecycle()
+            val kalinActiveSchemePair by playerViewModel.activePlayerColorSchemePair.collectAsStateWithLifecycle()
+            val kalinThemedUri by playerViewModel.currentThemedAlbumArtUri.collectAsStateWithLifecycle()
+            val kalinMatchedScheme = kalinActiveSchemePair?.takeIf {
+                val uri = song.albumArtUriString
+                !uri.isNullOrBlank() && uri == kalinThemedUri
+            }
+            val dynamicPrimary = if (kalinVisualState.dynamicArtworkColorsEnabled) kalinMatchedScheme?.dark?.primary else null
+            val dynamicAccent = if (kalinVisualState.dynamicArtworkColorsEnabled) kalinMatchedScheme?.dark?.secondary else null
+            val blendedPrimary = dynamicPrimary ?: kalinVisualState.palette.primaryGlow
+            val blendedAccent = dynamicAccent ?: kalinVisualState.palette.accentGlow
+            val smoothArtPrimary by androidx.compose.animation.animateColorAsState(
+                targetValue = blendedPrimary,
+                animationSpec = tween(durationMillis = if (kalinVisualState.reduceAnimationsEnabled) 120 else 720),
+                label = "kalinPlayerPrimary"
+            )
+            val smoothArtAccent by androidx.compose.animation.animateColorAsState(
+                targetValue = blendedAccent,
+                animationSpec = tween(durationMillis = if (kalinVisualState.reduceAnimationsEnabled) 120 else 720),
+                label = "kalinPlayerAccent"
+            )
+
+            KalinLiquidBackdrop(
+                intensity = 1.0f,
+                dynamicPrimary = dynamicPrimary,
+                dynamicAccent = dynamicAccent
+            )
             if (isLandscape) {
                 FullPlayerLandscapeContent(
                     paddingValues = paddingValues,
@@ -797,7 +823,10 @@ fun FullPlayerContent(
                     onSwipePrevious = onPreviousWithOptimisticCarousel,
                     songMetadataSection = portraitSongMetadataSection,
                     playerProgressSection = playerProgressSection,
-                    controlsSection = controlsSection
+                    controlsSection = controlsSection,
+                    visualState = kalinVisualState,
+                    accentPrimary = smoothArtPrimary,
+                    accentSecondary = smoothArtAccent
                 )
             }
         }
@@ -1477,7 +1506,10 @@ private fun FullPlayerPortraitReferenceContent(
     onSwipePrevious: () -> Unit,
     songMetadataSection: @Composable () -> Unit,
     playerProgressSection: @Composable () -> Unit,
-    controlsSection: @Composable () -> Unit
+    controlsSection: @Composable () -> Unit,
+    visualState: com.unshoo.pixelmusic.data.kalin.KalinVisualState,
+    accentPrimary: Color,
+    accentSecondary: Color
 ) {
     val shouldApplyPausedScale = !isPlayingProvider() && !playWhenReadyProvider()
     val artworkScale by animateFloatAsState(
@@ -1690,12 +1722,12 @@ private fun FullPlayerPortraitReferenceContent(
                         .fillMaxSize()
                         .clip(artShape)
                         .border(
-                            width = 1.dp,
+                            width = 1.15.dp,
                             brush = Brush.verticalGradient(
                                 colors = listOf(
-                                    Color.White.copy(alpha = 0.34f),
-                                    KalinGlassColors.IceBlueGlint.copy(alpha = 0.24f),
-                                    KalinGlassColors.NeonPurple.copy(alpha = 0.22f)
+                                    Color.White.copy(alpha = 0.36f),
+                                    accentPrimary.copy(alpha = 0.36f),
+                                    accentSecondary.copy(alpha = 0.32f)
                                 )
                             ),
                             shape = artShape
@@ -1764,11 +1796,28 @@ private fun FullPlayerPortraitReferenceContent(
                     Spacer(modifier = Modifier.height(6.dp))
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                if (visualState.visualizerEnabled) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    KalinAudioVisualizer(
+                        style = visualState.visualizerStyle,
+                        isPlaying = isPlayingProvider(),
+                        primaryColor = accentPrimary,
+                        secondaryColor = accentSecondary,
+                        highlightColor = visualState.palette.prismHighlight,
+                        reduceAnimations = visualState.reduceAnimationsEnabled,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(44.dp)
+                            .testTag("kalin_audio_visualizer")
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                } else {
+                    Spacer(modifier = Modifier.height(10.dp))
+                }
 
                 playerProgressSection()
 
-                Spacer(modifier = Modifier.height(18.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
                 controlsSection()
             }
@@ -2222,14 +2271,16 @@ private fun EfficientSlider(
         }
     }
 
+    val visualState by com.unshoo.pixelmusic.data.kalin.KalinVisualPreferences.state.collectAsStateWithLifecycle()
+    val waveAccent = visualState.palette.primaryGlow
     KalinWaveformSeekBar(
         valueProvider = { valueState.value },
         onValueChange = onValueChangeWithHaptics,
         onValueCommit = onValueCommit,
         isPlaying = isPlaying,
-        playedColor = KalinGlassColors.IceBlueGlint,
+        playedColor = waveAccent,
         unplayedColor = Color(0xFF4E5D83).copy(alpha = 0.58f),
-        glowColor = KalinGlassColors.IceBlueGlint,
+        glowColor = waveAccent,
         semanticsLabel = "Playback position",
         modifier = Modifier
             .fillMaxWidth()
