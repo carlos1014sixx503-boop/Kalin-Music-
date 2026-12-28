@@ -704,10 +704,16 @@ class MusicService : MediaSessionService() {
             .setBitmapLoader(CoilBitmapLoader(this, serviceScope))
             .build()
 
-        val localOnlyProvider = LocalOnlyMediaNotificationProvider(this).also {
+        val localOnlyProvider = LocalOnlyMediaNotificationProvider(
+            context = this,
+            isFavoriteProvider = ::isSongFavorite,
+            isShuffleProvider = { isManualShuffleEnabled },
+            qualityLabelProvider = { currentWidgetQualityLabel }
+        ).also {
             it.setSmallIcon(R.drawable.ic_kalin_notif_logo)
         }
         setMediaNotificationProvider(localOnlyProvider)
+        registerNotificationStylePrefListener()
         if (temporaryForegroundStartedInOnCreate) {
             serviceScope.launch {
                 delay(2_000L)
@@ -948,6 +954,7 @@ class MusicService : MediaSessionService() {
         followUpMediaSessionUiRefreshJob?.cancel()
         debouncedWidgetUpdateJob?.cancel()
         unregisterHeadsetReconnectMonitor()
+        unregisterNotificationStylePrefListener()
         replayGainProcessor.cancel()
 
         engine.removePlayerSwapListener(playerSwapListener)
@@ -1612,6 +1619,7 @@ class MusicService : MediaSessionService() {
         if (old.isShuffleEnabled != new.isShuffleEnabled) return true
         if (old.repeatMode != new.repeatMode) return true
         if (old.totalDurationMs != new.totalDurationMs) return true
+        if (old.qualityLabel != new.qualityLabel) return true
 
         val drift = kotlin.math.abs(old.currentPositionMs - new.currentPositionMs)
         return drift > 3000L
@@ -1760,6 +1768,9 @@ class MusicService : MediaSessionService() {
             }
         }
 
+        val computedQuality = buildQualityLabel(currentItem)
+        currentWidgetQualityLabel = computedQuality
+
         return PlayerInfo(
             songTitle = title,
             artistName = artist,
@@ -1773,7 +1784,56 @@ class MusicService : MediaSessionService() {
             themeColors = widgetColors,
             isShuffleEnabled = shuffleEnabled,
             repeatMode = repeatMode,
+            qualityLabel = computedQuality,
         )
+    }
+
+    @Volatile
+    private var currentWidgetQualityLabel: String = ""
+
+    private var notificationStylePrefListener: android.content.SharedPreferences.OnSharedPreferenceChangeListener? = null
+
+    private fun registerNotificationStylePrefListener() {
+        val prefs = applicationContext.getSharedPreferences("kalin_notification_prefs", MODE_PRIVATE)
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == "liquid_glass_notification_enabled") {
+                mediaSession?.let { session ->
+                    serviceScope.launch(Dispatchers.Main) {
+                        lastAppliedMediaButtonSignature = null
+                        onUpdateNotification(session, false)
+                    }
+                }
+            }
+        }
+        notificationStylePrefListener = listener
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+    }
+
+    private fun unregisterNotificationStylePrefListener() {
+        notificationStylePrefListener?.let { listener ->
+            runCatching {
+                applicationContext
+                    .getSharedPreferences("kalin_notification_prefs", MODE_PRIVATE)
+                    .unregisterOnSharedPreferenceChangeListener(listener)
+            }
+        }
+        notificationStylePrefListener = null
+    }
+
+    private fun buildQualityLabel(item: MediaItem?): String {
+        val mime = item?.localConfiguration?.mimeType
+        val isYouTube = item?.mediaId?.startsWith("yt_") == true
+        val format = when {
+            mime?.contains("flac", ignoreCase = true) == true -> "FLAC"
+            mime?.contains("wav", ignoreCase = true) == true -> "WAV"
+            mime?.contains("opus", ignoreCase = true) == true -> "OPUS"
+            mime?.contains("webm", ignoreCase = true) == true -> "WEBM"
+            mime?.contains("mp4", ignoreCase = true) == true || mime?.contains("m4a", ignoreCase = true) == true -> "M4A"
+            mime?.contains("mpeg", ignoreCase = true) == true || mime?.contains("mp3", ignoreCase = true) == true -> "MP3"
+            isYouTube -> "M4A • YT"
+            else -> ""
+        }
+        return format
     }
 
     private var cachedSchemeArtUri: String? = null

@@ -294,6 +294,12 @@ fun FullPlayerContent(
     val activeTimerDurationMinutes by playerViewModel.activeTimerDurationMinutes.collectAsStateWithLifecycle()
     val playCount by playerViewModel.playCount.collectAsStateWithLifecycle()
     val isEndOfTrackTimerActive by playerViewModel.isEndOfTrackTimerActive.collectAsStateWithLifecycle()
+    val notifPrefsContext = LocalContext.current
+    var isLiquidGlassNotificationEnabled by remember {
+        mutableStateOf(
+            com.unshoo.pixelmusic.data.service.KalinNotificationPrefs.isLiquidGlassEnabled(notifPrefsContext)
+        )
+    }
 
     LaunchedEffect(showKalinOptionsMenu, song.id) {
         if (showKalinOptionsMenu) {
@@ -983,6 +989,16 @@ fun FullPlayerContent(
                 sampleRate = playbackAudioMetadata.sampleRate,
                 bitrate = playbackAudioMetadata.bitrate,
                 mimeType = playbackAudioMetadata.mimeType
+            )
+        },
+        isLiquidGlassNotificationEnabled = isLiquidGlassNotificationEnabled,
+        onToggleNotificationStyle = {
+            val next = !isLiquidGlassNotificationEnabled
+            isLiquidGlassNotificationEnabled = next
+            com.unshoo.pixelmusic.data.service.KalinNotificationPrefs.setLiquidGlassEnabled(context, next)
+            playerViewModel.sendToast(
+                if (next) "Notificación Liquid Glass activada"
+                else "Notificación estándar restaurada"
             )
         }
     )

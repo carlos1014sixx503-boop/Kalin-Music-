@@ -74,15 +74,32 @@ class ControlWidget4x2 : GlanceAppWidget() {
         )
 
         val widgetCornerRadius = 28.dp
-        val albumArtCornerRadius = 18.dp
-        val playButtonCornerRadius = 24.dp
-        val controlButtonCornerRadius = 16.dp
+        val albumArtCornerRadius = 16.dp
+        val controlButtonCornerRadius = 20.dp
+        val surfaceBitmap = KalinWidgetArtworkRenderer.getHolographicSurface(
+            context = context,
+            widthDp = 320f,
+            heightDp = 166f,
+            cornerRadiusDp = 28f
+        )
+        val durationMs = playerInfo.totalDurationMs.coerceAtLeast(0L)
+        val positionMs = playerInfo.currentPositionMs.coerceIn(0L, durationMs.coerceAtLeast(1L))
+        val progress = if (durationMs > 0L) (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) else 0f
+        val waveformBitmap = KalinWidgetArtworkRenderer.renderWaveformBar(
+            context = context,
+            widthDp = 260f,
+            heightDp = 24f,
+            progress = progress,
+            seed = title.hashCode()
+        )
+        val qualityText = playerInfo.qualityLabel.ifBlank { "" }
 
         Box(
             modifier = GlanceModifier
-                .background(androidx.glance.ImageProvider(R.drawable.kalin_widget_surface))
+                .fillMaxSize()
+                .background(androidx.glance.ImageProvider(surfaceBitmap))
                 .cornerRadius(widgetCornerRadius)
-                .padding(16.dp)
+                .padding(horizontal = 14.dp, vertical = 12.dp)
                 .clickable(actionStartActivity<MainActivity>())
         ) {
             Column(
@@ -94,15 +111,15 @@ class ControlWidget4x2 : GlanceAppWidget() {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     AlbumArtImage(
-                        modifier = GlanceModifier.size(72.dp),
+                        modifier = GlanceModifier.size(62.dp),
                         bitmapData = albumArtBitmapData,
                         albumArtUri = albumArtUri,
-                        size = 72.dp,
+                        size = 62.dp,
                         context = context,
                         cornerRadius = albumArtCornerRadius
                     )
 
-                    Spacer(GlanceModifier.width(12.dp))
+                    Spacer(GlanceModifier.width(11.dp))
 
                     Column(
                         modifier = GlanceModifier.defaultWeight(),
@@ -111,91 +128,125 @@ class ControlWidget4x2 : GlanceAppWidget() {
                         Text(
                             text = title,
                             style = TextStyle(
-                                fontSize = 16.sp,
+                                fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = colors.onSurface
                             ),
-                            maxLines = 2
+                            maxLines = 1
                         )
                         Spacer(GlanceModifier.height(2.dp))
                         Text(
                             text = artist,
                             style = TextStyle(
-                                fontSize = 13.sp,
+                                fontSize = 12.sp,
                                 color = colors.artist
                             ),
                             maxLines = 1
                         )
+                        if (qualityText.isNotEmpty()) {
+                            Spacer(GlanceModifier.height(3.dp))
+                            Text(
+                                text = qualityText,
+                                style = TextStyle(
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = androidx.glance.color.ColorProvider(
+                                        day = KalinWidgetPalette.CyanIcon,
+                                        night = KalinWidgetPalette.CyanIcon
+                                    )
+                                ),
+                                maxLines = 1
+                            )
+                        }
                     }
 
-                    Spacer(GlanceModifier.width(8.dp))
+                    Spacer(GlanceModifier.width(6.dp))
 
                     FavoriteButton(
-                        modifier = GlanceModifier.size(42.dp),
+                        modifier = GlanceModifier.size(40.dp),
                         isFavorite = isFavorite,
                         iconColor = heartIconColor,
-                        cornerRadius = 21.dp,
-                        iconSize = 22.dp
+                        cornerRadius = 20.dp,
+                        iconSize = 21.dp
+                    )
+                }
+
+                Spacer(GlanceModifier.height(6.dp))
+
+                Row(
+                    modifier = GlanceModifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = formatWidgetTime(positionMs),
+                        style = TextStyle(fontSize = 10.sp, color = colors.artist),
+                        maxLines = 1
+                    )
+                    Spacer(GlanceModifier.width(6.dp))
+                    androidx.glance.Image(
+                        provider = androidx.glance.ImageProvider(waveformBitmap),
+                        contentDescription = null,
+                        modifier = GlanceModifier
+                            .defaultWeight()
+                            .height(22.dp),
+                        contentScale = androidx.glance.layout.ContentScale.FillBounds
+                    )
+                    Spacer(GlanceModifier.width(6.dp))
+                    Text(
+                        text = formatWidgetTime(durationMs),
+                        style = TextStyle(fontSize = 10.sp, color = colors.artist),
+                        maxLines = 1
                     )
                 }
 
                 Spacer(GlanceModifier.defaultWeight())
 
                 Row(
-                    modifier = GlanceModifier
-                        .fillMaxWidth(),
+                    modifier = GlanceModifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    val buttonModifier = GlanceModifier
-                        .defaultWeight()
-                        .height(48.dp)
-
                     ShuffleButton(
-                        modifier = buttonModifier,
+                        modifier = GlanceModifier.size(42.dp),
                         backgroundColor = colors.prevNextBackground,
                         iconColor = if (isShuffleEnabled) activeIconColor else colors.prevNextIcon,
                         cornerRadius = controlButtonCornerRadius,
-                        backgroundImageRes = if (isShuffleEnabled) R.drawable.kalin_widget_button_active else R.drawable.kalin_widget_button_glass,
                         isShuffleEnabled = isShuffleEnabled,
-                        iconSize = 22.dp
+                        iconSize = 21.dp
                     )
 
-                    Spacer(GlanceModifier.width(6.dp))
+                    Spacer(GlanceModifier.defaultWeight())
 
                     PreviousButton(
-                        modifier = buttonModifier,
+                        modifier = GlanceModifier.size(44.dp),
                         backgroundColor = colors.prevNextBackground,
                         iconColor = colors.prevNextIcon,
-                        cornerRadius = controlButtonCornerRadius,
-                        iconSize = 22.dp,
-                        backgroundImageRes = R.drawable.kalin_widget_button_glass
+                        cornerRadius = 22.dp,
+                        iconSize = 23.dp
                     )
 
-                    Spacer(GlanceModifier.width(6.dp))
+                    Spacer(GlanceModifier.defaultWeight())
 
                     PlayPauseButton(
-                        modifier = GlanceModifier.size(52.dp),
+                        modifier = GlanceModifier.size(60.dp),
                         isPlaying = isPlaying,
                         backgroundColor = colors.playPauseBackground,
                         iconColor = colors.playPauseIcon,
-                        cornerRadius = playButtonCornerRadius,
-                        iconSize = 26.dp,
-                        backgroundImageRes = R.drawable.kalin_widget_play_orb
+                        cornerRadius = 30.dp,
+                        iconSize = 60.dp
                     )
 
-                    Spacer(GlanceModifier.width(6.dp))
+                    Spacer(GlanceModifier.defaultWeight())
 
                     NextButton(
-                        modifier = buttonModifier,
+                        modifier = GlanceModifier.size(44.dp),
                         backgroundColor = colors.prevNextBackground,
                         iconColor = colors.prevNextIcon,
-                        cornerRadius = controlButtonCornerRadius,
-                        iconSize = 22.dp,
-                        backgroundImageRes = R.drawable.kalin_widget_button_glass
+                        cornerRadius = 22.dp,
+                        iconSize = 23.dp
                     )
 
-                    Spacer(GlanceModifier.width(6.dp))
+                    Spacer(GlanceModifier.defaultWeight())
 
                     val repeatActive = repeatMode != Player.REPEAT_MODE_OFF
                     val iconRes = when (repeatMode) {
@@ -204,16 +255,22 @@ class ControlWidget4x2 : GlanceAppWidget() {
                         else -> R.drawable.ic_kalin_repeat_off
                     }
                     RepeatButton(
-                        modifier = buttonModifier,
+                        modifier = GlanceModifier.size(42.dp),
                         backgroundColor = colors.prevNextBackground,
                         iconRes = iconRes,
                         iconColor = if (repeatActive) activeIconColor else colors.prevNextIcon,
                         cornerRadius = controlButtonCornerRadius,
-                        backgroundImageRes = if (repeatActive) R.drawable.kalin_widget_button_active else R.drawable.kalin_widget_button_glass,
-                        iconSize = 22.dp
+                        iconSize = 21.dp
                     )
                 }
             }
         }
+    }
+
+    private fun formatWidgetTime(millis: Long): String {
+        val totalSeconds = (millis / 1000L).coerceAtLeast(0L)
+        val minutes = totalSeconds / 60L
+        val seconds = totalSeconds % 60L
+        return String.format(java.util.Locale.US, "%d:%02d", minutes, seconds)
     }
 }

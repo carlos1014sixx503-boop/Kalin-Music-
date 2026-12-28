@@ -57,14 +57,20 @@ class GridWidget2x2 : GlanceAppWidget() {
         val colors = playerInfo.getWidgetColors()
 
         val widgetCornerRadius = 28.dp
-        val itemCornerRadius = 16.dp
+        val itemCornerRadius = 18.dp
 
         val size = LocalSize.current
         val minSide = min(size.width, size.height)
-        
-        val dynamicIconSize = (minSide.value * 0.17f).dp
-        val dynamicPlayIconSize = (minSide.value * 0.20f).dp
+
+        val dynamicIconSize = (minSide.value * 0.18f).dp
+        val orbSize = (minSide.value * 0.41f).dp
         val albumArtSize = (minSide.value * 0.40f).dp
+        val surfaceBitmap = KalinWidgetArtworkRenderer.getHolographicSurface(
+            context = context,
+            widthDp = 180f,
+            heightDp = 180f,
+            cornerRadiusDp = 28f
+        )
 
         Box(
             modifier = GlanceModifier
@@ -74,9 +80,9 @@ class GridWidget2x2 : GlanceAppWidget() {
             Box(
                 modifier = GlanceModifier
                     .size(minSide)
-                    .background(androidx.glance.ImageProvider(com.unshoo.pixelmusic.R.drawable.kalin_widget_surface))
+                    .background(androidx.glance.ImageProvider(surfaceBitmap))
                     .cornerRadius(widgetCornerRadius)
-                    .padding(14.dp)
+                    .padding(12.dp)
             ) {
                 Column(
                     modifier = GlanceModifier.fillMaxSize()
@@ -84,7 +90,8 @@ class GridWidget2x2 : GlanceAppWidget() {
                     Row(
                         modifier = GlanceModifier
                             .defaultWeight()
-                            .fillMaxWidth()
+                            .fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         AlbumArtImage(
                             modifier = GlanceModifier
@@ -99,17 +106,21 @@ class GridWidget2x2 : GlanceAppWidget() {
 
                         Spacer(GlanceModifier.width(6.dp))
 
-                        PlayPauseButton(
+                        Box(
                             modifier = GlanceModifier
                                 .defaultWeight()
                                 .fillMaxHeight(),
-                            isPlaying = isPlaying,
-                            backgroundColor = colors.playPauseBackground,
-                            iconColor = colors.playPauseIcon,
-                            cornerRadius = itemCornerRadius,
-                            iconSize = dynamicPlayIconSize,
-                            backgroundImageRes = com.unshoo.pixelmusic.R.drawable.kalin_widget_play_orb
-                        )
+                            contentAlignment = Alignment.Center
+                        ) {
+                            PlayPauseButton(
+                                modifier = GlanceModifier.size(orbSize),
+                                isPlaying = isPlaying,
+                                backgroundColor = colors.playPauseBackground,
+                                iconColor = colors.playPauseIcon,
+                                cornerRadius = orbSize / 2,
+                                iconSize = orbSize
+                            )
+                        }
                     }
 
                     Spacer(GlanceModifier.height(6.dp))
@@ -126,8 +137,7 @@ class GridWidget2x2 : GlanceAppWidget() {
                             backgroundColor = colors.prevNextBackground,
                             iconColor = colors.prevNextIcon,
                             cornerRadius = itemCornerRadius,
-                            iconSize = dynamicIconSize,
-                            backgroundImageRes = com.unshoo.pixelmusic.R.drawable.kalin_widget_button_glass
+                            iconSize = dynamicIconSize
                         )
 
                         Spacer(GlanceModifier.width(6.dp))
@@ -139,8 +149,7 @@ class GridWidget2x2 : GlanceAppWidget() {
                             backgroundColor = colors.prevNextBackground,
                             iconColor = colors.prevNextIcon,
                             cornerRadius = itemCornerRadius,
-                            iconSize = dynamicIconSize,
-                            backgroundImageRes = com.unshoo.pixelmusic.R.drawable.kalin_widget_button_glass
+                            iconSize = dynamicIconSize
                         )
                     }
                 }

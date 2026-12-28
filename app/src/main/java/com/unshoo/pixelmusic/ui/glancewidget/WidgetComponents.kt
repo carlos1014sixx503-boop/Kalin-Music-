@@ -197,34 +197,33 @@ fun PreviousButton(
     backgroundColor: ColorProvider,
     iconColor: ColorProvider,
     cornerRadius: Dp,
-    iconSize: Dp = 22.dp,
+    iconSize: Dp = 24.dp,
     backgroundImageRes: Int? = null
 ) {
     val context = LocalContext.current
     val params = actionParametersOf(PlayerActions.key to PlayerActions.PREVIOUS)
-    if (backgroundImageRes != null) {
-        WidgetIconButton(
-            modifier = modifier,
-            action = actionRunCallback<PlayerControlActionCallback>(params),
-            backgroundImageRes = backgroundImageRes,
-            iconColor = iconColor,
-            imageProvider = ImageProvider(R.drawable.ic_kalin_skip_prev),
+    val bgBitmap = KalinWidgetArtworkRenderer.getGlassOrbBackground(
+        context = context,
+        sizeDp = 44f,
+        active = false,
+        cornerRadiusDp = cornerRadius.value
+    )
+    val iconBitmap = KalinWidgetArtworkRenderer.getNeonIcon(
+        context = context,
+        icon = KalinWidgetIcon.PREV,
+        sizeDp = iconSize.value.coerceAtLeast(22f)
+    )
+    Box(
+        modifier = modifier
+            .background(ImageProvider(bgBitmap))
+            .cornerRadius(cornerRadius)
+            .clickable(actionRunCallback<PlayerControlActionCallback>(params)),
+        contentAlignment = Alignment.Center
+    ) {
+        Image(
+            provider = ImageProvider(iconBitmap),
             contentDescription = context.getString(R.string.previous_track),
-            iconSize = iconSize,
-            cornerRadius = cornerRadius,
-            applyTint = false
-        )
-    } else {
-        WidgetIconButton(
-            modifier = modifier,
-            action = actionRunCallback<PlayerControlActionCallback>(params),
-            backgroundColor = backgroundColor,
-            iconColor = iconColor,
-            imageProvider = ImageProvider(R.drawable.ic_kalin_skip_prev),
-            contentDescription = context.getString(R.string.previous_track),
-            iconSize = iconSize,
-            cornerRadius = cornerRadius,
-            applyTint = false
+            modifier = GlanceModifier.size(iconSize)
         )
     }
 }
@@ -235,34 +234,33 @@ fun NextButton(
     backgroundColor: ColorProvider,
     iconColor: ColorProvider,
     cornerRadius: Dp,
-    iconSize: Dp = 22.dp,
+    iconSize: Dp = 24.dp,
     backgroundImageRes: Int? = null
 ) {
     val context = LocalContext.current
     val params = actionParametersOf(PlayerActions.key to PlayerActions.NEXT)
-    if (backgroundImageRes != null) {
-        WidgetIconButton(
-            modifier = modifier,
-            action = actionRunCallback<PlayerControlActionCallback>(params),
-            backgroundImageRes = backgroundImageRes,
-            iconColor = iconColor,
-            imageProvider = ImageProvider(R.drawable.ic_kalin_skip_next),
+    val bgBitmap = KalinWidgetArtworkRenderer.getGlassOrbBackground(
+        context = context,
+        sizeDp = 44f,
+        active = false,
+        cornerRadiusDp = cornerRadius.value
+    )
+    val iconBitmap = KalinWidgetArtworkRenderer.getNeonIcon(
+        context = context,
+        icon = KalinWidgetIcon.NEXT,
+        sizeDp = iconSize.value.coerceAtLeast(22f)
+    )
+    Box(
+        modifier = modifier
+            .background(ImageProvider(bgBitmap))
+            .cornerRadius(cornerRadius)
+            .clickable(actionRunCallback<PlayerControlActionCallback>(params)),
+        contentAlignment = Alignment.Center
+    ) {
+        Image(
+            provider = ImageProvider(iconBitmap),
             contentDescription = context.getString(R.string.next_track),
-            iconSize = iconSize,
-            cornerRadius = cornerRadius,
-            applyTint = false
-        )
-    } else {
-        WidgetIconButton(
-            modifier = modifier,
-            action = actionRunCallback<PlayerControlActionCallback>(params),
-            backgroundColor = backgroundColor,
-            iconColor = iconColor,
-            imageProvider = ImageProvider(R.drawable.ic_kalin_skip_next),
-            contentDescription = context.getString(R.string.next_track),
-            iconSize = iconSize,
-            cornerRadius = cornerRadius,
-            applyTint = false
+            modifier = GlanceModifier.size(iconSize)
         )
     }
 }
@@ -274,39 +272,27 @@ fun PlayPauseButton(
     backgroundColor: ColorProvider,
     iconColor: ColorProvider,
     cornerRadius: Dp,
-    iconSize: Dp = 24.dp,
+    iconSize: Dp = 46.dp,
     backgroundImageRes: Int? = null
 ) {
     val context = LocalContext.current
     val params = actionParametersOf(PlayerActions.key to PlayerActions.PLAY_PAUSE)
-    val imageProvider = ImageProvider(
-        if (isPlaying) R.drawable.ic_kalin_pause
-        else R.drawable.ic_kalin_play
+    val orbBitmap = KalinWidgetArtworkRenderer.getVortexPlayPauseOrb(
+        context = context,
+        isPlaying = isPlaying,
+        sizeDp = 64f
     )
     val cd = context.getString(if (isPlaying) R.string.cd_pause else R.string.cd_play)
-    if (backgroundImageRes != null) {
-        WidgetIconButton(
-            modifier = modifier,
-            action = actionRunCallback<PlayerControlActionCallback>(params),
-            backgroundImageRes = backgroundImageRes,
-            iconColor = iconColor,
-            imageProvider = imageProvider,
+    Box(
+        modifier = modifier
+            .clickable(actionRunCallback<PlayerControlActionCallback>(params)),
+        contentAlignment = Alignment.Center
+    ) {
+        Image(
+            provider = ImageProvider(orbBitmap),
             contentDescription = cd,
-            iconSize = iconSize,
-            cornerRadius = cornerRadius,
-            applyTint = false
-        )
-    } else {
-        WidgetIconButton(
-            modifier = modifier,
-            action = actionRunCallback<PlayerControlActionCallback>(params),
-            backgroundColor = backgroundColor,
-            iconColor = iconColor,
-            imageProvider = imageProvider,
-            contentDescription = cd,
-            iconSize = iconSize,
-            cornerRadius = cornerRadius,
-            applyTint = false
+            modifier = GlanceModifier.fillMaxSize(),
+            contentScale = ContentScale.Fit
         )
     }
 }
@@ -319,34 +305,33 @@ fun ShuffleButton(
     cornerRadius: Dp,
     backgroundImageRes: Int? = null,
     isShuffleEnabled: Boolean = false,
-    iconSize: Dp = 22.dp
+    iconSize: Dp = 23.dp
 ) {
     val context = LocalContext.current
     val params = actionParametersOf(PlayerActions.key to PlayerActions.SHUFFLE)
-    val shuffleIconRes = if (isShuffleEnabled) R.drawable.ic_kalin_shuffle_on else R.drawable.ic_kalin_shuffle_off
-    if (backgroundImageRes != null) {
-        WidgetIconButton(
-            modifier = modifier,
-            action = actionRunCallback<PlayerControlActionCallback>(params),
-            backgroundImageRes = backgroundImageRes,
-            iconColor = iconColor,
-            imageProvider = ImageProvider(shuffleIconRes),
+    val bgBitmap = KalinWidgetArtworkRenderer.getGlassOrbBackground(
+        context = context,
+        sizeDp = 44f,
+        active = isShuffleEnabled,
+        cornerRadiusDp = cornerRadius.value
+    )
+    val iconBitmap = KalinWidgetArtworkRenderer.getNeonIcon(
+        context = context,
+        icon = KalinWidgetIcon.SHUFFLE,
+        sizeDp = iconSize.value.coerceAtLeast(22f),
+        active = isShuffleEnabled
+    )
+    Box(
+        modifier = modifier
+            .background(ImageProvider(bgBitmap))
+            .cornerRadius(cornerRadius)
+            .clickable(actionRunCallback<PlayerControlActionCallback>(params)),
+        contentAlignment = Alignment.Center
+    ) {
+        Image(
+            provider = ImageProvider(iconBitmap),
             contentDescription = context.getString(R.string.shortcut_shuffle_short),
-            iconSize = iconSize,
-            cornerRadius = cornerRadius,
-            applyTint = false
-        )
-    } else {
-        WidgetIconButton(
-            modifier = modifier,
-            action = actionRunCallback<PlayerControlActionCallback>(params),
-            backgroundColor = backgroundColor,
-            iconColor = iconColor,
-            imageProvider = ImageProvider(shuffleIconRes),
-            contentDescription = context.getString(R.string.shortcut_shuffle_short),
-            iconSize = iconSize,
-            cornerRadius = cornerRadius,
-            applyTint = false
+            modifier = GlanceModifier.size(iconSize)
         )
     }
 }
@@ -359,33 +344,39 @@ fun RepeatButton(
     iconColor: ColorProvider,
     cornerRadius: Dp,
     backgroundImageRes: Int? = null,
-    iconSize: Dp = 22.dp
+    iconSize: Dp = 23.dp
 ) {
     val context = LocalContext.current
     val params = actionParametersOf(PlayerActions.key to PlayerActions.REPEAT)
-    if (backgroundImageRes != null) {
-        WidgetIconButton(
-            modifier = modifier,
-            action = actionRunCallback<PlayerControlActionCallback>(params),
-            backgroundImageRes = backgroundImageRes,
-            iconColor = iconColor,
-            imageProvider = ImageProvider(iconRes),
+    val iconType = when (iconRes) {
+        R.drawable.ic_kalin_repeat_one -> KalinWidgetIcon.REPEAT_ONE
+        R.drawable.ic_kalin_repeat_all -> KalinWidgetIcon.REPEAT_ALL
+        else -> KalinWidgetIcon.REPEAT_OFF
+    }
+    val active = iconType != KalinWidgetIcon.REPEAT_OFF
+    val bgBitmap = KalinWidgetArtworkRenderer.getGlassOrbBackground(
+        context = context,
+        sizeDp = 44f,
+        active = active,
+        cornerRadiusDp = cornerRadius.value
+    )
+    val iconBitmap = KalinWidgetArtworkRenderer.getNeonIcon(
+        context = context,
+        icon = iconType,
+        sizeDp = iconSize.value.coerceAtLeast(22f),
+        active = active
+    )
+    Box(
+        modifier = modifier
+            .background(ImageProvider(bgBitmap))
+            .cornerRadius(cornerRadius)
+            .clickable(actionRunCallback<PlayerControlActionCallback>(params)),
+        contentAlignment = Alignment.Center
+    ) {
+        Image(
+            provider = ImageProvider(iconBitmap),
             contentDescription = context.getString(R.string.cd_repeat),
-            iconSize = iconSize,
-            cornerRadius = cornerRadius,
-            applyTint = false
-        )
-    } else {
-        WidgetIconButton(
-            modifier = modifier,
-            action = actionRunCallback<PlayerControlActionCallback>(params),
-            backgroundColor = backgroundColor,
-            iconColor = iconColor,
-            imageProvider = ImageProvider(iconRes),
-            contentDescription = context.getString(R.string.cd_repeat),
-            iconSize = iconSize,
-            cornerRadius = cornerRadius,
-            applyTint = false
+            modifier = GlanceModifier.size(iconSize)
         )
     }
 }
@@ -396,22 +387,33 @@ fun FavoriteButton(
     isFavorite: Boolean,
     iconColor: ColorProvider,
     cornerRadius: Dp = 24.dp,
-    iconSize: Dp = 22.dp
+    iconSize: Dp = 23.dp
 ) {
     val context = LocalContext.current
     val params = actionParametersOf(PlayerActions.key to PlayerActions.FAVORITE)
-    WidgetIconButton(
-        modifier = modifier,
-        action = actionRunCallback<PlayerControlActionCallback>(params),
-        backgroundImageRes = if (isFavorite) R.drawable.kalin_widget_button_active else R.drawable.kalin_widget_button_glass,
-        iconColor = iconColor,
-        imageProvider = ImageProvider(
-            if (isFavorite) R.drawable.ic_kalin_heart_filled else R.drawable.ic_kalin_heart_outline
-        ),
-        contentDescription = context.getString(R.string.cd_favorite),
-        iconSize = iconSize,
-        cornerRadius = cornerRadius,
-        applyTint = false
+    val bgBitmap = KalinWidgetArtworkRenderer.getGlassOrbBackground(
+        context = context,
+        sizeDp = 44f,
+        active = isFavorite,
+        cornerRadiusDp = cornerRadius.value
     )
+    val iconBitmap = KalinWidgetArtworkRenderer.getNeonIcon(
+        context = context,
+        icon = if (isFavorite) KalinWidgetIcon.HEART_FILLED else KalinWidgetIcon.HEART_OUTLINE,
+        sizeDp = iconSize.value.coerceAtLeast(22f),
+        active = isFavorite
+    )
+    Box(
+        modifier = modifier
+            .background(ImageProvider(bgBitmap))
+            .cornerRadius(cornerRadius)
+            .clickable(actionRunCallback<PlayerControlActionCallback>(params)),
+        contentAlignment = Alignment.Center
+    ) {
+        Image(
+            provider = ImageProvider(iconBitmap),
+            contentDescription = context.getString(R.string.cd_favorite),
+            modifier = GlanceModifier.size(iconSize)
+        )
+    }
 }
-

@@ -273,7 +273,7 @@ class PixelPlayerGlanceWidget : GlanceAppWidget() {
 
         Box(
             modifier = modifier
-                .background(ImageProvider(R.drawable.kalin_widget_surface))
+                .background(ImageProvider(KalinWidgetArtworkRenderer.getHolographicSurface(LocalContext.current)))
                 .cornerRadius(bgCornerRadius)
                 .padding(16.dp)
         ) {
@@ -350,7 +350,7 @@ class PixelPlayerGlanceWidget : GlanceAppWidget() {
 
         Box(
             modifier = modifier
-                .background(ImageProvider(R.drawable.kalin_widget_surface))
+                .background(ImageProvider(KalinWidgetArtworkRenderer.getHolographicSurface(LocalContext.current)))
                 .cornerRadius(bgCornerRadius)
                 .padding(16.dp)
         ) {
@@ -422,7 +422,7 @@ class PixelPlayerGlanceWidget : GlanceAppWidget() {
 
         Box(
             modifier = modifier
-                .background(ImageProvider(R.drawable.kalin_widget_surface))
+                .background(ImageProvider(KalinWidgetArtworkRenderer.getHolographicSurface(LocalContext.current)))
                 .cornerRadius(bgCornerRadius)
                 .padding(16.dp)
         ) {
@@ -490,7 +490,7 @@ class PixelPlayerGlanceWidget : GlanceAppWidget() {
 
         Box(
             modifier = modifier
-                .background(ImageProvider(R.drawable.kalin_widget_surface))
+                .background(ImageProvider(KalinWidgetArtworkRenderer.getHolographicSurface(LocalContext.current)))
                 .cornerRadius(bgCornerRadius)
                 .padding(16.dp)
         ) {
@@ -562,7 +562,7 @@ class PixelPlayerGlanceWidget : GlanceAppWidget() {
 
         Box(
             modifier = modifier
-                .background(ImageProvider(R.drawable.kalin_widget_surface))
+                .background(ImageProvider(KalinWidgetArtworkRenderer.getHolographicSurface(LocalContext.current)))
                 .cornerRadius(bgCornerRadius)
                 .padding(16.dp),
             contentAlignment = Alignment.Center
@@ -593,7 +593,7 @@ class PixelPlayerGlanceWidget : GlanceAppWidget() {
 
         Box(
             modifier = modifier
-                .background(ImageProvider(R.drawable.kalin_widget_surface))
+                .background(ImageProvider(KalinWidgetArtworkRenderer.getHolographicSurface(LocalContext.current)))
                 .cornerRadius(bgCornerRadius)
                 .padding(16.dp)
         ) {
@@ -646,7 +646,7 @@ class PixelPlayerGlanceWidget : GlanceAppWidget() {
 
         Box(
             modifier = modifier
-                .background(ImageProvider(R.drawable.kalin_widget_surface))
+                .background(ImageProvider(KalinWidgetArtworkRenderer.getHolographicSurface(LocalContext.current)))
                 .cornerRadius(bgCornerRadius)
                 .padding(12.dp)
         ) {
@@ -736,7 +736,7 @@ class PixelPlayerGlanceWidget : GlanceAppWidget() {
 
         Box(
             modifier = modifier
-                .background(ImageProvider(R.drawable.kalin_widget_surface))
+                .background(ImageProvider(KalinWidgetArtworkRenderer.getHolographicSurface(LocalContext.current)))
                 .cornerRadius(bgCornerRadius)
                 .padding(16.dp)
         ) {
@@ -831,7 +831,7 @@ class PixelPlayerGlanceWidget : GlanceAppWidget() {
     ) {
         Box(
             modifier = modifier
-                .background(ImageProvider(R.drawable.kalin_widget_surface))
+                .background(ImageProvider(KalinWidgetArtworkRenderer.getHolographicSurface(LocalContext.current)))
                 .cornerRadius(bgCornerRadius)
                 .padding(16.dp)
         ) {
@@ -850,18 +850,32 @@ class PixelPlayerGlanceWidget : GlanceAppWidget() {
                         Text(text = artist, style = TextStyle(fontSize = 13.sp, color = textColor), maxLines = 1)
                     }
                     Spacer(GlanceModifier.width(4.dp))
-                    Image(
-                        provider = ImageProvider(
-                            if (isFavorite) R.drawable.ic_kalin_heart_filled else R.drawable.ic_kalin_heart_outline
-                        ),
-                        contentDescription = context.getString(R.string.cd_favorite),
-                        modifier = GlanceModifier
-                            .size(34.dp)
-                            .background(ImageProvider(if (isFavorite) R.drawable.kalin_widget_button_active else R.drawable.kalin_widget_button_glass))
-                            .cornerRadius(17.dp)
-                            .clickable(actionRunCallback<PlayerControlActionCallback>(actionParametersOf(PlayerActions.key to PlayerActions.FAVORITE)))
-                            .padding(6.dp)
+                    val heartBg = KalinWidgetArtworkRenderer.getGlassOrbBackground(
+                        context = context,
+                        sizeDp = 38f,
+                        active = isFavorite,
+                        cornerRadiusDp = 19f
                     )
+                    val heartBmp = KalinWidgetArtworkRenderer.getNeonIcon(
+                        context = context,
+                        icon = if (isFavorite) KalinWidgetIcon.HEART_FILLED else KalinWidgetIcon.HEART_OUTLINE,
+                        sizeDp = 22f,
+                        active = isFavorite
+                    )
+                    Box(
+                        modifier = GlanceModifier
+                            .size(38.dp)
+                            .background(ImageProvider(heartBg))
+                            .cornerRadius(19.dp)
+                            .clickable(actionRunCallback<PlayerControlActionCallback>(actionParametersOf(PlayerActions.key to PlayerActions.FAVORITE))),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            provider = ImageProvider(heartBmp),
+                            contentDescription = context.getString(R.string.cd_favorite),
+                            modifier = GlanceModifier.size(21.dp)
+                        )
+                    }
                     Spacer(GlanceModifier.width(8.dp))
                 }
                 Spacer(GlanceModifier.height(4.dp))
@@ -925,7 +939,7 @@ class PixelPlayerGlanceWidget : GlanceAppWidget() {
 
         Box(
             modifier = modifier
-                .background(ImageProvider(R.drawable.kalin_widget_surface))
+                .background(ImageProvider(KalinWidgetArtworkRenderer.getHolographicSurface(LocalContext.current)))
                 .cornerRadius(bgCornerRadius)
                 .padding(16.dp)
         ) {
@@ -1241,17 +1255,21 @@ class PixelPlayerGlanceWidget : GlanceAppWidget() {
     ) {
         val context = LocalContext.current
         val params = actionParametersOf(PlayerActions.key to PlayerActions.PLAY_PAUSE)
+        val orbBitmap = KalinWidgetArtworkRenderer.getVortexPlayPauseOrb(
+            context = context,
+            isPlaying = isPlaying,
+            sizeDp = 64f
+        )
         Box(
             modifier = modifier
-                .background(ImageProvider(R.drawable.kalin_widget_play_orb))
-                .cornerRadius(cornerRadius)
                 .clickable(actionRunCallback<PlayerControlActionCallback>(params)),
             contentAlignment = Alignment.Center
         ) {
             Image(
-                provider = ImageProvider(if (isPlaying) R.drawable.ic_kalin_pause else R.drawable.ic_kalin_play),
+                provider = ImageProvider(orbBitmap),
                 contentDescription = context.getString(if (isPlaying) R.string.cd_pause else R.string.cd_play),
-                modifier = GlanceModifier.size(iconSize)
+                modifier = GlanceModifier.fillMaxSize(),
+                contentScale = ContentScale.Fit
             )
         }
     }
@@ -1318,15 +1336,26 @@ class PixelPlayerGlanceWidget : GlanceAppWidget() {
     ) {
         val context = LocalContext.current
         val params = actionParametersOf(PlayerActions.key to PlayerActions.NEXT)
+        val bgBitmap = KalinWidgetArtworkRenderer.getGlassOrbBackground(
+            context = context,
+            sizeDp = 44f,
+            active = false,
+            cornerRadiusDp = cornerRadius.value
+        )
+        val iconBitmap = KalinWidgetArtworkRenderer.getNeonIcon(
+            context = context,
+            icon = KalinWidgetIcon.NEXT,
+            sizeDp = iconSize.value.coerceAtLeast(22f)
+        )
         Box(
             modifier = modifier
-                .background(ImageProvider(R.drawable.kalin_widget_button_glass))
+                .background(ImageProvider(bgBitmap))
                 .cornerRadius(cornerRadius)
                 .clickable(actionRunCallback<PlayerControlActionCallback>(params)),
             contentAlignment = Alignment.Center
         ) {
             Image(
-                provider = ImageProvider(R.drawable.ic_kalin_skip_next),
+                provider = ImageProvider(iconBitmap),
                 contentDescription = context.getString(R.string.next_track),
                 modifier = GlanceModifier.size(iconSize)
             )
@@ -1343,15 +1372,26 @@ class PixelPlayerGlanceWidget : GlanceAppWidget() {
     ) {
         val context = LocalContext.current
         val params = actionParametersOf(PlayerActions.key to PlayerActions.PREVIOUS)
+        val bgBitmap = KalinWidgetArtworkRenderer.getGlassOrbBackground(
+            context = context,
+            sizeDp = 44f,
+            active = false,
+            cornerRadiusDp = cornerRadius.value
+        )
+        val iconBitmap = KalinWidgetArtworkRenderer.getNeonIcon(
+            context = context,
+            icon = KalinWidgetIcon.PREV,
+            sizeDp = iconSize.value.coerceAtLeast(22f)
+        )
         Box(
             modifier = modifier
-                .background(ImageProvider(R.drawable.kalin_widget_button_glass))
+                .background(ImageProvider(bgBitmap))
                 .cornerRadius(cornerRadius)
                 .clickable(actionRunCallback<PlayerControlActionCallback>(params)),
             contentAlignment = Alignment.Center
         ) {
             Image(
-                provider = ImageProvider(R.drawable.ic_kalin_skip_prev),
+                provider = ImageProvider(iconBitmap),
                 contentDescription = context.getString(R.string.previous_track),
                 modifier = GlanceModifier.size(iconSize)
             )

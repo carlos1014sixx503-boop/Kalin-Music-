@@ -62,15 +62,21 @@ class BarWidget4x1 : GlanceAppWidget() {
         val colors = playerInfo.getWidgetColors()
 
         val widgetCornerRadius = 28.dp
-        val albumArtCornerRadius = 16.dp
-        val playButtonCornerRadius = 22.dp
-        val controlButtonCornerRadius = 16.dp
+        val albumArtCornerRadius = 14.dp
+        val controlButtonCornerRadius = 19.dp
+        val surfaceBitmap = KalinWidgetArtworkRenderer.getHolographicSurface(
+            context = context,
+            widthDp = 320f,
+            heightDp = 76f,
+            cornerRadiusDp = 28f
+        )
 
         Box(
             modifier = GlanceModifier
-                .background(androidx.glance.ImageProvider(R.drawable.kalin_widget_surface))
+                .fillMaxSize()
+                .background(androidx.glance.ImageProvider(surfaceBitmap))
                 .cornerRadius(widgetCornerRadius)
-                .padding(14.dp)
+                .padding(horizontal = 12.dp, vertical = 10.dp)
                 .clickable(actionStartActivity<MainActivity>())
         ) {
             Row(
@@ -104,49 +110,56 @@ class BarWidget4x1 : GlanceAppWidget() {
                         ),
                         maxLines = 1
                     )
-                    Spacer(GlanceModifier.height(2.dp))
+                    Spacer(GlanceModifier.height(1.dp))
                     Text(
                         text = artist,
                         style = TextStyle(
-                            fontSize = 12.sp,
+                            fontSize = 11.sp,
                             color = colors.artist
                         ),
                         maxLines = 1
                     )
                 }
 
-                Spacer(GlanceModifier.width(8.dp))
+                Spacer(GlanceModifier.width(6.dp))
+
+                FavoriteButton(
+                    modifier = GlanceModifier.size(34.dp),
+                    isFavorite = playerInfo.isFavorite,
+                    iconColor = colors.prevNextIcon,
+                    cornerRadius = 17.dp,
+                    iconSize = 19.dp
+                )
+
+                Spacer(GlanceModifier.width(4.dp))
 
                 PreviousButton(
-                    modifier = GlanceModifier.size(38.dp),
+                    modifier = GlanceModifier.size(36.dp),
                     backgroundColor = colors.prevNextBackground,
                     iconColor = colors.prevNextIcon,
                     cornerRadius = controlButtonCornerRadius,
-                    iconSize = 21.dp,
-                    backgroundImageRes = R.drawable.kalin_widget_button_glass
+                    iconSize = 20.dp
                 )
 
-                Spacer(GlanceModifier.width(6.dp))
+                Spacer(GlanceModifier.width(4.dp))
 
                 PlayPauseButton(
-                    modifier = GlanceModifier.size(42.dp),
+                    modifier = GlanceModifier.size(48.dp),
                     isPlaying = isPlaying,
                     backgroundColor = colors.playPauseBackground,
                     iconColor = colors.playPauseIcon,
-                    cornerRadius = playButtonCornerRadius,
-                    iconSize = 24.dp,
-                    backgroundImageRes = R.drawable.kalin_widget_play_orb
+                    cornerRadius = 24.dp,
+                    iconSize = 48.dp
                 )
 
-                Spacer(GlanceModifier.width(6.dp))
+                Spacer(GlanceModifier.width(4.dp))
 
                 NextButton(
-                    modifier = GlanceModifier.size(38.dp),
+                    modifier = GlanceModifier.size(36.dp),
                     backgroundColor = colors.prevNextBackground,
                     iconColor = colors.prevNextIcon,
                     cornerRadius = controlButtonCornerRadius,
-                    iconSize = 21.dp,
-                    backgroundImageRes = R.drawable.kalin_widget_button_glass
+                    iconSize = 20.dp
                 )
             }
         }

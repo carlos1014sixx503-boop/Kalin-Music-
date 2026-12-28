@@ -36,6 +36,7 @@ import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.ArrowCircleDown
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -105,7 +106,9 @@ fun KalinPlayerOptionsMenuOverlay(
     onSongInfoClick: () -> Unit,
     onSleepTimerClick: () -> Unit,
     onLyricsOffsetClick: () -> Unit,
-    onCopyLogClick: () -> Unit
+    onCopyLogClick: () -> Unit,
+    isLiquidGlassNotificationEnabled: Boolean = false,
+    onToggleNotificationStyle: () -> Unit = {}
 ) {
     AnimatedVisibility(
         visible = visible,
@@ -397,6 +400,14 @@ fun KalinPlayerOptionsMenuOverlay(
                         title = "Copiar registro",
                         tag = "option_copy_log",
                         onClick = onCopyLogClick
+                    )
+                    MenuOptionRow(
+                        icon = Icons.Rounded.AutoAwesome,
+                        title = "Notificación Liquid Glass",
+                        subtitle = if (isLiquidGlassNotificationEnabled) "Activa (fondo neón)" else "Estándar (sistema)",
+                        iconTint = if (isLiquidGlassNotificationEnabled) KalinGlassColors.IceBlueGlint else KalinGlassColors.PearlText,
+                        tag = "option_liquid_glass_notification",
+                        onClick = onToggleNotificationStyle
                     )
                 }
             }

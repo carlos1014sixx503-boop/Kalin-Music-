@@ -3,20 +3,8 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <!-- Glowing rose-magenta halo -->
+    <!-- Clean filled heart silhouette for SystemUI monochrome tinting -->
     <path
-        android:pathData="M12,20.2C12,20.2 4.2,15.2 4.2,9.5C4.2,6.8 6.3,4.8 8.8,4.8C10.4,4.8 11.4,5.6 12,6.7C12.6,5.6 13.6,4.8 15.2,4.8C17.7,4.8 19.8,6.8 19.8,9.5C19.8,15.2 12,20.2 12,20.2Z"
-        android:strokeWidth="3.8"
-        android:strokeColor="#66FF4D94"
-        android:strokeLineJoin="round"
-        android:strokeLineCap="round"
-        android:fillColor="#FFFF4D94" />
-    <!-- Bright luminous rose-white rim -->
-    <path
-        android:pathData="M12,20.2C12,20.2 4.2,15.2 4.2,9.5C4.2,6.8 6.3,4.8 8.8,4.8C10.4,4.8 11.4,5.6 12,6.7C12.6,5.6 13.6,4.8 15.2,4.8C17.7,4.8 19.8,6.8 19.8,9.5C19.8,15.2 12,20.2 12,20.2Z"
-        android:strokeWidth="1.2"
-        android:strokeColor="#FFFFD4E6"
-        android:strokeLineJoin="round"
-        android:strokeLineCap="round"
-        android:fillColor="#00000000" />
+        android:pathData="M12,20.4C12,20.4 4.0,15.2 4.0,9.4C4.0,6.6 6.2,4.6 8.8,4.6C10.4,4.6 11.5,5.5 12,6.7C12.5,5.5 13.6,4.6 15.2,4.6C17.8,4.6 20.0,6.6 20.0,9.4C20.0,15.2 12,20.4 12,20.4Z"
+        android:fillColor="#FFFFFFFF" />
 </vector>
