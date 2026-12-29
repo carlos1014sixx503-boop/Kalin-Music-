@@ -410,11 +410,10 @@ fun SearchScreen(
                     },
                     onSongClick = { song, allSongs ->
                         keyboardController?.hide()
-                        playerViewModel.showAndPlaySong(
+                        playerViewModel.showAndPlaySongFromSearch(
                             song = song,
-                            contextSongs = allSongs,
-                            queueName = "YouTube Music",
-                            isVoluntaryPlay = false
+                            searchResults = allSongs,
+                            searchQuery = searchQuery
                         )
                     },
                     onRetry = {
@@ -800,14 +799,18 @@ fun SearchResultsList(
             ?.let { "Search: $it" }
             ?: "Search Results"
     }
-    val onSongResultClick = remember(playerViewModel, onItemSelected, songResultsQueue, searchQueueName) {
+    val onSongResultClick = remember(playerViewModel, onItemSelected, songResultsQueue, searchQuery) {
         { song: Song ->
             val playbackQueue = if (songResultsQueue.any { it.id == song.id }) {
                 songResultsQueue
             } else {
                 listOf(song)
             }
-            playerViewModel.showAndPlaySong(song, playbackQueue, searchQueueName)
+            playerViewModel.showAndPlaySongFromSearch(
+                song = song,
+                searchResults = playbackQueue,
+                searchQuery = searchQuery
+            )
             onItemSelected()
         }
     }

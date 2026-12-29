@@ -4,6 +4,8 @@ import com.unshoo.pixelmusic.presentation.navigation.navigateSafely
 import com.unshoo.pixelmusic.presentation.navigation.navigateSafelyReplacing
 
 import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -104,9 +106,11 @@ import com.unshoo.pixelmusic.presentation.model.mapRecentlyPlayedSongs
 import com.unshoo.pixelmusic.presentation.components.subcomps.PlayingEqIcon
 import com.unshoo.pixelmusic.presentation.navigation.Screen
 import com.unshoo.pixelmusic.data.model.isSmartPlaylist
+import com.unshoo.pixelmusic.presentation.components.FeaturedYouTubeChannelCard
 import com.unshoo.pixelmusic.presentation.components.KalinCollectionQuickAccessRow
 import com.unshoo.pixelmusic.presentation.components.KalinImportYouTubePlaylistDialog
 import com.unshoo.pixelmusic.presentation.components.StreamingProviderSheet
+import com.unshoo.pixelmusic.presentation.viewmodel.FeaturedChannelViewModel
 import com.unshoo.pixelmusic.presentation.viewmodel.KalinCollectionViewModel
 import com.unshoo.pixelmusic.presentation.viewmodel.PlayerViewModel
 import com.unshoo.pixelmusic.presentation.viewmodel.PlaylistViewModel
@@ -158,6 +162,8 @@ fun HomeScreen(
     val statsViewModel: StatsViewModel = hiltViewModel()
     val collectionViewModel: KalinCollectionViewModel = hiltViewModel()
     val playlistViewModel: PlaylistViewModel = hiltViewModel()
+    val featuredChannelViewModel: FeaturedChannelViewModel = hiltViewModel()
+    val featuredChannelUiState by featuredChannelViewModel.uiState.collectAsStateWithLifecycle()
     val downloadedItems by collectionViewModel.downloadedItems.collectAsStateWithLifecycle()
     val favoriteSongsList by collectionViewModel.favoriteSongs.collectAsStateWithLifecycle()
     val homePlaylistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
@@ -257,6 +263,12 @@ fun HomeScreen(
     val isShuffleEnabled by remember(playerViewModel.stablePlayerState) {
         playerViewModel.stablePlayerState
             .map { it.isShuffleEnabled }
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = false)
+
+    val isCurrentlyPlaying by remember(playerViewModel.stablePlayerState) {
+        playerViewModel.stablePlayerState
+            .map { it.isPlaying }
             .distinctUntilChanged()
     }.collectAsStateWithLifecycle(initialValue = false)
 
@@ -385,6 +397,51 @@ fun HomeScreen(
                         }
                     )
                 }
+
+                item(
+                    key = "featured_youtube_channel",
+                    contentType = "featured_youtube_channel"
+                ) {
+                    FeaturedYouTubeChannelCard(
+                        uiState = featuredChannelUiState,
+                        currentSongId = currentSong?.id,
+                        isPlaying = isCurrentlyPlaying,
+                        onSongClick = { song, channelSongs ->
+                            playerViewModel.showAndPlaySong(
+                                song = song,
+                                contextSongs = channelSongs,
+                                queueName = featuredChannelUiState.displayName
+                            )
+                        },
+                        onPlayAllClick = { channelSongs ->
+                            val first = channelSongs.firstOrNull() ?: return@FeaturedYouTubeChannelCard
+                            playerViewModel.showAndPlaySong(
+                                song = first,
+                                contextSongs = channelSongs,
+                                queueName = featuredChannelUiState.displayName
+                            )
+                        },
+                        onOpenChannelClick = { url ->
+                            val safeUrl = url.takeIf {
+                                it.startsWith("https://") || it.startsWith("http://")
+                            } ?: return@FeaturedYouTubeChannelCard
+                            runCatching {
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(safeUrl)).apply {
+                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                }
+                                context.startActivity(intent)
+                            }.onFailure {
+                                Toast.makeText(
+                                    context,
+                                    "No se pudo abrir el canal en YouTube.",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        },
+                        onRefreshClick = { featuredChannelViewModel.refresh() }
+                    )
+                }
+
                 if (yourMixSongs.isEmpty()) {
                     item(
                         key = "your_mix_placeholder",

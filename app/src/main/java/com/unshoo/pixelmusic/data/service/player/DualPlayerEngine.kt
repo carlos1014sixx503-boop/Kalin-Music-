@@ -464,28 +464,7 @@ class DualPlayerEngine @Inject constructor(
             }
 
             applyWakeModeForCurrentItem()
-
-            preResolutionJob?.cancel()
-            preResolutionJob = scope.launch {
-                delay(600)
-                try {
-                    val currentIndex = playerA.currentMediaItemIndex
-                    if (currentIndex != C.INDEX_UNSET) {
-                        if (currentIndex + 1 < playerA.mediaItemCount) {
-                            playerA.getMediaItemAt(currentIndex + 1).localConfiguration?.uri
-                                ?.takeIf { it.scheme in CLOUD_PROXY_SCHEMES }
-                                ?.let { resolveCloudUri(it) }
-                        }
-                        if (currentIndex - 1 >= 0) {
-                            playerA.getMediaItemAt(currentIndex - 1).localConfiguration?.uri
-                                ?.takeIf { it.scheme in CLOUD_PROXY_SCHEMES }
-                                ?.let { resolveCloudUri(it) }
-                        }
-                    }
-                } catch (e: Exception) {
-                    Timber.tag("DualPlayerEngine").w(e, "Pre-resolution error")
-                }
-            }
+            scheduleAdjacentPreResolution()
         }
 
         override fun onTimelineChanged(timeline: Timeline, reason: Int) {
@@ -504,6 +483,8 @@ class DualPlayerEngine @Inject constructor(
         override fun onPlaybackStateChanged(playbackState: Int) {
             when (playbackState) {
                 Player.STATE_BUFFERING -> {
+                    // Keep Wi-Fi & CPU awake during remote stream loading (critical when screen is locked)
+                    applyWakeModeForCurrentItem()
                     val now = SystemClock.elapsedRealtime()
                     val timeSincePlayingMs = now - lastPlayingAtMs
                     val timeSinceSeekMs = now - lastSeekAtMs
@@ -515,7 +496,7 @@ class DualPlayerEngine @Inject constructor(
                     val isPostMediaItemTransition = lastMediaItemTransitionAtMs > 0L &&
                         timeSinceMediaItemTransitionMs < 2_000L
                     if (shouldDisableAudioOffloadOnEarlyBuffering(
-                            audioOffloadEnabled = audioOffloadEnabledForCurrentMode,
+                            audioOffloadEnabled = audioOutputMode.usesUnmodifiedMedia3AudioSink.not() && audioOffloadEnabledForCurrentMode,
                             transitionRunning = transitionRunning,
                             lastPlayingAtMs = lastPlayingAtMs,
                             timeSincePlayingMs = timeSincePlayingMs,
@@ -628,33 +609,49 @@ class DualPlayerEngine @Inject constructor(
     }
 
     fun triggerAdjacentPreResolution() {
+        scheduleAdjacentPreResolution()
+    }
+
+    /**
+     * Pre-resolves both cloud proxy URIs (Navidrome/Jellyfin) AND YouTube stream URLs (`youtube://`)
+     * for adjacent queue tracks on Dispatchers.IO so skipping tracks — especially with the phone
+     * locked under Doze — hits the warm cache instantaneously instead of stalling cold.
+     */
+    private fun scheduleAdjacentPreResolution() {
         if (!::playerA.isInitialized) return
         preResolutionJob?.cancel()
         val currentIndex = playerA.currentMediaItemIndex
-        if (currentIndex != C.INDEX_UNSET) {
-            val adjacentCloudUris = mutableListOf<Uri>()
-            if (currentIndex + 1 < playerA.mediaItemCount) {
-                playerA.getMediaItemAt(currentIndex + 1).localConfiguration?.uri?.let { uri ->
-                    if (uri.scheme in CLOUD_PROXY_SCHEMES) adjacentCloudUris.add(uri)
-                }
-            }
-            if (currentIndex - 1 >= 0) {
-                playerA.getMediaItemAt(currentIndex - 1).localConfiguration?.uri?.let { uri ->
-                    if (uri.scheme in CLOUD_PROXY_SCHEMES) adjacentCloudUris.add(uri)
-                }
-            }
+        if (currentIndex == C.INDEX_UNSET) return
 
-            if (adjacentCloudUris.isNotEmpty()) {
-                preResolutionJob = scope.launch {
-                    delay(600)
-                    try {
-                        for (uriToResolve in adjacentCloudUris) {
-                            resolveCloudUri(uriToResolve)
-                        }
-                    } catch (e: Exception) {
-                        Timber.tag("DualPlayerEngine").w(e, "Error during pre-resolution triggered manually")
+        val candidateUris = mutableListOf<Uri>()
+        val targetIndices = listOf(currentIndex + 1, currentIndex + 2, currentIndex - 1)
+        for (idx in targetIndices) {
+            if (idx in 0 until playerA.mediaItemCount) {
+                playerA.getMediaItemAt(idx).localConfiguration?.uri?.let { uri ->
+                    val scheme = uri.scheme?.lowercase()
+                    if (scheme in CLOUD_PROXY_SCHEMES || scheme == "youtube") {
+                        candidateUris.add(uri)
                     }
                 }
+            }
+        }
+        if (candidateUris.isEmpty()) return
+
+        preResolutionJob = scope.launch(Dispatchers.IO) {
+            try {
+                for (uriToResolve in candidateUris) {
+                    val scheme = uriToResolve.scheme?.lowercase()
+                    if (scheme == "youtube") {
+                        val videoId = com.unshoo.pixelmusic.data.youtube.YouTubeMusicRepository.extractVideoId(uriToResolve)
+                        if (!videoId.isNullOrBlank()) {
+                            youTubeMusicRepository.warmUp(videoId)
+                        }
+                    } else if (scheme in CLOUD_PROXY_SCHEMES) {
+                        resolveCloudUri(uriToResolve)
+                    }
+                }
+            } catch (e: Exception) {
+                Timber.tag("DualPlayerEngine").w(e, "Error during adjacent pre-resolution")
             }
         }
     }

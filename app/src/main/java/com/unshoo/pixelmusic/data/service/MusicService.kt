@@ -12,10 +12,12 @@ import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.net.Uri
+import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
@@ -154,6 +156,66 @@ suspend fun loadArtworkBytesViaCoil(context: Context, uri: Uri): ByteArray? {
 @androidx.annotation.OptIn(UnstableApi::class)
 @AndroidEntryPoint
 class MusicService : MediaSessionService() {
+
+    private var remoteLoadWakeLock: PowerManager.WakeLock? = null
+    private var remoteWifiLock: WifiManager.WifiLock? = null
+
+    private fun isRemoteMediaItem(mediaItem: MediaItem?): Boolean {
+        val scheme = mediaItem?.localConfiguration?.uri?.scheme?.lowercase() ?: return false
+        return scheme == "youtube" || scheme == "http" || scheme == "https" ||
+            scheme == "navidrome" || scheme == "jellyfin"
+    }
+
+    /**
+     * Holds a short-lived PARTIAL_WAKE_LOCK + WifiLock while resolving or buffering a remote stream
+     * so skipping songs with the screen locked never stalls in Doze until the app is opened.
+     */
+    private fun acquireRemoteLoadLocks(timeoutMs: Long = 30_000L) {
+        try {
+            val powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager
+            if (powerManager != null) {
+                val wakeLock = remoteLoadWakeLock ?: powerManager.newWakeLock(
+                    PowerManager.PARTIAL_WAKE_LOCK,
+                    "KalinMusic:RemoteLoad"
+                ).apply {
+                    setReferenceCounted(false)
+                }.also { remoteLoadWakeLock = it }
+                wakeLock.acquire(timeoutMs)
+            }
+
+            val wifiManager = applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+            if (wifiManager != null) {
+                val lockMode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+                } else {
+                    @Suppress("DEPRECATION")
+                    WifiManager.WIFI_MODE_FULL_HIGH_PERF
+                }
+                val wifiLock = remoteWifiLock ?: wifiManager.createWifiLock(
+                    lockMode,
+                    "KalinMusic:RemoteWifi"
+                ).apply {
+                    setReferenceCounted(false)
+                }.also { remoteWifiLock = it }
+                if (!wifiLock.isHeld) {
+                    wifiLock.acquire()
+                }
+            }
+        } catch (e: Exception) {
+            Timber.tag(TAG).w(e, "Failed to acquire remote load wake/wifi locks")
+        }
+    }
+
+    private fun releaseRemoteLoadLocks() {
+        try {
+            remoteLoadWakeLock?.let { if (it.isHeld) it.release() }
+        } catch (_: Exception) {
+        }
+        try {
+            remoteWifiLock?.let { if (it.isHeld) it.release() }
+        } catch (_: Exception) {
+        }
+    }
 
     @Inject
     lateinit var engine: DualPlayerEngine
@@ -843,11 +905,29 @@ class MusicService : MediaSessionService() {
                     requestWidgetFullUpdate(force = true)
                 }
                 PlayerActions.NEXT -> {
+                    if (isRemoteMediaItem(player.currentMediaItem) ||
+                        (player.hasNextMediaItem() && isRemoteMediaItem(player.getMediaItemAt(player.nextMediaItemIndex)))
+                    ) {
+                        acquireRemoteLoadLocks()
+                    }
                     player.seekToNext()
+                    if (player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) {
+                        player.prepare()
+                    }
+                    player.playWhenReady = true
                     requestWidgetFullUpdate(force = true)
                 }
                 PlayerActions.PREVIOUS -> {
+                    if (isRemoteMediaItem(player.currentMediaItem) ||
+                        (player.hasPreviousMediaItem() && isRemoteMediaItem(player.getMediaItemAt(player.previousMediaItemIndex)))
+                    ) {
+                        acquireRemoteLoadLocks()
+                    }
                     player.seekToPrevious()
+                    if (player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) {
+                        player.prepare()
+                    }
+                    player.playWhenReady = true
                     requestWidgetFullUpdate(force = true)
                 }
                 PlayerActions.FAVORITE -> {
@@ -956,6 +1036,7 @@ class MusicService : MediaSessionService() {
         unregisterHeadsetReconnectMonitor()
         unregisterNotificationStylePrefListener()
         replayGainProcessor.cancel()
+        releaseRemoteLoadLocks()
 
         engine.removePlayerSwapListener(playerSwapListener)
         engine.removeTransitionDisplayPlayerListener(transitionDisplayPlayerListener)
@@ -1066,14 +1147,27 @@ class MusicService : MediaSessionService() {
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
             when {
-                playWhenReady -> clearHeadsetReconnectResume()
-                !resumeOnHeadsetReconnectEnabled -> clearHeadsetReconnectResume()
+                playWhenReady -> {
+                    clearHeadsetReconnectResume()
+                    val player = mediaSession?.player ?: engine.masterPlayer
+                    if (isRemoteMediaItem(player.currentMediaItem) && player.playbackState == Player.STATE_BUFFERING) {
+                        acquireRemoteLoadLocks()
+                    }
+                }
+                !resumeOnHeadsetReconnectEnabled -> {
+                    clearHeadsetReconnectResume()
+                    releaseRemoteLoadLocks()
+                }
                 reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY -> {
                     shouldResumeAfterHeadsetReconnect = true
                     lastNoisyPauseRealtimeMs = SystemClock.elapsedRealtime()
+                    releaseRemoteLoadLocks()
                     Timber.tag(TAG).d("Marked playback for headset reconnect resume")
                 }
-                else -> clearHeadsetReconnectResume()
+                else -> {
+                    clearHeadsetReconnectResume()
+                    releaseRemoteLoadLocks()
+                }
             }
             requestWidgetFullUpdate(force = true)
             mediaSession?.let { refreshMediaSessionUi(it) }
@@ -1088,12 +1182,18 @@ class MusicService : MediaSessionService() {
 
         override fun onPlaybackStateChanged(playbackState: Int) {
             Timber.tag(TAG).d("Playback state changed: $playbackState")
+            val activePlayer = mediaSession?.player ?: engine.masterPlayer
+            if (playbackState == Player.STATE_BUFFERING && activePlayer.playWhenReady && isRemoteMediaItem(activePlayer.currentMediaItem)) {
+                acquireRemoteLoadLocks()
+            } else if (playbackState == Player.STATE_READY || playbackState == Player.STATE_ENDED || playbackState == Player.STATE_IDLE) {
+                releaseRemoteLoadLocks()
+            }
             if (playbackState == Player.STATE_READY) {
                 consecutivePlaybackErrors = 0
             }
             if (playbackState == Player.STATE_ENDED) {
                 listeningStatsTracker.finalizeCurrentSession()
-                val mediaItem = (mediaSession?.player ?: engine.masterPlayer).currentMediaItem
+                val mediaItem = activePlayer.currentMediaItem
                 getNavidromeId(mediaItem)?.let { navidromeId ->
                     appScope.launch(Dispatchers.IO) {
                         navidromeRepository.scrobble(navidromeId, submission = true)
@@ -1104,7 +1204,7 @@ class MusicService : MediaSessionService() {
                 reportNavidromePlayback("stopped")
                 stopNavidromePlaybackReporting()
             } else {
-                syncLocalListeningStatsFromPlayer(mediaSession?.player ?: engine.masterPlayer)
+                syncLocalListeningStatsFromPlayer(activePlayer)
             }
             mediaSession?.let { refreshMediaSessionUi(it) }
             schedulePlaybackSnapshotPersist(immediate = playbackState == Player.STATE_IDLE)
@@ -1184,6 +1284,12 @@ class MusicService : MediaSessionService() {
             playbackTimerController.handleMediaItemTransition(mediaItem, reason)
             replayGainProcessor.apply(mediaSession?.player?.currentMediaItem)
             val player = engine.masterPlayer
+            if (isRemoteMediaItem(mediaItem) && player.playWhenReady) {
+                acquireRemoteLoadLocks()
+                if (player.playbackState == Player.STATE_IDLE) {
+                    player.prepare()
+                }
+            }
             val nextIndex = player.nextMediaItemIndex
             if (nextIndex != androidx.media3.common.C.INDEX_UNSET) {
                 runCatching { replayGainProcessor.prefetch(player.getMediaItemAt(nextIndex)) }
@@ -1246,10 +1352,18 @@ class MusicService : MediaSessionService() {
                 }
             } else if (player.hasNextMediaItem() && consecutivePlaybackErrors < skipLimit) {
                 consecutivePlaybackErrors++
+                val shouldKeepPlaying = player.playWhenReady
+                if (shouldKeepPlaying) {
+                    acquireRemoteLoadLocks()
+                }
                 player.seekToNextMediaItem()
                 player.prepare()
+                if (shouldKeepPlaying) {
+                    player.playWhenReady = true
+                }
             } else {
                 consecutivePlaybackErrors = 0
+                releaseRemoteLoadLocks()
             }
         }
         private var lastBotBlockToastElapsedMs: Long = 0L

@@ -62,10 +62,13 @@ import com.unshoo.pixelmusic.data.preferences.AlbumArtQuality
 import com.unshoo.pixelmusic.data.preferences.ThemePreference
 import com.unshoo.pixelmusic.data.repository.LyricsSearchResult
 import com.unshoo.pixelmusic.data.repository.MusicRepository
+import com.unshoo.pixelmusic.data.kalin.KalinGenreRadioEngine
+import com.unshoo.pixelmusic.data.kalin.SearchGenreAnchor
 import com.unshoo.pixelmusic.data.service.MusicNotificationProvider
 import com.unshoo.pixelmusic.data.service.MusicService
 import com.unshoo.pixelmusic.data.service.player.DualPlayerEngine
 import com.unshoo.pixelmusic.data.worker.SyncManager
+import com.unshoo.pixelmusic.data.youtube.YouTubeMusicRepository
 import com.unshoo.pixelmusic.utils.AppShortcutManager
 import com.unshoo.pixelmusic.utils.ValidatedLyricsImport
 import com.unshoo.pixelmusic.utils.QueueUtils
@@ -279,8 +282,16 @@ class PlayerViewModel @Inject constructor(
     val multiSelectionStateHolder: MultiSelectionStateHolder,
     val playlistSelectionStateHolder: PlaylistSelectionStateHolder,
     private val sessionToken: SessionToken,
-    private val mediaControllerFactory: com.unshoo.pixelmusic.data.media.MediaControllerFactory
+    private val mediaControllerFactory: com.unshoo.pixelmusic.data.media.MediaControllerFactory,
+    private val youTubeMusicRepository: YouTubeMusicRepository
 ) : ViewModel() {
+
+    private var activeSearchGenreAnchor: SearchGenreAnchor? = null
+    private var searchGenreSessionToken = 0L
+    private var searchGenreRefillJob: Job? = null
+    private var searchGenreRefillRotation = 0
+    private val searchGenreUsedIds = mutableSetOf<String>()
+    private val searchGenreUsedTitles = mutableSetOf<String>()
 
     private val _playerUiState = MutableStateFlow(PlayerUiState())
     val playerUiState: StateFlow<PlayerUiState> = _playerUiState.asStateFlow()
@@ -1880,6 +1891,239 @@ class PlayerViewModel @Inject constructor(
         showAndPlaySong(song, listOf(song), "Library")
     }
 
+    /**
+     * Plays a song launched from Search and locks an anchored genre/artist radio session so
+     * every upcoming auto-suggestion stays in the same musical style (e.g., Los Temerarios stays
+     * in grupera/balada romántica instead of drifting to reggaetón) until the user searches for
+     * another song or starts a different playlist/album context.
+     */
+    fun showAndPlaySongFromSearch(
+        song: Song,
+        searchResults: List<Song>,
+        searchQuery: String
+    ) {
+        cancelPendingFullQueuePlayback()
+        searchGenreRefillJob?.cancel()
+        searchGenreRefillJob = null
+
+        val seedVideoId = extractYouTubeVideoId(song)
+        val anchor = KalinGenreRadioEngine.createAnchor(
+            sessionToken = ++searchGenreSessionToken,
+            seedSong = song,
+            searchQuery = searchQuery,
+            seedVideoId = seedVideoId
+        )
+        activeSearchGenreAnchor = anchor
+        searchGenreRefillRotation = 0
+        searchGenreUsedIds.clear()
+        searchGenreUsedTitles.clear()
+        recordUsedAnchorTrack(song)
+
+        val filteredInitial = KalinGenreRadioEngine.filterAndRank(
+            anchor = anchor,
+            candidates = searchResults,
+            excludedIds = searchGenreUsedIds,
+            excludedNormalizedTitles = searchGenreUsedTitles,
+            maxCount = 3,
+            seedArtistCap = 2
+        )
+        filteredInitial.forEach(::recordUsedAnchorTrack)
+
+        val initialQueue = listOf(song) + filteredInitial
+        incrementSongScore(song)
+        playSongs(
+            songsToPlay = initialQueue,
+            startSong = song,
+            queueName = anchor.queueLabel,
+            playlistId = null,
+            preserveSearchAnchor = true
+        )
+        resetPredictiveBackState()
+
+        // Immediately prefetch real same-genre / Watch-Next suggestions in the background
+        refillSearchGenreQueueIfNeeded(force = true, advanceWhenReady = false)
+    }
+
+    private fun extractYouTubeVideoId(song: Song): String? {
+        val uri = runCatching { song.contentUriString.toUri() }.getOrNull()
+        val fromUri = uri?.let { YouTubeMusicRepository.extractVideoId(it) }
+        if (!fromUri.isNullOrBlank()) return fromUri
+        return if (song.id.startsWith(YouTubeMusicRepository.ID_PREFIX)) {
+            song.id.removePrefix(YouTubeMusicRepository.ID_PREFIX).takeIf { it.isNotBlank() }
+        } else null
+    }
+
+    private fun clearSearchGenreAnchor() {
+        activeSearchGenreAnchor = null
+        searchGenreRefillJob?.cancel()
+        searchGenreRefillJob = null
+        searchGenreRefillRotation = 0
+        searchGenreUsedIds.clear()
+        searchGenreUsedTitles.clear()
+    }
+
+    private fun recordUsedAnchorTrack(song: Song) {
+        searchGenreUsedIds += song.id
+        val normTitle = KalinGenreRadioEngine.normalizeTitleForDedup(song.title)
+        if (normTitle.isNotBlank()) {
+            searchGenreUsedTitles += normTitle
+        }
+    }
+
+    private fun maybeRefillSearchGenreQueue(currentSong: Song?) {
+        val anchor = activeSearchGenreAnchor ?: return
+        if (currentSong != null) {
+            recordUsedAnchorTrack(currentSong)
+        }
+        val currentQueue = _playerUiState.value.currentPlaybackQueue
+        val controller = mediaController
+        val currentIndex = when {
+            dualPlayerEngine.isUsingWindowedQueue() -> dualPlayerEngine.getCurrentAbsoluteIndex()
+            controller != null && controller.currentMediaItemIndex != C.INDEX_UNSET -> controller.currentMediaItemIndex
+            else -> playbackStateHolder.stablePlayerState.value.currentMediaItemIndex
+        }
+        val total = maxOf(currentQueue.size, controller?.mediaItemCount ?: 0)
+        val remaining = (total - 1 - currentIndex).coerceAtLeast(0)
+        if (anchor.sessionToken == activeSearchGenreAnchor?.sessionToken && remaining <= 4) {
+            refillSearchGenreQueueIfNeeded(force = false, advanceWhenReady = false)
+        }
+    }
+
+    private fun refillSearchGenreQueueIfNeeded(
+        force: Boolean,
+        advanceWhenReady: Boolean
+    ) {
+        val anchor = activeSearchGenreAnchor ?: return
+        if (!force && searchGenreRefillJob?.isActive == true) return
+        if (force && searchGenreRefillJob?.isActive == true && !advanceWhenReady) return
+
+        val expectedToken = anchor.sessionToken
+        val rotation = searchGenreRefillRotation++
+        val excludedIdsSnapshot = searchGenreUsedIds.toSet()
+        val excludedTitlesSnapshot = searchGenreUsedTitles.toSet()
+        val currentPlayingSong = playbackStateHolder.stablePlayerState.value.currentSong
+
+        searchGenreRefillJob = viewModelScope.launch {
+            try {
+                val suggestions = withContext(Dispatchers.IO) {
+                    val collected = mutableListOf<Song>()
+                    if (anchor.isYouTubeSeed) {
+                        val primaryRelatedId = when {
+                            rotation % 2 == 0 -> anchor.seedVideoId
+                            else -> currentPlayingSong?.let(::extractYouTubeVideoId) ?: anchor.seedVideoId
+                        }
+                        if (!primaryRelatedId.isNullOrBlank()) {
+                            val related = runCatching {
+                                youTubeMusicRepository.getRelatedSongs(primaryRelatedId)
+                            }.getOrDefault(emptyList())
+                            collected += KalinGenreRadioEngine.filterAndRank(
+                                anchor = anchor,
+                                candidates = related,
+                                excludedIds = excludedIdsSnapshot,
+                                excludedNormalizedTitles = excludedTitlesSnapshot,
+                                maxCount = 8,
+                                seedArtistCap = 3,
+                                sourcePriorityBonus = 20
+                            )
+                        }
+                        if (collected.size < 6) {
+                            val dynamicExcludedIds = excludedIdsSnapshot + collected.map { it.id }
+                            val dynamicExcludedTitles = excludedTitlesSnapshot +
+                                collected.mapNotNull {
+                                    KalinGenreRadioEngine.normalizeTitleForDedup(it.title).takeIf(String::isNotBlank)
+                                }
+                            val searchQueries = KalinGenreRadioEngine.buildAnchoredQueries(anchor, rotation)
+                            for (q in searchQueries) {
+                                val found = runCatching {
+                                    youTubeMusicRepository.search(q)
+                                }.getOrDefault(emptyList())
+                                collected += KalinGenreRadioEngine.filterAndRank(
+                                    anchor = anchor,
+                                    candidates = found,
+                                    excludedIds = dynamicExcludedIds + collected.map { it.id },
+                                    excludedNormalizedTitles = dynamicExcludedTitles +
+                                        collected.mapNotNull {
+                                            KalinGenreRadioEngine.normalizeTitleForDedup(it.title).takeIf(String::isNotBlank)
+                                        },
+                                    maxCount = (10 - collected.size).coerceAtLeast(0),
+                                    seedArtistCap = 3
+                                )
+                                if (collected.size >= 8) break
+                            }
+                        }
+                    } else {
+                        val allLocal = runCatching { musicRepository.getAllSongsOnce() }.getOrDefault(emptyList())
+                        collected += KalinGenreRadioEngine.filterAndRank(
+                            anchor = anchor,
+                            candidates = allLocal,
+                            excludedIds = excludedIdsSnapshot,
+                            excludedNormalizedTitles = excludedTitlesSnapshot,
+                            maxCount = 8,
+                            seedArtistCap = 4,
+                            sourcePriorityBonus = 15
+                        )
+                        // Seamless fallback to YouTube Music same-genre songs when library has few matches
+                        if (collected.size < 4) {
+                            val searchQueries = KalinGenreRadioEngine.buildAnchoredQueries(anchor, rotation)
+                            for (q in searchQueries) {
+                                val found = runCatching {
+                                    youTubeMusicRepository.search(q)
+                                }.getOrDefault(emptyList())
+                                collected += KalinGenreRadioEngine.filterAndRank(
+                                    anchor = anchor,
+                                    candidates = found,
+                                    excludedIds = excludedIdsSnapshot + collected.map { it.id },
+                                    excludedNormalizedTitles = excludedTitlesSnapshot +
+                                        collected.mapNotNull {
+                                            KalinGenreRadioEngine.normalizeTitleForDedup(it.title).takeIf(String::isNotBlank)
+                                        },
+                                    maxCount = (8 - collected.size).coerceAtLeast(0),
+                                    seedArtistCap = 3
+                                )
+                                if (collected.size >= 6) break
+                            }
+                        }
+                    }
+                    collected.distinctBy { it.id }.take(10)
+                }
+
+                if (activeSearchGenreAnchor?.sessionToken != expectedToken) return@launch
+                if (suggestions.isEmpty()) return@launch
+
+                // Ensure the initial seed queue has finished attaching so ordering stays exact
+                directPlaybackJob?.join()
+                pendingQueueSegmentsJob?.join()
+
+                if (activeSearchGenreAnchor?.sessionToken != expectedToken) return@launch
+
+                val existingIds = _playerUiState.value.currentPlaybackQueue.map { it.id }.toSet()
+                val freshSongs = suggestions.filter { it.id !in existingIds }
+                if (freshSongs.isEmpty()) return@launch
+
+                freshSongs.forEach(::recordUsedAnchorTrack)
+                _playerUiState.update { state ->
+                    state.copy(
+                        currentPlaybackQueue = (state.currentPlaybackQueue + freshSongs).toPlaybackQueue(),
+                        currentQueueSourceName = anchor.queueLabel
+                    )
+                }
+
+                val controller = mediaController
+                if (controller != null && controller.isConnected) {
+                    val newMediaItems = freshSongs.map { buildPlaybackMediaItem(it) }
+                    controller.addMediaItems(newMediaItems)
+                    if (advanceWhenReady && controller.hasNextMediaItem()) {
+                        playbackStateHolder.nextSong()
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "Failed to refill anchored genre radio queue")
+            }
+        }
+    }
+
     fun playSongAtPosition(song: Song, startPositionMs: Long) {
         viewModelScope.launch {
             val controller = mediaController ?: return@launch
@@ -2643,6 +2887,7 @@ class PlayerViewModel @Inject constructor(
                                 themeStateHolder.extractAndGenerateColorScheme(uri, currentUri)
                             }
                             loadLyricsForCurrentSong()
+                            maybeRefillSearchGenreQueue(currentSongValue)
                         }
                     } ?: run {
                         lyricsStateHolder.cancelLoading()
@@ -2746,7 +2991,16 @@ class PlayerViewModel @Inject constructor(
     }
 
 
-    fun playSongs(songsToPlay: List<Song>, startSong: Song, queueName: String = "None", playlistId: String? = null) {
+    fun playSongs(
+        songsToPlay: List<Song>,
+        startSong: Song,
+        queueName: String = "None",
+        playlistId: String? = null,
+        preserveSearchAnchor: Boolean = false
+    ) {
+        if (!preserveSearchAnchor) {
+            clearSearchGenreAnchor()
+        }
         cancelPendingFullQueuePlayback()
         val requestToken = beginDirectPlaybackRequest()
         directPlaybackJob = viewModelScope.launch {
@@ -2798,6 +3052,7 @@ class PlayerViewModel @Inject constructor(
         playlistId: String? = null,
         startAtZero: Boolean = false
     ) {
+        clearSearchGenreAnchor()
         cancelPendingFullQueuePlayback()
         val requestToken = beginDirectPlaybackRequest()
         directPlaybackJob = viewModelScope.launch {
@@ -3869,6 +4124,18 @@ class PlayerViewModel @Inject constructor(
             type = AdvancedPerformanceDiagnostics.EventTypes.PLAYBACK,
             name = "next_requested",
         )
+        val controller = mediaController
+        val isAtQueueEnd = controller != null &&
+            controller.mediaItemCount > 0 &&
+            !controller.hasNextMediaItem() &&
+            controller.currentMediaItemIndex >= controller.mediaItemCount - 1
+        if (activeSearchGenreAnchor != null && isAtQueueEnd) {
+            viewModelScope.launch {
+                _toastEvents.emit("Buscando más del mismo género...")
+            }
+            refillSearchGenreQueueIfNeeded(force = true, advanceWhenReady = true)
+            return
+        }
         playbackStateHolder.nextSong()
     }
 

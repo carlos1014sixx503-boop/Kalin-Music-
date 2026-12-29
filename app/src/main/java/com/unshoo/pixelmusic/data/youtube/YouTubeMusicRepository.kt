@@ -14,6 +14,10 @@ import org.json.JSONObject
 import org.schabi.newpipe.extractor.MediaFormat
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.channel.ChannelInfo
+import org.schabi.newpipe.extractor.channel.ChannelInfoItem
+import org.schabi.newpipe.extractor.channel.tabs.ChannelTabInfo
+import org.schabi.newpipe.extractor.channel.tabs.ChannelTabs
 import org.schabi.newpipe.extractor.localization.ContentCountry
 import org.schabi.newpipe.extractor.localization.Localization
 import org.schabi.newpipe.extractor.search.SearchInfo
@@ -68,6 +72,19 @@ data class YouTubeExtractionBatch(
 )
 
 /**
+ * Public YouTube creator channel profile and uploaded playable tracks for featured Home showcases.
+ */
+data class YouTubeChannelShowcase(
+    val name: String,
+    val handle: String,
+    val channelUrl: String,
+    val avatarUrl: String?,
+    val subscriberCount: Long,
+    val isVerified: Boolean,
+    val songs: List<Song>
+)
+
+/**
  * Real YouTube & YouTube Music search and audio stream extraction.
  *
  * Search and suggestions use NewPipeExtractor. Audio stream resolution uses direct verified
@@ -102,8 +119,20 @@ class YouTubeMusicRepository @Inject constructor(
     private val suggestionCache = object : LinkedHashMap<String, CachedList<String>>(32, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CachedList<String>>?): Boolean = size > 60
     }
+    private val relatedCache = object : LinkedHashMap<String, CachedList<Song>>(24, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CachedList<Song>>?): Boolean = size > 24
+    }
+    private data class CachedChannel(
+        val showcase: YouTubeChannelShowcase,
+        val timestampMs: Long
+    ) {
+        fun isExpired(ttlMs: Long): Boolean = System.currentTimeMillis() - timestampMs > ttlMs
+    }
+
     private val searchCacheLock = Any()
     private val suggestionCacheLock = Any()
+    private val relatedCacheLock = Any()
+    private val channelCache = ConcurrentHashMap<String, CachedChannel>()
     private val inFlightSearches = ConcurrentHashMap<String, kotlinx.coroutines.CompletableDeferred<List<Song>>>()
 
     // Clean standalone client with zero app-level interceptors so InnerTube headers stay intact.
@@ -285,61 +314,276 @@ class YouTubeMusicRepository @Inject constructor(
             val info = SearchInfo.getInfo(youtube, handler)
             val idFactory = youtube.streamLHFactory
 
+            val albumLabel = if (filter == YoutubeSearchQueryHandlerFactory.MUSIC_SONGS) {
+                "YouTube Music"
+            } else {
+                "YouTube"
+            }
+
             info.relatedItems
                 .filterIsInstance<StreamInfoItem>()
-                .mapNotNull { item ->
-                    val videoId = runCatching { idFactory.getId(item.url) }
-                        .getOrNull()
-                        ?.takeIf { it.isNotBlank() }
-                        ?: return@mapNotNull null
-
-                    val bestThumbnail = item.thumbnails
-                        .maxByOrNull { it.width * it.height }
-                        ?.url
-                        ?.let(::upgradeThumbnailUrl)
-                        ?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
-                        ?: "https://i.ytimg.com/vi/$videoId/hqdefault.jpg"
-
-                    val artistName = item.uploaderName
-                        ?.replace(" - Topic", "")
-                        ?.trim()
-                        ?.takeIf { it.isNotBlank() }
-                        ?: "YouTube Music"
-
-                    val durationMs = if (item.duration > 0L) item.duration * 1000L else 0L
-                    val syntheticId = -abs(videoId.hashCode().toLong()).coerceAtLeast(1L)
-
-                    Song(
-                        id = "$ID_PREFIX$videoId",
-                        title = item.name.orEmpty().ifBlank { "Sin título" },
-                        artist = artistName,
-                        artistId = syntheticId,
-                        artists = listOf(ArtistRef(id = syntheticId, name = artistName, isPrimary = true)),
-                        album = if (filter == YoutubeSearchQueryHandlerFactory.MUSIC_SONGS) {
-                            "YouTube Music"
-                        } else {
-                            "YouTube"
-                        },
-                        albumId = syntheticId,
-                        albumArtist = artistName,
-                        path = item.url.orEmpty(),
-                        contentUriString = "$URI_SCHEME://$videoId",
-                        albumArtUriString = bestThumbnail,
-                        duration = durationMs,
-                        genre = "Streaming",
-                        // Leave mimeType blank so MediaItemBuilder.playbackMimeType returns null
-                        // and ExoPlayer auto-sniffs M4A/AAC vs WebM/Opus accurately.
-                        mimeType = "",
-                        bitrate = 128,
-                        sampleRate = 44100
-                    )
-                }
+                .mapNotNull { item -> mapStreamItemToSong(item, idFactory, albumLabel) }
                 .distinctBy { it.id }
         } catch (e: Exception) {
             Timber.w(e, "YouTube search failed for query='$query' filter='$filter'")
             emptyList()
         }
     }
+
+    private fun mapStreamItemToSong(
+        item: StreamInfoItem,
+        idFactory: org.schabi.newpipe.extractor.linkhandler.LinkHandlerFactory,
+        albumLabel: String
+    ): Song? {
+        val videoId = runCatching { idFactory.getId(item.url) }
+            .getOrNull()
+            ?.takeIf { it.isNotBlank() }
+            ?: return null
+
+        val bestThumbnail = item.thumbnails
+            .maxByOrNull { it.width * it.height }
+            ?.url
+            ?.let(::upgradeThumbnailUrl)
+            ?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
+            ?: "https://i.ytimg.com/vi/$videoId/hqdefault.jpg"
+
+        val artistName = item.uploaderName
+            ?.replace(" - Topic", "")
+            ?.trim()
+            ?.takeIf { it.isNotBlank() }
+            ?: "YouTube Music"
+
+        val durationMs = if (item.duration > 0L) item.duration * 1000L else 0L
+        val syntheticId = -abs(videoId.hashCode().toLong()).coerceAtLeast(1L)
+
+        return Song(
+            id = "$ID_PREFIX$videoId",
+            title = item.name.orEmpty().ifBlank { "Sin título" },
+            artist = artistName,
+            artistId = syntheticId,
+            artists = listOf(ArtistRef(id = syntheticId, name = artistName, isPrimary = true)),
+            album = albumLabel,
+            albumId = syntheticId,
+            albumArtist = artistName,
+            path = item.url.orEmpty(),
+            contentUriString = "$URI_SCHEME://$videoId",
+            albumArtUriString = bestThumbnail,
+            duration = durationMs,
+            genre = "Streaming",
+            // Leave mimeType blank so MediaItemBuilder.playbackMimeType returns null
+            // and ExoPlayer auto-sniffs M4A/AAC vs WebM/Opus accurately.
+            mimeType = "",
+            bitrate = 128,
+            sampleRate = 44100
+        )
+    }
+
+    /**
+     * Fetches real YouTube Watch-Next related tracks for [videoId] using NewPipeExtractor.
+     * Results are cached briefly in memory to avoid redundant network hits during queue refills.
+     */
+    suspend fun getRelatedSongs(videoId: String): List<Song> = withContext(Dispatchers.IO) {
+        val cleanId = videoId.trim()
+        if (cleanId.isBlank()) return@withContext emptyList()
+
+        synchronized(relatedCacheLock) {
+            val cached = relatedCache[cleanId]
+            if (cached != null && !cached.isExpired(SEARCH_CACHE_TTL_MS)) {
+                return@withContext cached.items
+            }
+        }
+
+        return@withContext try {
+            ensureInitialized()
+            val youtube = ServiceList.YouTube
+            val watchUrl = "https://www.youtube.com/watch?v=$cleanId"
+            val info = StreamInfo.getInfo(youtube, watchUrl)
+            val idFactory = youtube.streamLHFactory
+
+            val related = info.relatedItems
+                .filterIsInstance<StreamInfoItem>()
+                .mapNotNull { item -> mapStreamItemToSong(item, idFactory, "YouTube Music") }
+                .distinctBy { it.id }
+
+            if (related.isNotEmpty()) {
+                synchronized(relatedCacheLock) {
+                    relatedCache[cleanId] = CachedList(related, System.currentTimeMillis())
+                }
+            }
+            related
+        } catch (e: Exception) {
+            Timber.w(e, "YouTube related items failed for videoId='$cleanId'")
+            emptyList()
+        }
+    }
+
+    /**
+     * Fetches a public YouTube channel showcase (metadata, avatar, and playable uploads) using
+     * NewPipeExtractor. Tries candidate `@handle` URLs first and falls back to an exact channel
+     * search by [fallbackNameQuery] so lookalike characters (e.g. `l`/`1`/`I`) still resolve.
+     */
+    suspend fun getChannelShowcase(
+        primaryHandle: String,
+        candidateHandles: List<String> = listOf(primaryHandle),
+        fallbackNameQuery: String,
+        maxSongs: Int = 20,
+        forceRefresh: Boolean = false
+    ): YouTubeChannelShowcase? = withContext(Dispatchers.IO) {
+        val cleanPrimary = primaryHandle.trim().let { if (it.startsWith("@")) it else "@$it" }
+        val cacheKey = "${cleanPrimary.lowercase(Locale.ROOT)}|${fallbackNameQuery.trim().lowercase(Locale.ROOT)}"
+
+        if (!forceRefresh) {
+            val cached = channelCache[cacheKey]
+            if (cached != null && !cached.isExpired(CHANNEL_CACHE_TTL_MS)) {
+                return@withContext cached.showcase
+            }
+        }
+
+        try {
+            ensureInitialized()
+            val youtube = ServiceList.YouTube
+            val idFactory = youtube.streamLHFactory
+
+            // 1. Try direct @handle URLs (handles potential l/1/I ambiguity).
+            var resolvedInfo: ChannelInfo? = null
+            var resolvedHandle = cleanPrimary
+            val normalizedHandles = (listOf(cleanPrimary) + candidateHandles)
+                .map { h -> h.trim().let { if (it.startsWith("@")) it else "@$it" } }
+                .distinct()
+
+            for (handle in normalizedHandles) {
+                val url = "https://www.youtube.com/$handle"
+                val info = runCatching { ChannelInfo.getInfo(youtube, url) }
+                    .onFailure { e ->
+                        Timber.d(e, "Channel lookup failed for handle='$handle'")
+                    }
+                    .getOrNull()
+                if (info != null && info.name.isNotBlank()) {
+                    resolvedInfo = info
+                    resolvedHandle = handle
+                    break
+                }
+            }
+
+            // 2. Fallback: search YouTube channels by display name.
+            if (resolvedInfo == null && fallbackNameQuery.isNotBlank()) {
+                val targetNorm = normalizeChannelName(fallbackNameQuery)
+                val channelItem = runCatching {
+                    val handler = youtube.searchQHFactory.fromQuery(
+                        fallbackNameQuery.trim(),
+                        listOf(YoutubeSearchQueryHandlerFactory.CHANNELS),
+                        ""
+                    )
+                    val searchInfo = SearchInfo.getInfo(youtube, handler)
+                    val items = searchInfo.relatedItems.filterIsInstance<ChannelInfoItem>()
+                    items.firstOrNull { normalizeChannelName(it.name) == targetNorm }
+                        ?: items.firstOrNull { normalizeChannelName(it.name).contains(targetNorm) }
+                        ?: items.firstOrNull {
+                            val n = normalizeChannelName(it.name)
+                            n.contains("distrito") && n.contains("music")
+                        }
+                }.onFailure { e ->
+                    Timber.w(e, "Channel search fallback failed for '$fallbackNameQuery'")
+                }.getOrNull()
+
+                if (channelItem != null && !channelItem.url.isNullOrBlank()) {
+                    resolvedInfo = runCatching { ChannelInfo.getInfo(youtube, channelItem.url) }
+                        .onFailure { e ->
+                            Timber.w(e, "ChannelInfo failed for searched url='${channelItem.url}'")
+                        }
+                        .getOrNull()
+                }
+            }
+
+            val channelInfo = resolvedInfo ?: return@withContext null
+            val displayName = channelInfo.name.ifBlank { fallbackNameQuery.ifBlank { resolvedHandle } }
+            val channelUrl = channelInfo.url?.takeIf { it.startsWith("http") }
+                ?: "https://www.youtube.com/$resolvedHandle"
+            val avatarUrl = channelInfo.avatars
+                .maxByOrNull { it.width * it.height }
+                ?.url
+                ?.let(::upgradeThumbnailUrl)
+                ?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
+
+            // 3. Collect playable uploads from Videos and Tracks tabs (with Shorts as last resort).
+            val primaryTabs = channelInfo.tabs.filter { tab ->
+                val filters = tab.contentFilters.orEmpty()
+                filters.contains(ChannelTabs.VIDEOS) || filters.contains(ChannelTabs.TRACKS)
+            }
+            val tabsToQuery = when {
+                primaryTabs.isNotEmpty() -> primaryTabs
+                channelInfo.tabs.isNotEmpty() -> channelInfo.tabs.filter { tab ->
+                    tab.contentFilters.orEmpty().contains(ChannelTabs.SHORTS)
+                }.ifEmpty { channelInfo.tabs.take(1) }
+                else -> emptyList()
+            }
+
+            val songs = LinkedHashMap<String, Song>()
+            for (tab in tabsToQuery) {
+                if (songs.size >= maxSongs) break
+                val tabItems = runCatching {
+                    ChannelTabInfo.getInfo(youtube, tab).relatedItems
+                }.onFailure { e ->
+                    Timber.w(e, "ChannelTabInfo failed for channel='$displayName' filters=${tab.contentFilters}")
+                }.getOrDefault(emptyList())
+
+                for (item in tabItems.filterIsInstance<StreamInfoItem>()) {
+                    val mapped = mapStreamItemToSong(item, idFactory, displayName) ?: continue
+                    songs.putIfAbsent(mapped.id, mapped)
+                    if (songs.size >= maxSongs) break
+                }
+            }
+
+            // Last-resort check: if Videos/Tracks returned empty, also peek at Shorts tab.
+            if (songs.isEmpty()) {
+                val shortsTab = channelInfo.tabs.firstOrNull { tab ->
+                    tab.contentFilters.orEmpty().contains(ChannelTabs.SHORTS) && tab !in tabsToQuery
+                }
+                if (shortsTab != null) {
+                    val shortItems = runCatching {
+                        ChannelTabInfo.getInfo(youtube, shortsTab).relatedItems
+                    }.getOrDefault(emptyList())
+                    for (item in shortItems.filterIsInstance<StreamInfoItem>()) {
+                        val mapped = mapStreamItemToSong(item, idFactory, displayName) ?: continue
+                        songs.putIfAbsent(mapped.id, mapped)
+                        if (songs.size >= maxSongs) break
+                    }
+                }
+            }
+
+            // Final fallback: search videos matching the channel display name + keep matching uploader.
+            if (songs.isEmpty() && displayName.isNotBlank()) {
+                val targetNorm = normalizeChannelName(displayName)
+                val searchFallback = runSearch(youtube, displayName, YoutubeSearchQueryHandlerFactory.VIDEOS)
+                for (candidate in searchFallback) {
+                    val uploaderNorm = normalizeChannelName(candidate.artist)
+                    if (uploaderNorm == targetNorm || uploaderNorm.contains(targetNorm) || targetNorm.contains(uploaderNorm)) {
+                        songs.putIfAbsent(candidate.id, candidate.copy(album = displayName))
+                        if (songs.size >= maxSongs) break
+                    }
+                }
+            }
+
+            val showcase = YouTubeChannelShowcase(
+                name = displayName,
+                handle = resolvedHandle,
+                channelUrl = channelUrl,
+                avatarUrl = avatarUrl,
+                subscriberCount = channelInfo.subscriberCount,
+                isVerified = channelInfo.isVerified,
+                songs = songs.values.toList()
+            )
+            channelCache[cacheKey] = CachedChannel(showcase, System.currentTimeMillis())
+            showcase
+        } catch (e: Exception) {
+            Timber.w(e, "Failed to load YouTube channel showcase for '$cleanPrimary'")
+            null
+        }
+    }
+
+    private fun normalizeChannelName(raw: String): String =
+        raw.lowercase(Locale.ROOT)
+            .replace(Regex("[^a-z0-9]"), "")
 
     /**
      * Fetches lightweight search suggestions directly from YouTube.
@@ -756,6 +1000,7 @@ class YouTubeMusicRepository @Inject constructor(
         private const val VISITOR_DATA_TTL_MS = 30L * 60L * 1000L
         private const val SEARCH_CACHE_TTL_MS = 10L * 60L * 1000L
         private const val SUGGESTION_CACHE_TTL_MS = 15L * 60L * 1000L
+        private const val CHANNEL_CACHE_TTL_MS = 20L * 60L * 1000L
 
         private const val INNERTUBE_PLAYER_URL =
             "https://www.youtube.com/youtubei/v1/player?prettyPrint=false"
