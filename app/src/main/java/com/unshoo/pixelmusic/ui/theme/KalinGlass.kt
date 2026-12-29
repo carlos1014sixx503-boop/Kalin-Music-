@@ -39,71 +39,79 @@ import kotlin.math.abs
 import kotlin.math.sin
 
 /**
- * Deep midnight navy + electric turquoise + neon orchid purple liquid-glass palette
- * matched to the Kalin Music Now Playing reference aesthetic.
+ * Official AQUA NOVA – MIDNIGHT liquid-glass palette:
+ * - Midnight Blue: #000C3B (base depth)
+ * - Nova Violet: #B000D8 (primary silk reflection / orchid glow)
+ * - Aqua Cyan: #00C9C9 (luminous cyan edge / active accents)
+ * - Lyrics Modo Midnight Base: #000519
  */
 object KalinGlassColors {
-    val VoidBlack = Color(0xFF04071D)
-    val MidnightBase = Color(0xFF050922)
-    val DeepIndigo = Color(0xFF070B2A)
-    val CosmosSlate = Color(0xFF10193A)
+    val MidnightLyricsBase = Color(0xFF000519)
+    val MidnightBlue = Color(0xFF000C3B)
+    val NovaViolet = Color(0xFFB000D8)
+    val AquaCyan = Color(0xFF00C9C9)
 
-    val ElectricViolet = Color(0xFF6B21A8)
-    val NeonPurple = Color(0xFFB04BFF)
-    val NeonOrchid = Color(0xFFC04BFF)
-    val GlowMagenta = Color(0xFFD946EF)
-    val RoyalIndigo = Color(0xFF3B1270)
-    val IceBlueGlint = Color(0xFF22E3EE)
-    val DeepTealNebula = Color(0xFF0C6F82)
+    val VoidBlack = Color(0xFF000519)
+    val MidnightBase = Color(0xFF000C3B)
+    val DeepIndigo = Color(0xFF040E42)
+    val CosmosSlate = Color(0xFF0B184F)
 
-    val GlassFillDark = Color(0xFF162344).copy(alpha = 0.62f)
-    val GlassFillElevated = Color(0xFF1A284C).copy(alpha = 0.72f)
-    val GlassFillDock = Color(0xFF09102C).copy(alpha = 0.82f)
-    val GlassFillCard = Color(0xFF0E1736).copy(alpha = 0.66f)
+    val ElectricViolet = Color(0xFF6B008C)
+    val NeonPurple = Color(0xFFB000D8)
+    val NeonOrchid = Color(0xFFC43BE8)
+    val GlowMagenta = Color(0xFFB000D8)
+    val RoyalIndigo = Color(0xFF2E075B)
+    val IceBlueGlint = Color(0xFF00C9C9)
+    val DeepTealNebula = Color(0xFF005B6C)
 
-    val RimBrightSilver = Color(0xFFDCEBFF).copy(alpha = 0.36f)
-    val RimMidViolet = Color(0xFF5B1EA6).copy(alpha = 0.24f)
-    val RimGlowPurple = Color(0xFFB04BFF).copy(alpha = 0.56f)
-    val RimIceCyan = Color(0xFF22E3EE).copy(alpha = 0.42f)
+    val GlassFillDark = Color(0xFF051347).copy(alpha = 0.56f)
+    val GlassFillElevated = Color(0xFF0B1B54).copy(alpha = 0.66f)
+    val GlassFillDock = Color(0xFF000829).copy(alpha = 0.78f)
+    val GlassFillCard = Color(0xFF041142).copy(alpha = 0.58f)
 
-    val PearlText = Color(0xFFF0F6FF)
-    val LavenderMuted = Color(0xFFA5B4CF)
-    val InactiveIcon = Color(0xFFB8C7E0)
+    val RimBrightSilver = Color(0xFFEAF6FF).copy(alpha = 0.30f)
+    val RimMidViolet = Color(0xFFB000D8).copy(alpha = 0.24f)
+    val RimGlowPurple = Color(0xFFB000D8).copy(alpha = 0.48f)
+    val RimIceCyan = Color(0xFF00C9C9).copy(alpha = 0.38f)
+
+    val PearlText = Color(0xFFF3F7FF)
+    val LavenderMuted = Color(0xFFB0BED9)
+    val InactiveIcon = Color(0xFFBAC8E3)
 }
 
 fun kalinGlassBorderBrush(
-    brightAlpha: Float = 0.34f,
-    violetAlpha: Float = 0.44f,
-    cyanAlpha: Float = 0.34f
+    brightAlpha: Float = 0.28f,
+    violetAlpha: Float = 0.38f,
+    cyanAlpha: Float = 0.32f
 ): Brush = Brush.linearGradient(
     colorStops = arrayOf(
-        0.0f to Color(0xFFDCEBFF).copy(alpha = brightAlpha),
-        0.34f to Color(0xFF22E3EE).copy(alpha = cyanAlpha * 0.68f),
-        0.68f to KalinGlassColors.NeonPurple.copy(alpha = violetAlpha),
-        1.0f to KalinGlassColors.IceBlueGlint.copy(alpha = cyanAlpha)
+        0.0f to Color(0xFFE8F4FF).copy(alpha = brightAlpha),
+        0.34f to KalinGlassColors.AquaCyan.copy(alpha = cyanAlpha * 0.74f),
+        0.68f to KalinGlassColors.NovaViolet.copy(alpha = violetAlpha),
+        1.0f to KalinGlassColors.AquaCyan.copy(alpha = cyanAlpha)
     )
 )
 
 fun kalinActivePillBrush(): Brush = Brush.radialGradient(
     colors = listOf(
-        KalinGlassColors.NeonPurple.copy(alpha = 0.84f),
-        KalinGlassColors.RoyalIndigo.copy(alpha = 0.86f),
-        KalinGlassColors.DeepTealNebula.copy(alpha = 0.82f),
-        Color(0xFF10193A)
+        KalinGlassColors.NovaViolet.copy(alpha = 0.76f),
+        KalinGlassColors.RoyalIndigo.copy(alpha = 0.84f),
+        KalinGlassColors.DeepTealNebula.copy(alpha = 0.80f),
+        KalinGlassColors.MidnightBlue
     )
 )
 
 fun kalinPlayOrbBrush(): Brush = Brush.radialGradient(
     colors = listOf(
-        KalinGlassColors.IceBlueGlint.copy(alpha = 0.88f),
-        KalinGlassColors.NeonPurple.copy(alpha = 0.92f),
-        KalinGlassColors.RoyalIndigo.copy(alpha = 0.94f),
-        Color(0xFF070B2A)
+        KalinGlassColors.AquaCyan.copy(alpha = 0.86f),
+        KalinGlassColors.NovaViolet.copy(alpha = 0.88f),
+        KalinGlassColors.RoyalIndigo.copy(alpha = 0.92f),
+        KalinGlassColors.MidnightBlue
     )
 )
 
 /**
- * Applies smoked liquid-glass translucency + specular silver-violet bevel rim.
+ * Applies smoked liquid-glass translucency + subtle specular aqua-violet bevel rim.
  */
 fun Modifier.kalinGlassSurface(
     shape: Shape = RoundedCornerShape(22.dp),
@@ -116,15 +124,15 @@ fun Modifier.kalinGlassSurface(
         brush = Brush.verticalGradient(
             colors = if (highlightGlow) {
                 listOf(
-                    KalinGlassColors.IceBlueGlint.copy(alpha = 0.16f),
+                    KalinGlassColors.AquaCyan.copy(alpha = 0.14f),
                     containerColor,
-                    Color(0xFF1A0D3D).copy(alpha = 0.80f)
+                    Color(0xFF190642).copy(alpha = 0.76f)
                 )
             } else {
                 listOf(
-                    Color(0xFF233560).copy(alpha = 0.34f),
+                    Color(0xFF15296E).copy(alpha = 0.28f),
                     containerColor,
-                    Color(0xFF070C28).copy(alpha = 0.78f)
+                    Color(0xFF00082B).copy(alpha = 0.72f)
                 )
             }
         ),
@@ -133,7 +141,7 @@ fun Modifier.kalinGlassSurface(
     .border(
         width = borderWidth,
         brush = if (highlightGlow) {
-            kalinGlassBorderBrush(brightAlpha = 0.56f, violetAlpha = 0.72f, cyanAlpha = 0.34f)
+            kalinGlassBorderBrush(brightAlpha = 0.46f, violetAlpha = 0.62f, cyanAlpha = 0.40f)
         } else {
             kalinGlassBorderBrush()
         },
@@ -141,12 +149,12 @@ fun Modifier.kalinGlassSurface(
     )
 
 /**
- * Renders an outer neon purple/magenta aura glow behind a selected orb or floating button.
+ * Renders a discreet outer Nova Violet / Aqua Cyan aura glow behind a selected orb or floating button.
  */
 fun Modifier.kalinNeonAura(
-    color: Color = KalinGlassColors.NeonOrchid,
-    alpha: Float = 0.55f,
-    radiusScale: Float = 1.65f
+    color: Color = KalinGlassColors.NovaViolet,
+    alpha: Float = 0.44f,
+    radiusScale: Float = 1.60f
 ): Modifier = this.drawBehind {
     val maxDim = maxOf(size.width, size.height)
     val radius = (maxDim / 2f) * radiusScale
@@ -154,7 +162,7 @@ fun Modifier.kalinNeonAura(
         brush = Brush.radialGradient(
             colorStops = arrayOf(
                 0.0f to color.copy(alpha = alpha),
-                0.45f to KalinGlassColors.ElectricViolet.copy(alpha = alpha * 0.42f),
+                0.45f to KalinGlassColors.ElectricViolet.copy(alpha = alpha * 0.36f),
                 1.0f to Color.Transparent
             ),
             center = center,
@@ -166,8 +174,8 @@ fun Modifier.kalinNeonAura(
 }
 
 /**
- * Full-screen HD liquid holographic silk + floating NEON ORBIT backdrop shared across
- * Home, Search, Library, and the Full Player.
+ * Full-screen AQUA NOVA – MIDNIGHT liquid holographic glass-silk ribbon backdrop shared
+ * across Home, Search, Library, Playlists, Settings, and the Full Player.
  */
 @Composable
 fun KalinLiquidBackdrop(
@@ -182,6 +190,18 @@ fun KalinLiquidBackdrop(
         dynamicPrimary = dynamicPrimary,
         dynamicAccent = dynamicAccent
     )
+}
+
+/**
+ * Ultra-dark Modo Midnight backdrop dedicated to the Lyrics screen.
+ * Uses #000519 base, whisper-quiet silky dark liquid waves, subtle edge ambiance,
+ * and zero bright orbs behind lyric text for maximum legibility.
+ */
+@Composable
+fun KalinMidnightLyricsBackdrop(
+    modifier: Modifier = Modifier
+) {
+    KalinMidnightLyricsSurface(modifier = modifier)
 }
 
 /**

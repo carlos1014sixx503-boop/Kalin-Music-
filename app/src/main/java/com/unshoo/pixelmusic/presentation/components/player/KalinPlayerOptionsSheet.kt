@@ -151,16 +151,16 @@ fun KalinPlayerOptionsMenuOverlay(
                 val panelShape = RoundedCornerShape(28.dp)
                 val panelBrush = Brush.verticalGradient(
                     colors = listOf(
-                        Color(0xF20D1A36),
-                        Color(0xF00A1026),
-                        Color(0xF21E0E38)
+                        KalinGlassColors.MidnightBlue.copy(alpha = 0.90f),
+                        Color(0xE8040C33),
+                        Color(0xEC16053A)
                     )
                 )
                 val borderBrush = Brush.verticalGradient(
                     colors = listOf(
-                        KalinGlassColors.IceBlueGlint.copy(alpha = 0.55f),
-                        Color.White.copy(alpha = 0.16f),
-                        KalinGlassColors.NeonPurple.copy(alpha = 0.52f)
+                        KalinGlassColors.AquaCyan.copy(alpha = 0.46f),
+                        Color(0xFFEAF6FF).copy(alpha = 0.14f),
+                        KalinGlassColors.NovaViolet.copy(alpha = 0.46f)
                     )
                 )
 

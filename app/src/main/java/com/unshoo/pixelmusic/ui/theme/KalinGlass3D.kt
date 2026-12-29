@@ -46,28 +46,47 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Chromatic iridescence tokens: cyan, electric blue, violet, magenta/orchid, and warm amber/peach highlights.
+ * Chromatic iridescence tokens aligned with AQUA NOVA – MIDNIGHT (#000C3B, #B000D8, #00C9C9).
  */
 object KalinIridescentColors {
-    val Cyan = Color(0xFF22E3EE)
-    val ElectricBlue = Color(0xFF0EA5E9)
-    val Violet = Color(0xFF8B5CF6)
-    val Orchid = Color(0xFFB04BFF)
-    val WarmAmber = Color(0xFF22E3EE)
-    val WarmPeach = Color(0xFFB04BFF)
-    val SpecularWhite = Color(0xFFF0F6FF)
-    val RefractionCore = Color(0xFF050922)
-    val ExtrusionDark = Color(0xFF030616)
+    val Cyan = Color(0xFF00C9C9)
+    val ElectricBlue = Color(0xFF0096B4)
+    val Violet = Color(0xFF8C00B8)
+    val Orchid = Color(0xFFB000D8)
+    val WarmAmber = Color(0xFF00C9C9)
+    val WarmPeach = Color(0xFFB000D8)
+    val SpecularWhite = Color(0xFFF3F7FF)
+    val RefractionCore = Color(0xFF000C3B)
+    val ExtrusionDark = Color(0xFF000519)
 }
 
-private const val KALIN_FRAME_INTERVAL_MS = 33L // ~30 fps: silky ambient motion with 50-75% lower CPU/GPU load
+private const val KALIN_FRAME_INTERVAL_MS = 33L // ~30 fps: calm, fluid, battery-friendly motion
 
 /**
  * Shared frame clock in elapsed milliseconds driven directly by Choreographer (withFrameNanos)
- * and throttled to ~30 fps so spinning ornaments and the liquid backdrop stay smooth, cool,
- * and battery-friendly on any phone — even when system ANIMATOR_DURATION_SCALE is 0.
+ * and throttled to ~30 fps. Respects both the in-app battery-saver toggle and the system's
+ * reduce-motion setting (ANIMATOR_DURATION_SCALE == 0f).
  */
 val LocalKalinFrameMillis = compositionLocalOf<State<Long>?> { null }
+
+/**
+ * CompositionLocal indicating whether motion should remain static due to either
+ * system reduce-motion settings or the in-app battery saver toggle.
+ */
+val LocalKalinReduceMotion = compositionLocalOf { false }
+
+internal fun isSystemReduceMotionEnabled(context: android.content.Context): Boolean {
+    return try {
+        val scale = android.provider.Settings.Global.getFloat(
+            context.contentResolver,
+            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f
+        )
+        scale == 0f
+    } catch (_: Throwable) {
+        false
+    }
+}
 
 internal fun computeKalinAngle(elapsedMs: Long, durationMillis: Int): Float {
     val safeDuration = durationMillis.coerceIn(1200, 12000).toLong()
@@ -77,6 +96,22 @@ internal fun computeKalinAngle(elapsedMs: Long, durationMillis: Int): Float {
 @Composable
 fun ProvideKalinAnimationClock(content: @Composable () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    val systemReduceMotionState = remember(context) {
+        androidx.compose.runtime.mutableStateOf(isSystemReduceMotionEnabled(context))
+    }
+
+    // Re-check system reduce-motion whenever the app returns to foreground
+    androidx.compose.runtime.DisposableEffect(lifecycleOwner, context) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                systemReduceMotionState.value = isSystemReduceMotionEnabled(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     androidx.compose.runtime.LaunchedEffect(context) {
         com.unshoo.pixelmusic.data.kalin.KalinVisualPreferences.init(context)
     }
@@ -84,9 +119,11 @@ fun ProvideKalinAnimationClock(content: @Composable () -> Unit) {
         com.unshoo.pixelmusic.data.kalin.KalinVisualPreferences.state
     }
     val visualState = visualStateState.collectAsStateWithLifecycle().value
+    val reduceMotion = visualState.reduceAnimationsEnabled || systemReduceMotionState.value
     val elapsedMsState = remember { mutableLongStateOf(0L) }
-    LaunchedEffect(visualState.reduceAnimationsEnabled) {
-        if (visualState.reduceAnimationsEnabled) return@LaunchedEffect
+
+    LaunchedEffect(reduceMotion) {
+        if (reduceMotion) return@LaunchedEffect
         var lastFrameNanos = -1L
         var pendingMs = 0L
         while (isActive) {
@@ -103,7 +140,10 @@ fun ProvideKalinAnimationClock(content: @Composable () -> Unit) {
             }
         }
     }
-    CompositionLocalProvider(LocalKalinFrameMillis provides elapsedMsState) {
+    CompositionLocalProvider(
+        LocalKalinFrameMillis provides elapsedMsState,
+        LocalKalinReduceMotion provides reduceMotion
+    ) {
         content()
     }
 }

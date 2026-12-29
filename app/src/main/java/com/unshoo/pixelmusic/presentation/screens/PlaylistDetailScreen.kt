@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.presentation.screens
+package com.unshoo.pixelmusic.presentation.screens
 
 import android.widget.Toast
 import com.unshoo.pixelmusic.presentation.navigation.navigateSafely
@@ -123,6 +123,7 @@ import com.unshoo.pixelmusic.presentation.components.ExpressiveScrollBar
 import com.unshoo.pixelmusic.presentation.components.SmartImage
 import com.unshoo.pixelmusic.presentation.components.SongInfoBottomSheet
 import com.unshoo.pixelmusic.presentation.components.subcomps.TightWrapText
+import com.unshoo.pixelmusic.ui.theme.KalinLiquidBackdrop
 import com.unshoo.pixelmusic.presentation.components.resolveNavBarOccupiedHeight
 import com.unshoo.pixelmusic.presentation.navigation.Screen
 import com.unshoo.pixelmusic.presentation.viewmodel.PlayerViewModel
@@ -284,9 +285,15 @@ fun PlaylistDetailScreen(
 
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(rememberTopAppBarState())
 
-    Scaffold(
-        modifier = Modifier
-            .nestedScroll(scrollBehavior.nestedScrollConnection),
+    Box(modifier = Modifier.fillMaxSize()) {
+        KalinLiquidBackdrop(
+            modifier = Modifier.fillMaxSize(),
+            intensity = 0.88f
+        )
+        Scaffold(
+            modifier = Modifier
+                .nestedScroll(scrollBehavior.nestedScrollConnection),
+            containerColor = Color.Transparent,
         topBar = {
             LargeFlexibleTopAppBar(
                 title = {
@@ -837,6 +844,7 @@ fun PlaylistDetailScreen(
                 }
             }
         }
+    }
     }
 
     if (showAddSongsSheet && currentPlaylist != null && isEditablePlaylist) {

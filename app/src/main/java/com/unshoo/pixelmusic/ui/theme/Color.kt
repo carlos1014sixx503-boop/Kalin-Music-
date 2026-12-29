@@ -2,38 +2,39 @@ package com.unshoo.pixelmusic.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Kalin Music — Liquid Obsidian Glass + Cosmic Neon Purple & Indigo palette
-val PixelPlayerPurpleDark = Color(0xFF05030D)
-val PixelPlayerPurplePrimary = Color(0xFFA855F7)
-val PixelPlayerPink = Color(0xFFC026D3)      // Neon Orchid secondary glow
-val PixelPlayerOrange = Color(0xFF7DD3FC)    // Icy blue-silver glass glint tertiary accent
-val PixelPlayerLightPurple = Color(0xFFF5F2FF)
+// Kalin Music — AQUA NOVA – MIDNIGHT palette
+// Base colors: Midnight Blue (#000C3B), Nova Violet (#B000D8), Aqua Cyan (#00C9C9)
+val PixelPlayerPurpleDark = Color(0xFF000C3B)
+val PixelPlayerPurplePrimary = Color(0xFF00C9C9) // Aqua Cyan primary accent
+val PixelPlayerPink = Color(0xFFB000D8)          // Nova Violet secondary glow
+val PixelPlayerOrange = Color(0xFF4BE4E4)        // Luminous Aqua tint tertiary accent
+val PixelPlayerLightPurple = Color(0xFFF3F7FF)
 val PixelPlayerWhite = Color(0xFFFFFFFF)
 val PixelPlayerBlack = Color(0xFF000000)
-val PixelPlayerSurface = Color(0xFF0D081D)
+val PixelPlayerSurface = Color(0xFF00092C)
 
-// Deep Obsidian Glass Surface Ramp
-val KalinSurfaceLowest = Color(0xFF030208)
-val KalinSurfaceLow = Color(0xFF0B0719)
-val KalinSurfaceContainer = Color(0xFF120C26)
-val KalinSurfaceHigh = Color(0xFF1B1334)
-val KalinSurfaceHighest = Color(0xFF251A44)
-val KalinSurfaceBright = Color(0xFF322359)
+// Deep Midnight Glass Surface Ramp
+val KalinSurfaceLowest = Color(0xFF000519)       // Lyrics Modo Midnight base
+val KalinSurfaceLow = Color(0xFF00092A)
+val KalinSurfaceContainer = Color(0xFF041247)
+val KalinSurfaceHigh = Color(0xFF0A1956)
+val KalinSurfaceHighest = Color(0xFF132266)
+val KalinSurfaceBright = Color(0xFF1E2D78)
 
 // Dark Semantic Roles
-val KalinOnPrimary = Color(0xFF1D023B)
-val KalinPrimaryContainer = Color(0xFF381366)
-val KalinOnPrimaryContainer = Color(0xFFF0E4FF)
-val KalinOnSecondary = Color(0xFF320041)
-val KalinSecondaryContainer = Color(0xFF42125E)
-val KalinOnSecondaryContainer = Color(0xFFFAD8FF)
-val KalinOnTertiary = Color(0xFF00253A)
-val KalinTertiaryContainer = Color(0xFF172754)
-val KalinOnTertiaryContainer = Color(0xFFD6ECFF)
-val KalinOnSurfaceVariant = Color(0xFFABA1C7)
-val KalinOutline = Color(0xFF4E3F73)
-val KalinOutlineVariant = Color(0xFF261D3D)
-val KalinGoldAccent = Color(0xFFA855F7)      // Kept symbol name; updated to neon violet glass rim
+val KalinOnPrimary = Color(0xFF001F24)
+val KalinPrimaryContainer = Color(0xFF003B4D)
+val KalinOnPrimaryContainer = Color(0xFFD6FCFC)
+val KalinOnSecondary = Color(0xFF2B0036)
+val KalinSecondaryContainer = Color(0xFF4B0A63)
+val KalinOnSecondaryContainer = Color(0xFFF8D6FF)
+val KalinOnTertiary = Color(0xFF002024)
+val KalinTertiaryContainer = Color(0xFF072D5A)
+val KalinOnTertiaryContainer = Color(0xFFD6F7FA)
+val KalinOnSurfaceVariant = Color(0xFFB0BED9)
+val KalinOutline = Color(0xFF2D3F7A)
+val KalinOutlineVariant = Color(0xFF142152)
+val KalinGoldAccent = Color(0xFFB000D8)          // Kept symbol name; Nova Violet glass rim
 val KalinErrorDark = Color(0xFFFF6B81)
 val KalinOnErrorDark = Color(0xFF490011)
 val KalinErrorContainerDark = Color(0xFF6B1024)

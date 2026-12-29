@@ -26,14 +26,16 @@ enum class KalinThemeId(val storageKey: String, val palette: KalinThemePalette) 
     NEON_PULSE(
         storageKey = "neon_pulse",
         palette = KalinThemePalette(
-            displayName = "Neon Pulse",
-            subtitle = "Cian · Violeta · Navy",
-            baseDark = Color(0xFF050821),
-            deepMid = Color(0xFF140F4B),
-            secondaryTone = Color(0xFF09506C),
-            primaryGlow = Color(0xFF22E3EE),
-            accentGlow = Color(0xFFB04BFF),
-            prismHighlight = Color(0xFFD66BFF)
+            displayName = "Aqua Nova",
+            subtitle = "Midnight #000C3B · Nova Violet · Aqua Cyan",
+            baseDark = Color(0xFF000C3B),
+            deepMid = Color(0xFF1A074E),
+            secondaryTone = Color(0xFF004E66),
+            primaryGlow = Color(0xFF00C9C9),
+            accentGlow = Color(0xFFB000D8),
+            prismHighlight = Color(0xFFD26CE8),
+            pearlText = Color(0xFFF3F7FF),
+            mutedText = Color(0xFFB0BED9)
         )
     ),
     PURPLE_GALAXY(

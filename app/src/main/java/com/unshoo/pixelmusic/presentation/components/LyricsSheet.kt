@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.presentation.components
+package com.unshoo.pixelmusic.presentation.components
 
 import android.animation.ValueAnimator
 import android.widget.Toast
@@ -65,6 +65,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -108,7 +109,11 @@ import com.unshoo.pixelmusic.presentation.components.subcomps.FetchLyricsDialog
 import com.unshoo.pixelmusic.presentation.components.subcomps.PlayerSeekBar
 import com.unshoo.pixelmusic.presentation.viewmodel.LyricsSearchUiState
 import com.unshoo.pixelmusic.presentation.viewmodel.StablePlayerState
+import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
+import com.unshoo.pixelmusic.ui.theme.KalinMidnightLyricsBackdrop
+import com.unshoo.pixelmusic.ui.theme.LocalKalinReduceMotion
 import com.unshoo.pixelmusic.ui.theme.RoundedSans
+import androidx.compose.ui.graphics.Shadow
 import com.unshoo.pixelmusic.utils.BubblesLine
 import com.unshoo.pixelmusic.utils.ProviderText
 import com.unshoo.pixelmusic.presentation.components.snapping.ExperimentalSnapperApi
@@ -159,27 +164,24 @@ internal data class LyricsSheetColors(
 )
 
 internal fun lyricsSheetColors(colorScheme: ColorScheme): LyricsSheetColors {
-    val container = colorScheme.primaryContainer
-    val content = colorScheme.onPrimaryContainer
-    val accent = colorScheme.primary
-    val accentContent = colorScheme.onPrimary
+    // Modo Midnight dedicated lyrics palette: #000519 abyss, crisp white/light gray text, Aqua Cyan (#00C9C9) active highlight
+    val container = KalinGlassColors.MidnightLyricsBase
+    val content = KalinGlassColors.PearlText
+    val accent = KalinGlassColors.AquaCyan
+    val accentContent = Color(0xFF001920)
 
     return LyricsSheetColors(
         container = container,
         content = content,
-        controlContainer = colorScheme.surfaceContainerLowest,
-        controlContent = colorScheme.onSurface,
+        controlContainer = KalinGlassColors.MidnightBlue.copy(alpha = 0.68f),
+        controlContent = KalinGlassColors.PearlText,
         accent = accent,
         accentContent = accentContent,
-        lyricHighlight = preferredContrastColor(
-            background = container,
-            preferred = accent,
-            fallback = content
-        ),
-        playPauseContainer = colorScheme.tertiaryFixedDim,
-        playPauseContent = colorScheme.onTertiaryFixed,
-        syncButtonContainer = colorScheme.secondaryFixedDim,
-        syncButtonContent = colorScheme.onSecondaryFixed
+        lyricHighlight = KalinGlassColors.AquaCyan,
+        playPauseContainer = KalinGlassColors.AquaCyan,
+        playPauseContent = Color(0xFF00141A),
+        syncButtonContainer = KalinGlassColors.NovaViolet.copy(alpha = 0.72f),
+        syncButtonContent = KalinGlassColors.PearlText
     )
 }
 
@@ -641,10 +643,12 @@ fun LyricsSheet(
                     }
                 )
             },
-        containerColor = containerColor,
-        contentColor = contentColor,
+        containerColor = KalinGlassColors.MidnightLyricsBase,
+        contentColor = KalinGlassColors.PearlText,
     ) { paddingValues ->
         Box(modifier = Modifier.fillMaxSize()) {
+            // Ultra-dark Modo Midnight ambient wave surface — strictly no bright orbs behind text
+            KalinMidnightLyricsBackdrop(modifier = Modifier.fillMaxSize())
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -829,7 +833,10 @@ fun LyricsSheet(
                         .align(Alignment.TopCenter)
                         .background(
                             brush = Brush.verticalGradient(
-                                colors = listOf(containerColor, Color.Transparent)
+                                colors = listOf(
+                                    KalinGlassColors.MidnightLyricsBase.copy(alpha = 0.92f),
+                                    Color.Transparent
+                                )
                             )
                         )
                 )
@@ -841,7 +848,10 @@ fun LyricsSheet(
                         .align(Alignment.BottomCenter)
                         .background(
                             brush = Brush.verticalGradient(
-                                colors = listOf(Color.Transparent, containerColor)
+                                colors = listOf(
+                                    Color.Transparent,
+                                    KalinGlassColors.MidnightLyricsBase.copy(alpha = 0.90f)
+                                )
                             )
                         )
                 )
@@ -855,7 +865,7 @@ fun LyricsSheet(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(containerColor)
+                        .background(KalinGlassColors.MidnightLyricsBase.copy(alpha = 0.78f))
                         .padding(bottom = paddingValues.calculateBottomPadding() + 10.dp, end = 16.dp, start = 16.dp)
                         .pointerInput(Unit) {
                             awaitPointerEventScope {
@@ -1289,6 +1299,11 @@ fun SyncedLyricsList(
                 ) { index, line ->
                     val nextTime = lines.getOrNull(index + 1)?.time ?: Int.MAX_VALUE
                     val distanceFromCurrent = if (currentLineIndex != -1) abs(currentLineIndex - index) else 100
+                    val pastDistance = when {
+                        currentLineIndex > index -> currentLineIndex - index
+                        currentLineIndex == -1 && position >= nextTime.toLong() -> 1
+                        else -> 0
+                    }
                     
                     val parallaxModifier = if (useAnimatedLyrics) {
                         Modifier.graphicsLayer {
@@ -1311,6 +1326,8 @@ fun SyncedLyricsList(
                             nextTime = nextTime,
                             position = position,
                             distanceFromCurrent = distanceFromCurrent,
+                            pastDistanceHint = pastDistance,
+                            lineParity = if (index % 2 == 0) 1f else -1f,
                             useAnimatedLyrics = useAnimatedLyrics,
                             animatedLyricsBlurEnabled = animatedLyricsBlurEnabled,
                             animatedLyricsBlurStrength = animatedLyricsBlurStrength,
@@ -1351,6 +1368,8 @@ fun LyricLineRow(
     nextTime: Int,
     position: Long,
     distanceFromCurrent: Int = 100,
+    pastDistanceHint: Int = 0,
+    lineParity: Float = 1f,
     useAnimatedLyrics: Boolean = false,
     animatedLyricsBlurEnabled: Boolean = true,
     animatedLyricsBlurStrength: Float = 2.5f,
@@ -1376,47 +1395,127 @@ fun LyricLineRow(
     val isCurrentLine by remember(position, line.time, lineEndTime) {
         derivedStateOf { position in line.time.toLong()..<lineEndTime }
     }
-    val decorativeMotionEnabled = useAnimatedLyrics && ValueAnimator.areAnimatorsEnabled()
-    val unhighlightedColor = LocalContentColor.current.copy(alpha = 0.45f)
+    val isPastLine by remember(position, lineEndTime, pastDistanceHint) {
+        derivedStateOf { position >= lineEndTime || pastDistanceHint > 0 }
+    }
+    val effectivePastDistance = remember(isPastLine, pastDistanceHint) {
+        when {
+            !isPastLine -> 0
+            pastDistanceHint > 0 -> pastDistanceHint
+            else -> 1
+        }
+    }
+
+    val reduceMotion = LocalKalinReduceMotion.current || !ValueAnimator.areAnimatorsEnabled()
+    val smokeMotionEnabled = !reduceMotion
+    val decorativeMotionEnabled = useAnimatedLyrics && smokeMotionEnabled
+
+    // Smoke dissipation progress for already-sung lines:
+    // 0f = solid (current / upcoming), 0.52f = just finished drifting, 0.80f = dispersing, 0.96f = faded mist
+    val targetSmokeProgress = when {
+        !isPastLine -> 0f
+        effectivePastDistance == 1 -> 0.52f
+        effectivePastDistance == 2 -> 0.80f
+        else -> 0.96f
+    }
+    val smokeProgress by animateFloatAsState(
+        targetValue = targetSmokeProgress,
+        animationSpec = tween(
+            durationMillis = if (smokeMotionEnabled) {
+                if (isPastLine) 820 else 280 // Slow evaporation into smoke, quick reform on seek back
+            } else 120,
+            easing = FastOutSlowInEasing
+        ),
+        label = "lyricSmokeProgress"
+    )
+
+    val unhighlightedColor = if (isPastLine) {
+        Color(0xFF94A8C7).copy(alpha = (0.58f * (1f - smokeProgress * 0.45f)).coerceIn(0.24f, 0.62f))
+    } else {
+        KalinGlassColors.PearlText.copy(alpha = 0.70f)
+    }
     val lineColor by animateColorAsState(
         targetValue = if (isCurrentLine) accentColor else unhighlightedColor,
         animationSpec = tween(
-            durationMillis = if (decorativeMotionEnabled) 90 else 160,
+            durationMillis = if (isPastLine && smokeMotionEnabled) 680 else 160,
             easing = FastOutSlowInEasing
         ),
         label = "lineColor"
     )
 
-    val targetScale = if (decorativeMotionEnabled) when (distanceFromCurrent) {
-        0 -> if (immersiveMode) 1.02f else 1.07f; 1 -> 0.97f; else -> 0.92f
+    val baseScale = if (decorativeMotionEnabled) when (distanceFromCurrent) {
+        0 -> if (immersiveMode) 1.02f else 1.06f
+        1 -> 0.97f
+        else -> 0.94f
     } else 1f
-    val targetAlpha = if (decorativeMotionEnabled) when (distanceFromCurrent) {
-        0 -> 1.0f; 1 -> 0.6f; else -> 0.3f
-    } else 1f
+    // Smoke gently expands outward as it evaporates
+    val targetScaleX = if (smokeMotionEnabled && isPastLine) {
+        baseScale * (1f + 0.045f * targetSmokeProgress)
+    } else baseScale
+    val targetScaleY = if (smokeMotionEnabled && isPastLine) {
+        baseScale * (1f + 0.032f * targetSmokeProgress)
+    } else baseScale
 
-    val scale by animateFloatAsState(
-        targetValue = targetScale,
-        animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing),
-        label = "lineScale"
+    val targetAlpha = when {
+        isCurrentLine -> 1.0f
+        isPastLine -> when (effectivePastDistance) {
+            1 -> 0.40f
+            2 -> 0.18f
+            else -> 0.07f
+        }
+        distanceFromCurrent == 1 -> if (decorativeMotionEnabled) 0.74f else 0.80f
+        else -> if (decorativeMotionEnabled) 0.48f else 0.62f
+    }
+
+    val scaleX by animateFloatAsState(
+        targetValue = targetScaleX,
+        animationSpec = tween(durationMillis = if (isPastLine) 780 else 180, easing = FastOutSlowInEasing),
+        label = "lineScaleX"
+    )
+    val scaleY by animateFloatAsState(
+        targetValue = targetScaleY,
+        animationSpec = tween(durationMillis = if (isPastLine) 780 else 180, easing = FastOutSlowInEasing),
+        label = "lineScaleY"
     )
     val alpha by animateFloatAsState(
         targetValue = targetAlpha,
-        animationSpec = tween(durationMillis = 140, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = if (isPastLine) 760 else 180, easing = FastOutSlowInEasing),
         label = "lineAlpha"
     )
 
-    val targetBlur = if (decorativeMotionEnabled && animatedLyricsBlurEnabled && distanceFromCurrent > 0) {
-        (distanceFromCurrent * animatedLyricsBlurStrength).coerceAtMost(10f).dp
-    } else 0.dp
+    // Rising vapor drift + alternating wispy lateral curl for already-read lines
+    val smokeDriftYDp by animateDpAsState(
+        targetValue = if (smokeMotionEnabled && isPastLine) {
+            (-16f * targetSmokeProgress).dp
+        } else 0.dp,
+        animationSpec = tween(durationMillis = if (isPastLine) 860 else 240, easing = FastOutSlowInEasing),
+        label = "smokeDriftY"
+    )
+    val smokeDriftXDp by animateDpAsState(
+        targetValue = if (smokeMotionEnabled && isPastLine) {
+            (11f * targetSmokeProgress * lineParity).dp
+        } else 0.dp,
+        animationSpec = tween(durationMillis = if (isPastLine) 920 else 240, easing = FastOutSlowInEasing),
+        label = "smokeDriftX"
+    )
 
+    // Vapor diffusion blur: past lines dissolve softly into mist; upcoming lines stay cleaner
+    val targetBlur = when {
+        !smokeMotionEnabled -> 0.dp
+        isPastLine -> (smokeProgress * 8.5f).coerceIn(0f, 9f).dp
+        decorativeMotionEnabled && animatedLyricsBlurEnabled && distanceFromCurrent > 1 -> {
+            ((distanceFromCurrent - 1) * (animatedLyricsBlurStrength * 0.55f)).coerceAtMost(4f).dp
+        }
+        else -> 0.dp
+    }
     val blurRadius by animateDpAsState(
         targetValue = targetBlur,
-        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = if (isPastLine) 720 else 200, easing = FastOutSlowInEasing),
         label = "lineBlur"
     )
 
-    // Keep line height stable while the visual focus moves. Scaling happens in a graphics layer,
-    // so neither the word pulse nor the active-line transition can make the lazy list jump.
+    // Keep line height stable while the visual focus moves. Scaling, smoke drift, and fading
+    // happen in a graphics layer so the lazy list never jumps.
     val verticalPadding = if (useAnimatedLyrics) 16.dp else 12.dp
 
     val baseModifier = if (useAnimatedLyrics && !immersiveMode) {
@@ -1428,23 +1527,29 @@ fun LyricLineRow(
     } else {
         modifier
     }
-    val animatedModifier = if (useAnimatedLyrics) {
-        baseModifier
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-                this.alpha = alpha
-                transformOrigin = TransformOrigin(
-                    pivotFractionX = when (lyricsAlignment) {
-                        "center" -> 0.5f
-                        "right" -> 1f
-                        else -> 0f
-                    },
-                    pivotFractionY = 0.5f
-                )
+    val animatedModifier = baseModifier
+        .graphicsLayer {
+            this.scaleX = scaleX
+            this.scaleY = scaleY
+            this.alpha = alpha
+            this.translationX = smokeDriftXDp.toPx()
+            this.translationY = smokeDriftYDp.toPx()
+            transformOrigin = TransformOrigin(
+                pivotFractionX = when (lyricsAlignment) {
+                    "center" -> 0.5f
+                    "right" -> 1f
+                    else -> 0f
+                },
+                pivotFractionY = 0.5f
+            )
+        }
+        .then(
+            if (blurRadius > 0.25.dp) {
+                Modifier.blur(blurRadius, edgeTreatment = BlurredEdgeTreatment.Unbounded)
+            } else {
+                Modifier
             }
-            .then(if (blurRadius > 0.dp) Modifier.blur(blurRadius) else Modifier)
-    } else baseModifier
+        )
 
     val translationText = line.translation
     val romanizationText = line.romanization
@@ -1494,9 +1599,26 @@ fun LyricLineRow(
                     fontWeight = FontWeight.Bold,
                     textAlign = textAlign
                 )
+                val activeStyle = when {
+                    isCurrentLine -> style.copy(
+                        shadow = Shadow(
+                            color = accentColor.copy(alpha = 0.44f),
+                            offset = Offset.Zero,
+                            blurRadius = 14f
+                        )
+                    )
+                    smokeProgress > 0.05f && smokeMotionEnabled -> style.copy(
+                        shadow = Shadow(
+                            color = Color(0xFF94A8C7).copy(alpha = (0.34f * (1f - smokeProgress * 0.6f)).coerceIn(0f, 0.34f)),
+                            offset = Offset(2f * lineParity * smokeProgress, -4f * smokeProgress),
+                            blurRadius = 10f + 16f * smokeProgress
+                        )
+                    )
+                    else -> style
+                }
                 Text(
                     text = sanitizedLine,
-                    style = style,
+                    style = activeStyle,
                     color = lineColor,
                     fontWeight = if (isCurrentLine) FontWeight.Bold else FontWeight.Normal,
                     textAlign = textAlign
@@ -1618,9 +1740,18 @@ private fun LyricWordSpan(
             fontWeight = FontWeight.Bold,
             modifier = Modifier.clearAndSetSemantics { }
         )
+        val activeWordStyle = if (isHighlighted) {
+            style.copy(
+                shadow = Shadow(
+                    color = highlightedColor.copy(alpha = 0.42f),
+                    offset = Offset.Zero,
+                    blurRadius = 12f
+                )
+            )
+        } else style
         Text(
             text = word.word,
-            style = style,
+            style = activeWordStyle,
             color = color,
             fontWeight = if (isHighlighted) FontWeight.Bold else FontWeight.Normal,
             modifier = Modifier.graphicsLayer {
@@ -1687,11 +1818,11 @@ fun PlainLyricsLine(
             fontWeight = FontWeight.Normal
         )
     }
-    val translationColor = LocalContentColor.current.copy(alpha = 0.45f)
+    val translationColor = KalinGlassColors.LavenderMuted.copy(alpha = 0.65f)
 
     Column(modifier = modifier, horizontalAlignment = horizontalAlignment) {
         if (primaryText.isNotBlank()) {
-            Text(text = primaryText, style = style, color = LocalContentColor.current.copy(alpha = 0.7f), textAlign = textAlign)
+            Text(text = primaryText, style = style, color = KalinGlassColors.PearlText.copy(alpha = 0.88f), textAlign = textAlign)
 
             if (showRomanization && romanizationText.isNotBlank()) {
                 Text(

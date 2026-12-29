@@ -105,6 +105,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import com.unshoo.pixelmusic.data.preferences.LaunchTab
+import com.unshoo.pixelmusic.ui.theme.KalinLiquidBackdrop
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalMaterial3Api::class)
@@ -234,6 +235,10 @@ fun SettingsScreen(
                         translationY = contentOffset.toPx()
                     }
     ) {
+        KalinLiquidBackdrop(
+            modifier = Modifier.fillMaxSize(),
+            intensity = 0.85f
+        )
         val currentTopBarHeightDp = with(density) { topBarHeight.value.toDp() }
         LazyColumn(
                 state = lazyListState,
@@ -251,7 +256,7 @@ fun SettingsScreen(
                 Surface(
                     onClick = { isSearchActive = true },
                     shape = RoundedCornerShape(28.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.78f),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(56.dp)
@@ -502,7 +507,7 @@ fun ExpressiveNavigationItem(
     Surface(
         onClick = onClick,
         shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.76f),
         modifier = Modifier.fillMaxWidth().height(88.dp)
     ) {
         Row(
@@ -557,7 +562,7 @@ fun ExpressiveCategoryItem(
     Surface(
         onClick = onClick,
         shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.76f),
         modifier = Modifier.fillMaxWidth().height(88.dp) 
     ) {
         Row(

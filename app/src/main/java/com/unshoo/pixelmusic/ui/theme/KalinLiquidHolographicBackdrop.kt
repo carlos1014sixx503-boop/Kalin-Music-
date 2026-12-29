@@ -18,26 +18,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.ShaderBrush
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.unshoo.pixelmusic.data.kalin.KalinVisualPreferences
 import kotlinx.coroutines.isActive
-import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * High-definition AGSL liquid holographic silk shader (Android 13+ / API 33+).
- * Dynamically parameterized with the active Kalin theme palette and optional
- * smooth album-art dominant colors.
+ * Organic liquid-prism silk AGSL shader (Android 13+ / API 33+).
+ * Renders smooth, flowing, sculpted liquid folds without any hard drawn lines —
+ * blending strictly within the active theme palette (default AQUA NOVA – MIDNIGHT:
+ * #000C3B Midnight Blue, #B000D8 Nova Violet, #00C9C9 Aqua Cyan).
  */
-private const val KALIN_LIQUID_HOLO_AGSL = """
+private const val KALIN_LIQUID_PRISM_AGSL = """
 uniform float2 iResolution;
 uniform float iTime;
 uniform float iIntensity;
@@ -47,20 +45,25 @@ uniform float3 iSecCol;
 uniform float3 iPrimaryGlow;
 uniform float3 iAccentGlow;
 
-float3 liquidField(float2 p, float t) {
-    float wx = p.x + 0.34 * sin(p.y * 2.15 + t * 0.40);
-    float wy = p.y + 0.32 * cos(p.x * 1.95 - t * 0.34);
+// Smooth multi-layered domain-warped liquid surface for plush, organic silk folds
+float liquidHeight(float2 p, float t) {
+    // Pass 1: broad slow fluid drift
+    float2 q = float2(
+        p.x + 0.38 * sin(p.y * 1.95 + t * 0.32) + 0.16 * cos((p.x + p.y) * 1.4 - t * 0.24),
+        p.y + 0.36 * cos(p.x * 1.85 - t * 0.28) + 0.15 * sin((p.x - p.y) * 1.5 + t * 0.21)
+    );
+    // Pass 2: creamy secondary swirl mimicking liquid mercury / satin folds
+    float2 r = float2(
+        q.x + 0.24 * sin(q.y * 2.75 - q.x * 1.15 + t * 0.26),
+        q.y + 0.22 * cos(q.x * 2.60 + q.y * 1.05 - t * 0.22)
+    );
 
-    float s1 = sin(wx * 2.35 + wy * 1.80 + t * 0.22);
-    float c1 = cos(wx * 2.35 + wy * 1.80 + t * 0.22);
-    float s2 = sin(wy * 2.95 - wx * 1.50 - t * 0.18);
-    float c2 = cos(wy * 2.95 - wx * 1.50 - t * 0.18);
-    float s3 = sin((wx - wy) * 3.45 + t * 0.25);
+    float s1 = sin(r.x * 2.15 + r.y * 1.65 + t * 0.20);
+    float s2 = sin(r.y * 2.70 - r.x * 1.45 - t * 0.17);
+    float s3 = cos((r.x + r.y) * 2.05 - t * 0.14);
+    float s4 = sin((r.x - r.y) * 3.10 + q.x * 0.90 + t * 0.19);
 
-    float h = s1 * 0.48 + s2 * 0.34 + s3 * 0.22;
-    float dx = c1 * 1.12 - c2 * 0.51;
-    float dy = c1 * 0.86 + c2 * 1.00;
-    return float3(h, dx, dy);
+    return s1 * 0.42 + s2 * 0.30 + s3 * 0.18 + s4 * 0.14;
 }
 
 half4 main(float2 fragCoord) {
@@ -69,45 +72,128 @@ half4 main(float2 fragCoord) {
     float2 normUv = fragCoord / max(iResolution, float2(1.0));
     float t = iTime;
 
-    float3 f = liquidField(uv, t);
-    float h0 = f.x;
-    float3 n = normalize(float3(-f.y * 1.15, -f.z * 1.15, 1.0));
+    float h0 = liquidHeight(uv, t);
+    float eps = 0.022;
+    float hx = liquidHeight(uv + float2(eps, 0.0), t);
+    float hy = liquidHeight(uv + float2(0.0, eps), t);
+
+    // Smooth surface normal for velvety glossy liquid reflections
+    float3 n = normalize(float3(-(hx - h0) * 11.5, -(hy - h0) * 11.5, 1.0));
+
+    // Organic chromatic blending across folds (Midnight -> Violet -> Aqua Cyan)
+    float ridge = clamp(0.5 + 0.5 * h0, 0.0, 1.0);
+    float swirlA = 0.5 + 0.5 * sin(h0 * 2.9 + n.x * 2.1 + t * 0.18);
+    float swirlB = 0.5 + 0.5 * cos(h0 * 2.3 - n.y * 1.9 - normUv.y * 1.4 + t * 0.14);
+
+    // Base deep Midnight Blue + smooth saturated velvet folds
+    float3 deepBase = iBaseCol * 0.80;
+    float3 col = mix(deepBase, iMidCol, smoothstep(0.08, 0.72, ridge));
+    col = mix(col, iSecCol, smoothstep(0.24, 0.90, swirlA) * 0.72);
+    col = mix(col, iAccentGlow * 0.62, smoothstep(0.40, 0.96, swirlB) * 0.52);
+
+    // Two soft opposing studio lights for glossy liquid-prism silk highlights
+    float3 lCyan = normalize(float3(-0.56, -0.58, 0.60));
+    float3 lViolet = normalize(float3(0.60, 0.52, 0.60));
+
+    float ndlC = max(dot(n, lCyan), 0.0);
+    float ndlV = max(dot(n, lViolet), 0.0);
+    float specC = pow(max(ndlC, 0.0001), 9.0);
+    float specV = pow(max(ndlV, 0.0001), 8.0);
+    float broadGlow = pow(max(ndlC * 0.55 + ndlV * 0.45, 0.0001), 3.0);
+    float fresnel = pow(max(1.0 - max(n.z, 0.0), 0.0001), 2.3);
+
+    // Liquid prism specular reflections using strictly the 3 theme hues + soft pearl sheen
+    col += iPrimaryGlow * (ndlC * 0.18 + specC * 0.44);
+    col += iAccentGlow * (ndlV * 0.20 + specV * 0.42);
+
+    float3 prismMix = mix(iPrimaryGlow, iAccentGlow, swirlA);
+    col += prismMix * (fresnel * (0.34 + 0.18 * swirlB) + broadGlow * 0.08);
+
+    // Velvety pale-ice specular crest highlight (no harsh hard edges)
+    float3 pearlSheen = float3(0.92, 0.965, 1.0);
+    col += pearlSheen * (specC * 0.22 + specV * 0.18);
+
+    // Subtle readability veil so glass cards & typography stay effortless to scan
+    float centerDist = length((normUv - float2(0.5, 0.5)) * float2(1.0, 0.86));
+    float readVeil = mix(0.32, 0.12, smoothstep(0.18, 0.94, centerDist));
+    col = mix(col, deepBase, readVeil);
+
+    col = mix(deepBase, col, clamp(iIntensity, 0.35, 1.08));
+    return half4(clamp(col, 0.0, 1.0), 1.0);
+}
+"""
+
+/**
+ * Darker organic liquid-prism silk shader exclusively for the Lyrics screen (Modo Midnight).
+ * Same smooth undulating liquid-silk aesthetic with zero hard lines, anchored to #000519
+ * so white/light-gray lyrics and Aqua Cyan (#00C9C9) active line remain crystal clear.
+ */
+private const val KALIN_MIDNIGHT_LYRICS_PRISM_AGSL = """
+uniform float2 iResolution;
+uniform float iTime;
+
+float midnightLiquid(float2 p, float t) {
+    float2 q = float2(
+        p.x + 0.36 * sin(p.y * 1.85 + t * 0.24) + 0.14 * cos((p.x + p.y) * 1.3 - t * 0.18),
+        p.y + 0.34 * cos(p.x * 1.75 - t * 0.21) + 0.14 * sin((p.x - p.y) * 1.4 + t * 0.16)
+    );
+    float2 r = float2(
+        q.x + 0.20 * sin(q.y * 2.5 - q.x * 1.05 + t * 0.19),
+        q.y + 0.18 * cos(q.x * 2.3 + q.y * 0.95 - t * 0.16)
+    );
+    float s1 = sin(r.x * 2.0 + r.y * 1.55 + t * 0.15);
+    float s2 = sin(r.y * 2.5 - r.x * 1.35 - t * 0.13);
+    float s3 = cos((r.x + r.y) * 1.9 - t * 0.11);
+    return s1 * 0.45 + s2 * 0.33 + s3 * 0.22;
+}
+
+half4 main(float2 fragCoord) {
+    float minDim = max(min(iResolution.x, iResolution.y), 1.0);
+    float2 uv = (fragCoord - 0.5 * iResolution) / minDim;
+    float2 normUv = fragCoord / max(iResolution, float2(1.0));
+    float t = iTime;
+
+    float h0 = midnightLiquid(uv, t);
+    float eps = 0.025;
+    float hx = midnightLiquid(uv + float2(eps, 0.0), t);
+    float hy = midnightLiquid(uv + float2(0.0, eps), t);
+    float3 n = normalize(float3(-(hx - h0) * 10.0, -(hy - h0) * 10.0, 1.0));
+
+    float3 abyssBase = float3(0.0, 0.0196, 0.0980);   // #000519
+    float3 midnight  = float3(0.0, 0.0471, 0.2314);   // #000C3B
+    float3 novaViolet = float3(0.6902, 0.0, 0.8471);  // #B000D8
+    float3 aquaCyan  = float3(0.0, 0.7882, 0.7882);   // #00C9C9
 
     float ridge = clamp(0.5 + 0.5 * h0, 0.0, 1.0);
-    float holoBand = 0.5 + 0.5 * sin(h0 * 3.8 + n.x * 2.6 + t * 0.22);
-    float secondBand = 0.5 + 0.5 * cos(h0 * 2.6 - normUv.y * 2.8 + t * 0.16);
+    float swirlA = 0.5 + 0.5 * sin(h0 * 2.5 + n.x * 1.8 + t * 0.13);
+    float swirlB = 0.5 + 0.5 * cos(h0 * 2.0 - n.y * 1.6 + t * 0.10);
 
-    float3 icePearl = float3(0.920, 0.968, 1.000);
-    float3 col = mix(iBaseCol, iMidCol, smoothstep(0.12, 0.72, ridge));
-    col = mix(col, iSecCol, smoothstep(0.28, 0.92, holoBand) * 0.72);
-    col = mix(col, iAccentGlow * 0.72, smoothstep(0.45, 0.98, secondBand) * 0.62);
+    // Stay noticeably darker than the rest of the app while keeping rich liquid silk depth
+    float3 col = mix(abyssBase, midnight, smoothstep(0.18, 0.86, ridge) * 0.88);
+    col = mix(col, mix(midnight, aquaCyan, 0.16), smoothstep(0.35, 0.95, swirlA) * 0.42);
+    col = mix(col, mix(abyssBase, novaViolet, 0.12), smoothstep(0.45, 0.98, swirlB) * 0.36);
 
-    float3 lPrimary = float3(-0.54, -0.63, 0.56);
-    float3 lAccent = float3(0.62, 0.56, 0.54);
+    float3 lCyan = normalize(float3(-0.55, -0.58, 0.60));
+    float3 lViolet = normalize(float3(0.58, 0.50, 0.62));
+    float specC = pow(max(dot(n, lCyan), 0.0), 11.0);
+    float specV = pow(max(dot(n, lViolet), 0.0), 10.0);
+    float fresnel = pow(max(1.0 - max(n.z, 0.0), 0.0001), 2.8);
 
-    float ndlP = max(dot(n, lPrimary), 0.0);
-    float ndlA = max(dot(n, lAccent), 0.0);
-    float specP = pow(max(ndlP, 0.0001), 10.0);
-    float specA = pow(max(ndlA, 0.0001), 8.0);
-    float fresnel = pow(max(1.0 - max(n.z, 0.0), 0.0001), 2.2);
+    // Muted, velvety highlights so white/gray text always stands out with effortless contrast
+    float3 prismTint = mix(aquaCyan, novaViolet, swirlA);
+    col += aquaCyan * specC * 0.11;
+    col += novaViolet * specV * 0.09;
+    col += prismTint * fresnel * 0.10;
 
-    col += iPrimaryGlow * (ndlP * 0.20 + specP * 0.52);
-    col += iAccentGlow * (ndlA * 0.22 + specA * 0.48);
-
-    float3 irid = mix(iPrimaryGlow, iAccentGlow, holoBand);
-    col += irid * fresnel * (0.34 + 0.22 * secondBand);
-    col += icePearl * (specP * 0.28 + specA * 0.22);
-
-    float centerDist = length((normUv - float2(0.5, 0.5)) * float2(1.0, 0.85));
-    float readVeil = mix(0.38, 0.16, smoothstep(0.18, 0.92, centerDist));
-    col = mix(col, iBaseCol, readVeil);
-    col = mix(iBaseCol, col, clamp(iIntensity, 0.35, 1.15));
+    // Extra darkening in the central reading column so lyrics stay effortlessly crisp
+    float edgeX = smoothstep(0.08, 0.92, abs(normUv.x - 0.5) * 2.0);
+    col = mix(abyssBase * 0.95, col, mix(0.60, 1.0, edgeX));
 
     return half4(clamp(col, 0.0, 1.0), 1.0);
 }
 """
 
-private data class NeonOrbitOrb(
+private data class SoftFluidOrb(
     val baseX: Float,
     val baseY: Float,
     val radiusFactor: Float,
@@ -116,22 +202,56 @@ private data class NeonOrbitOrb(
     val speedX: Float,
     val speedY: Float,
     val phaseOffset: Float,
-    val isPrimary: Boolean,
+    val isCyan: Boolean,
     val alpha: Float
 )
 
-private val DefaultNeonOrbitOrbs = listOf(
-    NeonOrbitOrb(0.18f, 0.20f, 0.42f, 0.07f, 0.06f, 0.31f, 0.23f, 0.2f, isPrimary = false, alpha = 0.24f),
-    NeonOrbitOrb(0.84f, 0.28f, 0.36f, 0.06f, 0.07f, 0.25f, 0.34f, 1.6f, isPrimary = true, alpha = 0.22f),
-    NeonOrbitOrb(0.24f, 0.72f, 0.44f, 0.08f, 0.05f, 0.22f, 0.29f, 3.1f, isPrimary = true, alpha = 0.20f),
-    NeonOrbitOrb(0.82f, 0.78f, 0.48f, 0.07f, 0.06f, 0.28f, 0.19f, 4.4f, isPrimary = false, alpha = 0.26f),
-    NeonOrbitOrb(0.54f, 0.46f, 0.24f, 0.11f, 0.09f, 0.39f, 0.27f, 0.9f, isPrimary = true, alpha = 0.16f),
-    NeonOrbitOrb(0.46f, 0.14f, 0.20f, 0.09f, 0.06f, 0.34f, 0.41f, 2.4f, isPrimary = false, alpha = 0.18f)
+private data class SoftAmbientParticle(
+    val baseX: Float,
+    val baseY: Float,
+    val radiusDp: Float,
+    val driftX: Float,
+    val driftY: Float,
+    val speed: Float,
+    val phase: Float,
+    val isCyan: Boolean,
+    val alpha: Float
+)
+
+// Very soft blurred ambient orbs matching the liquid prism glow
+private val SoftAquaNovaOrbs = listOf(
+    SoftFluidOrb(0.18f, 0.22f, 0.44f, 0.05f, 0.04f, 0.16f, 0.13f, 0.3f, isCyan = false, alpha = 0.14f),
+    SoftFluidOrb(0.84f, 0.28f, 0.40f, 0.05f, 0.05f, 0.13f, 0.17f, 1.7f, isCyan = true, alpha = 0.14f),
+    SoftFluidOrb(0.24f, 0.74f, 0.46f, 0.06f, 0.04f, 0.12f, 0.15f, 3.0f, isCyan = true, alpha = 0.12f),
+    SoftFluidOrb(0.80f, 0.78f, 0.44f, 0.05f, 0.05f, 0.14f, 0.11f, 4.4f, isCyan = false, alpha = 0.15f),
+    SoftFluidOrb(0.52f, 0.48f, 0.28f, 0.07f, 0.06f, 0.18f, 0.14f, 2.2f, isCyan = true, alpha = 0.08f)
+)
+
+// 12 subtle slow-drifting particles — gentle depth without visual clutter
+private val SoftAquaNovaParticles = listOf(
+    SoftAmbientParticle(0.14f, 0.78f, 2.0f, 0.03f, 0.045f, 0.16f, 0.3f, isCyan = false, alpha = 0.28f),
+    SoftAmbientParticle(0.30f, 0.62f, 1.5f, 0.025f, 0.04f, 0.13f, 1.2f, isCyan = true, alpha = 0.24f),
+    SoftAmbientParticle(0.46f, 0.80f, 2.2f, 0.03f, 0.04f, 0.11f, 2.1f, isCyan = false, alpha = 0.22f),
+    SoftAmbientParticle(0.64f, 0.50f, 1.7f, 0.028f, 0.038f, 0.15f, 2.9f, isCyan = true, alpha = 0.26f),
+    SoftAmbientParticle(0.78f, 0.30f, 2.1f, 0.028f, 0.045f, 0.12f, 3.8f, isCyan = true, alpha = 0.28f),
+    SoftAmbientParticle(0.86f, 0.62f, 1.4f, 0.02f, 0.035f, 0.18f, 4.6f, isCyan = false, alpha = 0.20f),
+    SoftAmbientParticle(0.22f, 0.34f, 1.8f, 0.026f, 0.038f, 0.14f, 5.2f, isCyan = false, alpha = 0.22f),
+    SoftAmbientParticle(0.54f, 0.20f, 1.3f, 0.022f, 0.03f, 0.16f, 0.8f, isCyan = true, alpha = 0.24f),
+    SoftAmbientParticle(0.68f, 0.18f, 1.9f, 0.03f, 0.04f, 0.11f, 1.8f, isCyan = false, alpha = 0.20f),
+    SoftAmbientParticle(0.38f, 0.42f, 1.4f, 0.022f, 0.035f, 0.14f, 3.2f, isCyan = true, alpha = 0.22f),
+    SoftAmbientParticle(0.90f, 0.22f, 1.6f, 0.02f, 0.038f, 0.15f, 4.9f, isCyan = true, alpha = 0.24f),
+    SoftAmbientParticle(0.12f, 0.54f, 1.6f, 0.024f, 0.036f, 0.12f, 5.7f, isCyan = false, alpha = 0.20f)
 )
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private class LiquidHoloShaderHolder {
-    val shader = RuntimeShader(KALIN_LIQUID_HOLO_AGSL)
+private class LiquidPrismShaderHolder {
+    val shader = RuntimeShader(KALIN_LIQUID_PRISM_AGSL)
+    val brush = ShaderBrush(shader)
+}
+
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+private class MidnightLyricsPrismShaderHolder {
+    val shader = RuntimeShader(KALIN_MIDNIGHT_LYRICS_PRISM_AGSL)
     val brush = ShaderBrush(shader)
 }
 
@@ -142,43 +262,46 @@ internal fun KalinLiquidHolographicBackdrop(
     dynamicPrimary: Color? = null,
     dynamicAccent: Color? = null
 ) {
+    val context = LocalContext.current
     val visualState by KalinVisualPreferences.state.collectAsStateWithLifecycle()
+    val localReduceMotion = LocalKalinReduceMotion.current
+    val systemReduce = remember(context) { isSystemReduceMotionEnabled(context) }
+    val reduceMotion = localReduceMotion || visualState.reduceAnimationsEnabled || systemReduce
     val palette = visualState.palette
     val useDynamic = visualState.dynamicArtworkColorsEnabled
 
-    // Smoothly blend album art dominant colors into the selected theme palette (no flicker)
     val targetBase = palette.baseDark
     val targetMid = if (useDynamic && dynamicPrimary != null) {
-        lerp(palette.deepMid, dynamicPrimary, 0.30f)
+        lerp(palette.deepMid, dynamicPrimary, 0.26f)
     } else {
         palette.deepMid
     }
     val targetSec = if (useDynamic && dynamicAccent != null) {
-        lerp(palette.secondaryTone, dynamicAccent, 0.34f)
+        lerp(palette.secondaryTone, dynamicAccent, 0.28f)
     } else {
         palette.secondaryTone
     }
     val targetPrimaryGlow = if (useDynamic && dynamicPrimary != null) {
-        lerp(palette.primaryGlow, dynamicPrimary, 0.48f)
+        lerp(palette.primaryGlow, dynamicPrimary, 0.40f)
     } else {
         palette.primaryGlow
     }
     val targetAccentGlow = if (useDynamic && dynamicAccent != null) {
-        lerp(palette.accentGlow, dynamicAccent, 0.45f)
+        lerp(palette.accentGlow, dynamicAccent, 0.38f)
     } else {
         palette.accentGlow
     }
 
-    val colorAnimSpec = tween<Color>(durationMillis = if (visualState.reduceAnimationsEnabled) 120 else 750)
-    val animBase by animateColorAsState(targetBase, colorAnimSpec, label = "kalinBgBase")
-    val animMid by animateColorAsState(targetMid, colorAnimSpec, label = "kalinBgMid")
-    val animSec by animateColorAsState(targetSec, colorAnimSpec, label = "kalinBgSec")
-    val animPrimary by animateColorAsState(targetPrimaryGlow, colorAnimSpec, label = "kalinBgPrimary")
-    val animAccent by animateColorAsState(targetAccentGlow, colorAnimSpec, label = "kalinBgAccent")
+    val colorAnimSpec = tween<Color>(durationMillis = if (reduceMotion) 120 else 850)
+    val animBase by animateColorAsState(targetBase, colorAnimSpec, label = "prismBgBase")
+    val animMid by animateColorAsState(targetMid, colorAnimSpec, label = "prismBgMid")
+    val animSec by animateColorAsState(targetSec, colorAnimSpec, label = "prismBgSec")
+    val animPrimary by animateColorAsState(targetPrimaryGlow, colorAnimSpec, label = "prismBgPrimary")
+    val animAccent by animateColorAsState(targetAccentGlow, colorAnimSpec, label = "prismBgAccent")
 
     val sharedClock = LocalKalinFrameMillis.current
     val fallbackClock = remember { mutableLongStateOf(0L) }
-    if (sharedClock == null && !visualState.reduceAnimationsEnabled) {
+    if (sharedClock == null && !reduceMotion) {
         LaunchedEffect(Unit) {
             var lastNanos = -1L
             var pendingMs = 0L
@@ -202,7 +325,7 @@ internal fun KalinLiquidHolographicBackdrop(
     val shaderHolder = remember {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             try {
-                LiquidHoloShaderHolder()
+                LiquidPrismShaderHolder()
             } catch (_: Throwable) {
                 null
             }
@@ -217,14 +340,10 @@ internal fun KalinLiquidHolographicBackdrop(
             val h = size.height
             if (w <= 1f || h <= 1f) return@Canvas
 
-            val timeSec = if (visualState.reduceAnimationsEnabled) {
-                4.2f // Crisp static aesthetic frame for battery saver
-            } else {
-                (clockState.value % 600_000L) / 1000f
-            }
+            val timeSec = if (reduceMotion) 4.2f else (clockState.value % 600_000L) / 1000f
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && shaderHolder != null) {
-                drawLiquidHoloShader(
+                drawLiquidPrismShader(
                     holder = shaderHolder,
                     width = w,
                     height = h,
@@ -237,7 +356,7 @@ internal fun KalinLiquidHolographicBackdrop(
                     accentGlow = animAccent
                 )
             } else {
-                drawLiquidHoloFallback(
+                drawSoftLiquidFallback(
                     width = w,
                     height = h,
                     timeSec = timeSec,
@@ -250,23 +369,100 @@ internal fun KalinLiquidHolographicBackdrop(
                 )
             }
 
-            drawFloatingNeonOrbs(
+            // Soft blurred orbs only — zero sharp ribbon lines
+            drawSoftFluidOrbs(
                 width = w,
                 height = h,
                 timeSec = timeSec,
-                intensity = if (visualState.reduceAnimationsEnabled) intensity * 0.7f else intensity,
+                intensity = if (reduceMotion) intensity * 0.70f else intensity,
                 primaryGlow = animPrimary,
-                accentGlow = animAccent,
-                midCol = animMid,
-                secCol = animSec
+                accentGlow = animAccent
+            )
+
+            // Delicate floating particles
+            drawSoftAmbientParticles(
+                width = w,
+                height = h,
+                timeSec = timeSec,
+                intensity = if (reduceMotion) intensity * 0.50f else intensity,
+                primaryGlow = animPrimary,
+                accentGlow = animAccent
             )
         }
     }
 }
 
+/**
+ * Darker organic liquid-prism silk backdrop dedicated to the Lyrics screen (Modo Midnight).
+ * Uses the exact same soft undulating liquid waves (zero hard lines) darkened around #000519
+ * with zero bright orbs or particles behind lyric text.
+ */
+@Composable
+internal fun KalinMidnightLyricsSurface(
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val visualState by KalinVisualPreferences.state.collectAsStateWithLifecycle()
+    val localReduceMotion = LocalKalinReduceMotion.current
+    val systemReduce = remember(context) { isSystemReduceMotionEnabled(context) }
+    val reduceMotion = localReduceMotion || visualState.reduceAnimationsEnabled || systemReduce
+    val sharedClock = LocalKalinFrameMillis.current
+    val fallbackClock = remember { mutableLongStateOf(0L) }
+    if (sharedClock == null && !reduceMotion) {
+        LaunchedEffect(Unit) {
+            var lastNanos = -1L
+            var pendingMs = 0L
+            while (isActive) {
+                withFrameNanos { frameNanos ->
+                    if (lastNanos >= 0L) {
+                        val deltaMs = ((frameNanos - lastNanos) / 1_000_000L).coerceIn(0L, 64L)
+                        pendingMs += deltaMs
+                        if (pendingMs >= 33L) {
+                            fallbackClock.longValue += pendingMs
+                            pendingMs = 0L
+                        }
+                    }
+                    lastNanos = frameNanos
+                }
+            }
+        }
+    }
+    val clockState = sharedClock ?: fallbackClock
+
+    val shaderHolder = remember {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            try {
+                MidnightLyricsPrismShaderHolder()
+            } catch (_: Throwable) {
+                null
+            }
+        } else {
+            null
+        }
+    }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            if (w <= 1f || h <= 1f) return@Canvas
+
+            val timeSec = if (reduceMotion) 3.4f else (clockState.value % 600_000L) / 1000f
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && shaderHolder != null) {
+                shaderHolder.shader.setFloatUniform("iResolution", w, h)
+                shaderHolder.shader.setFloatUniform("iTime", timeSec * 0.24f)
+                drawRect(brush = shaderHolder.brush)
+            } else {
+                drawSoftMidnightLyricsFallback(width = w, height = h, timeSec = timeSec)
+            }
+        }
+    }
+}
+
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private fun DrawScope.drawLiquidHoloShader(
-    holder: LiquidHoloShaderHolder,
+private fun DrawScope.drawLiquidPrismShader(
+    holder: LiquidPrismShaderHolder,
     width: Float,
     height: Float,
     timeSec: Float,
@@ -278,7 +474,7 @@ private fun DrawScope.drawLiquidHoloShader(
     accentGlow: Color
 ) {
     holder.shader.setFloatUniform("iResolution", width, height)
-    holder.shader.setFloatUniform("iTime", timeSec * 0.58f)
+    holder.shader.setFloatUniform("iTime", timeSec * 0.36f)
     holder.shader.setFloatUniform("iIntensity", intensity)
     holder.shader.setFloatUniform("iBaseCol", baseCol.red, baseCol.green, baseCol.blue)
     holder.shader.setFloatUniform("iMidCol", midCol.red, midCol.green, midCol.blue)
@@ -288,7 +484,11 @@ private fun DrawScope.drawLiquidHoloShader(
     drawRect(brush = holder.brush)
 }
 
-private fun DrawScope.drawLiquidHoloFallback(
+/**
+ * Soft, diffused, line-free fluid fallback for Android 11–12 (API 30–32).
+ * Uses overlapping wide radial washes so waves feel creamy and organic with zero crisp edges.
+ */
+private fun DrawScope.drawSoftLiquidFallback(
     width: Float,
     height: Float,
     timeSec: Float,
@@ -299,108 +499,104 @@ private fun DrawScope.drawLiquidHoloFallback(
     primaryGlow: Color,
     accentGlow: Color
 ) {
-    val t = timeSec * 0.42f
+    val t = timeSec * 0.24f
+    val minDim = minOf(width, height)
+
     drawRect(
         brush = Brush.verticalGradient(
             colorStops = arrayOf(
                 0.0f to baseCol,
-                0.36f to midCol,
-                0.70f to lerp(baseCol, secCol, 0.35f),
+                0.42f to lerp(baseCol, midCol, 0.65f),
+                0.76f to lerp(baseCol, secCol, 0.48f),
                 1.0f to baseCol
             )
         )
     )
 
-    val shiftA = sin(t.toDouble()).toFloat() * height * 0.055f
-    val shiftB = cos((t * 0.85f).toDouble()).toFloat() * height * 0.06f
-
-    val silkA = Path().apply {
-        moveTo(-width * 0.14f, height * 0.24f + shiftA)
-        cubicTo(
-            width * 0.24f, height * 0.04f - shiftB,
-            width * 0.62f, height * 0.44f + shiftB,
-            width * 1.14f, height * 0.18f - shiftA
+    val pools = listOf(
+        Triple(0.22f + 0.08f * sin(t.toDouble()).toFloat(), 0.26f + 0.06f * cos((t * 0.8f).toDouble()).toFloat(), accentGlow to 0.34f),
+        Triple(0.76f + 0.07f * cos((t * 0.9f).toDouble()).toFloat(), 0.34f + 0.07f * sin((t * 0.7f).toDouble()).toFloat(), primaryGlow to 0.32f),
+        Triple(0.32f + 0.09f * cos((t * 0.7f).toDouble()).toFloat(), 0.70f + 0.06f * sin((t * 0.9f).toDouble()).toFloat(), secCol to 0.42f),
+        Triple(0.78f + 0.06f * sin((t * 0.85f).toDouble()).toFloat(), 0.74f + 0.07f * cos((t * 0.65f).toDouble()).toFloat(), accentGlow to 0.30f),
+        Triple(0.50f + 0.08f * sin((t * 1.1f).toDouble()).toFloat(), 0.50f + 0.06f * cos((t * 0.95f).toDouble()).toFloat(), primaryGlow to 0.22f)
+    )
+    pools.forEach { (fx, fy, colorAlpha) ->
+        val center = Offset(width * fx, height * fy)
+        val radius = minDim * 0.72f
+        drawCircle(
+            brush = Brush.radialGradient(
+                colorStops = arrayOf(
+                    0.0f to colorAlpha.first.copy(alpha = colorAlpha.second * intensity),
+                    0.48f to lerp(colorAlpha.first, baseCol, 0.55f).copy(alpha = colorAlpha.second * 0.46f * intensity),
+                    1.0f to Color.Transparent
+                ),
+                center = center,
+                radius = radius
+            ),
+            radius = radius,
+            center = center
         )
     }
-    drawPath(
-        path = silkA,
-        brush = Brush.linearGradient(
-            colors = listOf(
-                accentGlow.copy(alpha = 0.38f * intensity),
-                secCol.copy(alpha = 0.46f * intensity),
-                primaryGlow.copy(alpha = 0.34f * intensity)
-            )
-        ),
-        style = Stroke(width = width * 0.34f, cap = StrokeCap.Round)
-    )
-    drawPath(
-        path = silkA,
-        brush = Brush.linearGradient(
-            colors = listOf(
-                accentGlow.copy(alpha = 0.42f * intensity),
-                Color(0xFFF0F6FF).copy(alpha = 0.24f * intensity),
-                primaryGlow.copy(alpha = 0.44f * intensity)
-            )
-        ),
-        style = Stroke(width = 6.dp.toPx(), cap = StrokeCap.Round)
-    )
-
-    val silkB = Path().apply {
-        moveTo(-width * 0.12f, height * 0.66f - shiftB)
-        cubicTo(
-            width * 0.34f, height * 0.86f + shiftA,
-            width * 0.66f, height * 0.42f - shiftA,
-            width * 1.14f, height * 0.72f + shiftB
-        )
-    }
-    drawPath(
-        path = silkB,
-        brush = Brush.linearGradient(
-            colors = listOf(
-                secCol.copy(alpha = 0.42f * intensity),
-                midCol.copy(alpha = 0.48f * intensity),
-                accentGlow.copy(alpha = 0.36f * intensity)
-            )
-        ),
-        style = Stroke(width = width * 0.38f, cap = StrokeCap.Round)
-    )
-    drawPath(
-        path = silkB,
-        brush = Brush.linearGradient(
-            colors = listOf(
-                primaryGlow.copy(alpha = 0.36f * intensity),
-                Color(0xFFF0F6FF).copy(alpha = 0.22f * intensity),
-                accentGlow.copy(alpha = 0.40f * intensity)
-            )
-        ),
-        style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round)
-    )
 }
 
-private fun DrawScope.drawFloatingNeonOrbs(
+/**
+ * Darker line-free ambient liquid fallback for Lyrics screen on API 30–32.
+ */
+private fun DrawScope.drawSoftMidnightLyricsFallback(
+    width: Float,
+    height: Float,
+    timeSec: Float
+) {
+    val t = timeSec * 0.16f
+    val minDim = minOf(width, height)
+
+    drawRect(color = KalinGlassColors.MidnightLyricsBase)
+
+    val pools = listOf(
+        Triple(0.18f + 0.06f * sin(t.toDouble()).toFloat(), 0.30f + 0.05f * cos(t.toDouble()).toFloat(), KalinGlassColors.NovaViolet to 0.10f),
+        Triple(0.84f + 0.05f * cos((t * 0.8f).toDouble()).toFloat(), 0.68f + 0.06f * sin((t * 0.7f).toDouble()).toFloat(), KalinGlassColors.AquaCyan to 0.12f),
+        Triple(0.50f + 0.07f * sin((t * 0.6f).toDouble()).toFloat(), 0.56f + 0.05f * cos((t * 0.9f).toDouble()).toFloat(), KalinGlassColors.MidnightBlue to 0.42f)
+    )
+    pools.forEach { (fx, fy, colorAlpha) ->
+        val center = Offset(width * fx, height * fy)
+        val radius = minDim * 0.82f
+        drawCircle(
+            brush = Brush.radialGradient(
+                colorStops = arrayOf(
+                    0.0f to colorAlpha.first.copy(alpha = colorAlpha.second),
+                    0.55f to colorAlpha.first.copy(alpha = colorAlpha.second * 0.28f),
+                    1.0f to Color.Transparent
+                ),
+                center = center,
+                radius = radius
+            ),
+            radius = radius,
+            center = center
+        )
+    }
+}
+
+private fun DrawScope.drawSoftFluidOrbs(
     width: Float,
     height: Float,
     timeSec: Float,
     intensity: Float,
     primaryGlow: Color,
-    accentGlow: Color,
-    midCol: Color,
-    secCol: Color
+    accentGlow: Color
 ) {
     val minDim = minOf(width, height)
-    DefaultNeonOrbitOrbs.forEach { orb ->
+    SoftAquaNovaOrbs.forEach { orb ->
         val cx = width * (orb.baseX + orb.ampX * sin((timeSec * orb.speedX + orb.phaseOffset).toDouble()).toFloat())
-        val cy = height * (orb.baseY + orb.ampY * cos((timeSec * orb.speedY + orb.phaseOffset * 1.3f).toDouble()).toFloat())
+        val cy = height * (orb.baseY + orb.ampY * cos((timeSec * orb.speedY + orb.phaseOffset * 1.25f).toDouble()).toFloat())
         val r = minDim * orb.radiusFactor
-        val coreColor = if (orb.isPrimary) primaryGlow else accentGlow
-        val outerColor = if (orb.isPrimary) secCol else midCol
-        val a = (orb.alpha * intensity).coerceIn(0f, 0.42f)
+        val color = if (orb.isCyan) primaryGlow else accentGlow
+        val a = (orb.alpha * intensity).coerceIn(0f, 0.22f)
 
         drawCircle(
             brush = Brush.radialGradient(
                 colorStops = arrayOf(
-                    0.0f to coreColor.copy(alpha = a),
-                    0.42f to outerColor.copy(alpha = a * 0.52f),
+                    0.0f to color.copy(alpha = a),
+                    0.46f to color.copy(alpha = a * 0.30f),
                     1.0f to Color.Transparent
                 ),
                 center = Offset(cx, cy),
@@ -409,21 +605,40 @@ private fun DrawScope.drawFloatingNeonOrbs(
             radius = r,
             center = Offset(cx, cy)
         )
+    }
+}
 
-        val angle = (timeSec * (if (orb.isPrimary) 0.28f else -0.22f) + orb.phaseOffset) * PI
-        val glintX = cx + cos(angle).toFloat() * r * 0.22f
-        val glintY = cy + sin(angle).toFloat() * r * 0.22f
+private fun DrawScope.drawSoftAmbientParticles(
+    width: Float,
+    height: Float,
+    timeSec: Float,
+    intensity: Float,
+    primaryGlow: Color,
+    accentGlow: Color
+) {
+    val alphaScale = intensity.coerceIn(0.25f, 1.0f)
+    SoftAquaNovaParticles.forEach { p ->
+        val px = width * (p.baseX + p.driftX * sin((timeSec * p.speed + p.phase).toDouble()).toFloat())
+        val py = height * (p.baseY + p.driftY * cos((timeSec * p.speed * 0.8f + p.phase * 1.4f).toDouble()).toFloat())
+        val coreR = p.radiusDp.dp.toPx()
+        val haloR = coreR * 4.2f
+        val color = if (p.isCyan) primaryGlow else accentGlow
+        val twinkle = (0.72f + 0.28f * sin((timeSec * (p.speed * 2.0f) + p.phase).toDouble()).toFloat())
+        val a = (p.alpha * alphaScale * twinkle).coerceIn(0f, 0.36f)
+
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(
-                    Color(0xFFF0F6FF).copy(alpha = a * 0.42f),
-                    Color.Transparent
-                ),
-                center = Offset(glintX, glintY),
-                radius = r * 0.36f
+                colors = listOf(color.copy(alpha = a * 0.50f), Color.Transparent),
+                center = Offset(px, py),
+                radius = haloR
             ),
-            radius = r * 0.36f,
-            center = Offset(glintX, glintY)
+            radius = haloR,
+            center = Offset(px, py)
+        )
+        drawCircle(
+            color = lerp(color, Color(0xFFF3F7FF), 0.35f).copy(alpha = a),
+            radius = coreR,
+            center = Offset(px, py)
         )
     }
 }
