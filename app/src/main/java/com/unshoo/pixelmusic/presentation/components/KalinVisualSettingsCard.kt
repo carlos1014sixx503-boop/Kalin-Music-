@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.BatterySaver
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -43,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.unshoo.pixelmusic.data.kalin.KalinThemeId
+import com.unshoo.pixelmusic.data.kalin.KalinTransitionStyle
 import com.unshoo.pixelmusic.data.kalin.KalinVisualPreferences
 import com.unshoo.pixelmusic.data.kalin.KalinVisualizerStyle
 import com.unshoo.pixelmusic.ui.theme.KalinDisplayFontFamily
@@ -212,6 +214,82 @@ fun KalinVisualSettingsCard(
                             maxLines = 1
                         )
                     }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = Icons.Rounded.SwapHoriz,
+                contentDescription = null,
+                tint = palette.accentGlow,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Column {
+                Text(
+                    text = "Transición entre pantallas",
+                    fontFamily = KalinDisplayFontFamily,
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = KalinGlassColors.PearlText
+                )
+                Text(
+                    text = "Elige el efecto al cambiar de vista",
+                    fontSize = 11.sp,
+                    color = KalinGlassColors.LavenderMuted
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            KalinTransitionStyle.entries.forEach { style ->
+                val selected = visualState.transitionStyle == style
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(
+                            if (selected) {
+                                Brush.horizontalGradient(
+                                    colors = listOf(
+                                        palette.accentGlow.copy(alpha = 0.34f),
+                                        palette.primaryGlow.copy(alpha = 0.30f)
+                                    )
+                                )
+                            } else {
+                                Brush.horizontalGradient(
+                                    colors = listOf(
+                                        Color.White.copy(alpha = 0.06f),
+                                        Color.White.copy(alpha = 0.06f)
+                                    )
+                                )
+                            }
+                        )
+                        .border(
+                            width = if (selected) 1.4.dp else 1.dp,
+                            color = if (selected) palette.primaryGlow else Color.White.copy(alpha = 0.16f),
+                            shape = RoundedCornerShape(14.dp)
+                        )
+                        .clickable { KalinVisualPreferences.setTransitionStyle(context, style) }
+                        .padding(horizontal = 8.dp, vertical = 12.dp)
+                        .testTag("transition_style_${style.storageKey}"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = style.label,
+                        fontFamily = KalinDisplayFontFamily,
+                        fontSize = 12.sp,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        color = if (selected) KalinGlassColors.PearlText else KalinGlassColors.LavenderMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }

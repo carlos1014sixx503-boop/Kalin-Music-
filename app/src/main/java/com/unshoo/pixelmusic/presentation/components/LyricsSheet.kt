@@ -20,6 +20,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.lerp as lerpColor
 import androidx.compose.ui.util.lerp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
@@ -829,12 +830,12 @@ fun LyricsSheet(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(130.dp)
+                        .height(110.dp)
                         .align(Alignment.TopCenter)
                         .background(
                             brush = Brush.verticalGradient(
                                 colors = listOf(
-                                    KalinGlassColors.MidnightLyricsBase.copy(alpha = 0.92f),
+                                    KalinGlassColors.MidnightLyricsBase.copy(alpha = 0.68f),
                                     Color.Transparent
                                 )
                             )
@@ -844,13 +845,13 @@ fun LyricsSheet(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(80.dp)
+                        .height(72.dp)
                         .align(Alignment.BottomCenter)
                         .background(
                             brush = Brush.verticalGradient(
                                 colors = listOf(
                                     Color.Transparent,
-                                    KalinGlassColors.MidnightLyricsBase.copy(alpha = 0.90f)
+                                    KalinGlassColors.MidnightLyricsBase.copy(alpha = 0.64f)
                                 )
                             )
                         )
@@ -865,7 +866,7 @@ fun LyricsSheet(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(KalinGlassColors.MidnightLyricsBase.copy(alpha = 0.78f))
+                        .background(KalinGlassColors.MidnightLyricsBase.copy(alpha = 0.56f))
                         .padding(bottom = paddingValues.calculateBottomPadding() + 10.dp, end = 16.dp, start = 16.dp)
                         .pointerInput(Unit) {
                             awaitPointerEventScope {
@@ -1188,7 +1189,7 @@ fun SyncedLyricsList(
     val hasWordTimings = remember(lines) { lines.any { !it.words.isNullOrEmpty() } }
     val playbackPosition = rememberInterpolatedPlaybackPosition(
         sampledPositionMs = sampledPlaybackPosition,
-        isPlaying = isPlaying && hasWordTimings,
+        isPlaying = isPlaying,
         playbackSpeed = playbackSpeed,
         positionOverrideMs = positionOverrideMs
     )
@@ -1406,113 +1407,81 @@ fun LyricLineRow(
         }
     }
 
-    val reduceMotion = LocalKalinReduceMotion.current || !ValueAnimator.areAnimatorsEnabled()
+    val reduceMotion = LocalKalinReduceMotion.current
     val smokeMotionEnabled = !reduceMotion
     val decorativeMotionEnabled = useAnimatedLyrics && smokeMotionEnabled
 
-    // Smoke dissipation progress for already-sung lines:
-    // 0f = solid (current / upcoming), 0.52f = just finished drifting, 0.80f = dispersing, 0.96f = faded mist
-    val targetSmokeProgress = when {
-        !isPastLine -> 0f
-        effectivePastDistance == 1 -> 0.52f
-        effectivePastDistance == 2 -> 0.80f
-        else -> 0.96f
+    // Drive smoke progress directly from real playback position so Battery Saver / ANIMATOR_DURATION_SCALE = 0
+    // can NEVER freeze or skip the rising smoke dissolve!
+    // 0f = solid (current / upcoming), ramps smoothly 0f -> 0.58f over 1.25s after line finishes,
+    // deepens to 0.84f at 2 lines past, and 0.98f at 3+ lines past.
+    val smokeProgress by remember(position, lineEndTime, isPastLine, effectivePastDistance, smokeMotionEnabled) {
+        derivedStateOf {
+            if (!smokeMotionEnabled || !isPastLine) {
+                0f
+            } else {
+                val msSinceEnd = (position - lineEndTime).coerceAtLeast(0L)
+                val liveRamp = (msSinceEnd / 1250f).coerceIn(0f, 1f)
+                val easedRamp = 1f - (1f - liveRamp) * (1f - liveRamp) // Smooth ease-out vapor rise
+                val baseFloor = when (effectivePastDistance) {
+                    1 -> 0.18f + 0.44f * easedRamp
+                    2 -> 0.72f + 0.14f * easedRamp
+                    else -> 0.94f + 0.04f * easedRamp
+                }
+                baseFloor.coerceIn(0f, 0.98f)
+            }
+        }
     }
-    val smokeProgress by animateFloatAsState(
-        targetValue = targetSmokeProgress,
-        animationSpec = tween(
-            durationMillis = if (smokeMotionEnabled) {
-                if (isPastLine) 820 else 280 // Slow evaporation into smoke, quick reform on seek back
-            } else 120,
-            easing = FastOutSlowInEasing
-        ),
-        label = "lyricSmokeProgress"
-    )
 
     val unhighlightedColor = if (isPastLine) {
-        Color(0xFF94A8C7).copy(alpha = (0.58f * (1f - smokeProgress * 0.45f)).coerceIn(0.24f, 0.62f))
+        lerpColor(
+            start = accentColor.copy(alpha = 0.78f),
+            stop = Color(0xFF94A8C7).copy(alpha = 0.46f),
+            fraction = smokeProgress
+        )
     } else {
-        KalinGlassColors.PearlText.copy(alpha = 0.70f)
+        KalinGlassColors.PearlText.copy(alpha = 0.72f)
     }
-    val lineColor by animateColorAsState(
-        targetValue = if (isCurrentLine) accentColor else unhighlightedColor,
-        animationSpec = tween(
-            durationMillis = if (isPastLine && smokeMotionEnabled) 680 else 160,
-            easing = FastOutSlowInEasing
-        ),
-        label = "lineColor"
-    )
+    val lineColor = if (isCurrentLine) accentColor else unhighlightedColor
 
     val baseScale = if (decorativeMotionEnabled) when (distanceFromCurrent) {
         0 -> if (immersiveMode) 1.02f else 1.06f
         1 -> 0.97f
         else -> 0.94f
     } else 1f
-    // Smoke gently expands outward as it evaporates
-    val targetScaleX = if (smokeMotionEnabled && isPastLine) {
-        baseScale * (1f + 0.045f * targetSmokeProgress)
+
+    // Smoke visibly expands outward as it evaporates into mist
+    val scaleX = if (smokeMotionEnabled && isPastLine) {
+        baseScale * (1f + 0.075f * smokeProgress)
     } else baseScale
-    val targetScaleY = if (smokeMotionEnabled && isPastLine) {
-        baseScale * (1f + 0.032f * targetSmokeProgress)
+    val scaleY = if (smokeMotionEnabled && isPastLine) {
+        baseScale * (1f + 0.055f * smokeProgress)
     } else baseScale
 
-    val targetAlpha = when {
+    val alpha = when {
         isCurrentLine -> 1.0f
-        isPastLine -> when (effectivePastDistance) {
-            1 -> 0.40f
-            2 -> 0.18f
-            else -> 0.07f
-        }
-        distanceFromCurrent == 1 -> if (decorativeMotionEnabled) 0.74f else 0.80f
-        else -> if (decorativeMotionEnabled) 0.48f else 0.62f
+        isPastLine -> (1f - 0.91f * smokeProgress).coerceIn(0.06f, 0.92f)
+        distanceFromCurrent == 1 -> 0.78f
+        else -> 0.50f
     }
 
-    val scaleX by animateFloatAsState(
-        targetValue = targetScaleX,
-        animationSpec = tween(durationMillis = if (isPastLine) 780 else 180, easing = FastOutSlowInEasing),
-        label = "lineScaleX"
-    )
-    val scaleY by animateFloatAsState(
-        targetValue = targetScaleY,
-        animationSpec = tween(durationMillis = if (isPastLine) 780 else 180, easing = FastOutSlowInEasing),
-        label = "lineScaleY"
-    )
-    val alpha by animateFloatAsState(
-        targetValue = targetAlpha,
-        animationSpec = tween(durationMillis = if (isPastLine) 760 else 180, easing = FastOutSlowInEasing),
-        label = "lineAlpha"
-    )
+    // Rising vapor drift + alternating wispy lateral curl directly linked to smokeProgress
+    val smokeDriftYDp = if (smokeMotionEnabled && isPastLine) {
+        (-22f * smokeProgress).dp
+    } else 0.dp
+    val smokeDriftXDp = if (smokeMotionEnabled && isPastLine) {
+        (16f * smokeProgress * lineParity).dp
+    } else 0.dp
 
-    // Rising vapor drift + alternating wispy lateral curl for already-read lines
-    val smokeDriftYDp by animateDpAsState(
-        targetValue = if (smokeMotionEnabled && isPastLine) {
-            (-16f * targetSmokeProgress).dp
-        } else 0.dp,
-        animationSpec = tween(durationMillis = if (isPastLine) 860 else 240, easing = FastOutSlowInEasing),
-        label = "smokeDriftY"
-    )
-    val smokeDriftXDp by animateDpAsState(
-        targetValue = if (smokeMotionEnabled && isPastLine) {
-            (11f * targetSmokeProgress * lineParity).dp
-        } else 0.dp,
-        animationSpec = tween(durationMillis = if (isPastLine) 920 else 240, easing = FastOutSlowInEasing),
-        label = "smokeDriftX"
-    )
-
-    // Vapor diffusion blur: past lines dissolve softly into mist; upcoming lines stay cleaner
-    val targetBlur = when {
+    // Vapor diffusion blur: past lines unmistakably dissolve softly into smoke
+    val blurRadius = when {
         !smokeMotionEnabled -> 0.dp
-        isPastLine -> (smokeProgress * 8.5f).coerceIn(0f, 9f).dp
+        isPastLine -> (smokeProgress * 11.5f).coerceIn(0f, 12f).dp
         decorativeMotionEnabled && animatedLyricsBlurEnabled && distanceFromCurrent > 1 -> {
-            ((distanceFromCurrent - 1) * (animatedLyricsBlurStrength * 0.55f)).coerceAtMost(4f).dp
+            ((distanceFromCurrent - 1) * (animatedLyricsBlurStrength * 0.45f)).coerceAtMost(3.5f).dp
         }
         else -> 0.dp
     }
-    val blurRadius by animateDpAsState(
-        targetValue = targetBlur,
-        animationSpec = tween(durationMillis = if (isPastLine) 720 else 200, easing = FastOutSlowInEasing),
-        label = "lineBlur"
-    )
 
     // Keep line height stable while the visual focus moves. Scaling, smoke drift, and fading
     // happen in a graphics layer so the lazy list never jumps.
@@ -1534,6 +1503,13 @@ fun LyricLineRow(
             this.alpha = alpha
             this.translationX = smokeDriftXDp.toPx()
             this.translationY = smokeDriftYDp.toPx()
+            // Subtle 3D backward tilt so sung lines gracefully vanish into deep cosmic space
+            if (smokeMotionEnabled && isPastLine) {
+                this.cameraDistance = 10f * density
+                this.rotationX = 28f * smokeProgress
+            } else {
+                this.rotationX = 0f
+            }
             transformOrigin = TransformOrigin(
                 pivotFractionX = when (lyricsAlignment) {
                     "center" -> 0.5f
@@ -1582,6 +1558,7 @@ fun LyricLineRow(
         else -> Alignment.TopStart
     }
 
+    Box(modifier = Modifier.fillMaxWidth()) {
     if (sanitizedWordClusters.isNullOrEmpty()) {
         Column(
             modifier = animatedModifier
@@ -1599,19 +1576,23 @@ fun LyricLineRow(
                     fontWeight = FontWeight.Bold,
                     textAlign = textAlign
                 )
-                val activeStyle = when {
+        val activeStyle = when {
                     isCurrentLine -> style.copy(
                         shadow = Shadow(
-                            color = accentColor.copy(alpha = 0.44f),
+                            color = accentColor.copy(alpha = 0.48f),
                             offset = Offset.Zero,
-                            blurRadius = 14f
+                            blurRadius = 16f
                         )
                     )
-                    smokeProgress > 0.05f && smokeMotionEnabled -> style.copy(
+                    smokeProgress > 0.04f && smokeMotionEnabled -> style.copy(
                         shadow = Shadow(
-                            color = Color(0xFF94A8C7).copy(alpha = (0.34f * (1f - smokeProgress * 0.6f)).coerceIn(0f, 0.34f)),
-                            offset = Offset(2f * lineParity * smokeProgress, -4f * smokeProgress),
-                            blurRadius = 10f + 16f * smokeProgress
+                            color = lerpColor(
+                                accentColor,
+                                KalinGlassColors.NovaViolet,
+                                smokeProgress.coerceIn(0f, 1f)
+                            ).copy(alpha = (0.58f * (1f - smokeProgress * 0.45f)).coerceIn(0f, 0.58f)),
+                            offset = Offset(5f * lineParity * smokeProgress, -10f * smokeProgress),
+                            blurRadius = 14f + 24f * smokeProgress
                         )
                     )
                     else -> style
@@ -1710,6 +1691,101 @@ fun LyricLineRow(
                     modifier = Modifier.padding(top = 2.dp)
                 )
             }
+        }
+    }
+
+    // Razor-sharp ascending stardust embers & translucent smoke puffs lifting off the evaporating line
+    if (smokeMotionEnabled && smokeProgress in 0.03f..0.97f) {
+        LyricStardustDissolveOverlay(
+            progress = smokeProgress,
+            seed = line.time,
+            accentColor = accentColor,
+            modifier = Modifier.matchParentSize()
+        )
+    }
+    }
+}
+
+/**
+ * Renders deterministic rising cosmic smoke puffs and luminous Aqua Cyan / Nova Violet stardust
+ * sparks over an already-sung lyric line as it ascends and disintegrates into the dark sky.
+ */
+@Composable
+private fun LyricStardustDissolveOverlay(
+    progress: Float,
+    seed: Int,
+    accentColor: Color,
+    modifier: Modifier = Modifier
+) {
+    androidx.compose.foundation.Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        if (w <= 1f || h <= 1f) return@Canvas
+
+        // Bell-shaped envelope so particles erupt smoothly as the line finishes and vanish cleanly
+        val env = kotlin.math.sin((progress.coerceIn(0f, 1f) * kotlin.math.PI).toFloat())
+        val baseSeed = seed * 31 + 17
+
+        // 4 soft translucent smoke wisps rising upward
+        for (i in 0 until 4) {
+            val hash = ((baseSeed + i * 97) and 0x7FFF) / 32767f
+            val xFrac = 0.12f + 0.76f * ((i / 3f) * 0.72f + hash * 0.28f)
+            val swirl = kotlin.math.sin((progress * 4.5f + i * 1.7f).toDouble()).toFloat() * 14.dp.toPx()
+            val px = w * xFrac + swirl
+            val py = h * (0.55f - progress * (0.85f + hash * 0.35f))
+            val radius = (18f + 22f * progress + hash * 10f).dp.toPx()
+            val tint = if (i % 2 == 0) accentColor else KalinGlassColors.NovaViolet
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        tint.copy(alpha = 0.16f * env),
+                        Color.Transparent
+                    ),
+                    center = Offset(px, py),
+                    radius = radius
+                ),
+                radius = radius,
+                center = Offset(px, py)
+            )
+        }
+
+        // 14 crisp ascending stardust embers swirling off the lyric text
+        for (i in 0 until 14) {
+            val h1 = ((baseSeed + i * 131) and 0x7FFF) / 32767f
+            val h2 = ((baseSeed + i * 263 + 53) and 0x7FFF) / 32767f
+            val localDelay = h2 * 0.22f
+            val localP = ((progress - localDelay) / (1f - localDelay).coerceAtLeast(0.2f)).coerceIn(0f, 1f)
+            if (localP <= 0f || localP >= 1f) continue
+
+            val sparkEnv = kotlin.math.sin((localP * kotlin.math.PI).toFloat())
+            val startX = w * (0.06f + 0.88f * h1)
+            val curlX = kotlin.math.sin((localP * (3.2f + h2 * 2.5f) + i * 0.9f).toDouble()).toFloat() *
+                (8f + h2 * 14f).dp.toPx()
+            val px = startX + curlX
+            val py = h * (0.62f - localP * (1.25f + h1 * 0.55f))
+            val coreR = ((1.2f + h2 * 1.9f) * (1f - localP * 0.45f)).dp.toPx()
+            val haloR = coreR * 4.0f
+            val sparkColor = when (i % 3) {
+                0 -> accentColor
+                1 -> KalinGlassColors.NovaViolet
+                else -> KalinGlassColors.PearlText
+            }
+            val a = (0.85f * sparkEnv).coerceIn(0f, 0.90f)
+
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(sparkColor.copy(alpha = a * 0.45f), Color.Transparent),
+                    center = Offset(px, py),
+                    radius = haloR
+                ),
+                radius = haloR,
+                center = Offset(px, py)
+            )
+            drawCircle(
+                color = lerpColor(sparkColor, KalinGlassColors.PearlText, 0.35f).copy(alpha = a),
+                radius = coreR,
+                center = Offset(px, py)
+            )
         }
     }
 }

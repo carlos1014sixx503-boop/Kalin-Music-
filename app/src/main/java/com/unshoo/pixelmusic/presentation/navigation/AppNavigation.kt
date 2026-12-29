@@ -89,10 +89,11 @@ fun AppNavigation(
     }
 
     startDestination?.let { initialRoute ->
-        NavHost(
-            navController = navController,
-            startDestination = initialRoute
-        ) {
+        KalinTransitionStage(navController = navController) {
+            NavHost(
+                navController = navController,
+                startDestination = initialRoute
+            ) {
             composable(
                 Screen.Home.route,
                 enterTransition = {
@@ -658,6 +659,7 @@ fun AppNavigation(
                 )
             }
         }
+        }
     }
 }
 
@@ -672,16 +674,6 @@ private enum class MainRootDirection {
     BACKWARD
 }
 
-private const val BOTTOM_NAV_TRANSITION_DURATION = 380
-
-private val BottomNavEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
-
-private val MAIN_ROOT_TRANSITION_SPEC =
-    tween<IntOffset>(durationMillis = BOTTOM_NAV_TRANSITION_DURATION, easing = BottomNavEasing)
-
-private val MAIN_ROOT_FADE_SPEC =
-    tween<Float>(durationMillis = BOTTOM_NAV_TRANSITION_DURATION / 2, easing = BottomNavEasing)
-
 private fun mainRootDirection(
     fromRoute: String?,
     toRoute: String?
@@ -692,34 +684,13 @@ private fun mainRootDirection(
     return if (toIndex > fromIndex) MainRootDirection.FORWARD else MainRootDirection.BACKWARD
 }
 
-private val MAIN_ROOT_SCALE_SPEC =
-    tween<Float>(durationMillis = BOTTOM_NAV_TRANSITION_DURATION, easing = BottomNavEasing)
-
 private fun mainRootEnterTransition(
     fromRoute: String?,
     toRoute: String?,
     fallback: EnterTransition
 ): EnterTransition = when (mainRootDirection(fromRoute, toRoute)) {
-    MainRootDirection.FORWARD -> {
-        slideInHorizontally(
-            animationSpec = MAIN_ROOT_TRANSITION_SPEC,
-            initialOffsetX = { (it * 0.36f).toInt() }
-        ) + scaleIn(
-            animationSpec = MAIN_ROOT_SCALE_SPEC,
-            initialScale = 0.93f,
-            transformOrigin = TransformOrigin(0.5f, 0.5f)
-        ) + fadeIn(animationSpec = MAIN_ROOT_FADE_SPEC)
-    }
-    MainRootDirection.BACKWARD -> {
-        slideInHorizontally(
-            animationSpec = MAIN_ROOT_TRANSITION_SPEC,
-            initialOffsetX = { -(it * 0.36f).toInt() }
-        ) + scaleIn(
-            animationSpec = MAIN_ROOT_SCALE_SPEC,
-            initialScale = 0.93f,
-            transformOrigin = TransformOrigin(0.5f, 0.5f)
-        ) + fadeIn(animationSpec = MAIN_ROOT_FADE_SPEC)
-    }
+    MainRootDirection.FORWARD -> enterTransition()
+    MainRootDirection.BACKWARD -> popEnterTransition()
     null -> fallback
 }
 
@@ -728,25 +699,7 @@ private fun mainRootExitTransition(
     toRoute: String?,
     fallback: ExitTransition
 ): ExitTransition = when (mainRootDirection(fromRoute, toRoute)) {
-    MainRootDirection.FORWARD -> {
-        slideOutHorizontally(
-            animationSpec = MAIN_ROOT_TRANSITION_SPEC,
-            targetOffsetX = { -(it * 0.28f).toInt() }
-        ) + scaleOut(
-            animationSpec = MAIN_ROOT_SCALE_SPEC,
-            targetScale = 0.94f,
-            transformOrigin = TransformOrigin(0.5f, 0.5f)
-        ) + fadeOut(animationSpec = MAIN_ROOT_FADE_SPEC)
-    }
-    MainRootDirection.BACKWARD -> {
-        slideOutHorizontally(
-            animationSpec = MAIN_ROOT_TRANSITION_SPEC,
-            targetOffsetX = { (it * 0.28f).toInt() }
-        ) + scaleOut(
-            animationSpec = MAIN_ROOT_SCALE_SPEC,
-            targetScale = 0.94f,
-            transformOrigin = TransformOrigin(0.5f, 0.5f)
-        ) + fadeOut(animationSpec = MAIN_ROOT_FADE_SPEC)
-    }
+    MainRootDirection.FORWARD -> exitTransition()
+    MainRootDirection.BACKWARD -> popExitTransition()
     null -> fallback
 }

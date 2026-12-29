@@ -64,29 +64,16 @@ private const val KALIN_FRAME_INTERVAL_MS = 33L // ~30 fps: calm, fluid, battery
 
 /**
  * Shared frame clock in elapsed milliseconds driven directly by Choreographer (withFrameNanos)
- * and throttled to ~30 fps. Respects both the in-app battery-saver toggle and the system's
- * reduce-motion setting (ANIMATOR_DURATION_SCALE == 0f).
+ * and throttled to ~30 fps. Controlled exclusively by the in-app battery-saver toggle
+ * (reduceAnimationsEnabled) so animations stay alive even when Android Battery Saver or
+ * Developer Options set ANIMATOR_DURATION_SCALE to 0.
  */
 val LocalKalinFrameMillis = compositionLocalOf<State<Long>?> { null }
 
 /**
- * CompositionLocal indicating whether motion should remain static due to either
- * system reduce-motion settings or the in-app battery saver toggle.
+ * CompositionLocal indicating whether the user turned on the in-app reduce-animations toggle.
  */
 val LocalKalinReduceMotion = compositionLocalOf { false }
-
-internal fun isSystemReduceMotionEnabled(context: android.content.Context): Boolean {
-    return try {
-        val scale = android.provider.Settings.Global.getFloat(
-            context.contentResolver,
-            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
-            1f
-        )
-        scale == 0f
-    } catch (_: Throwable) {
-        false
-    }
-}
 
 internal fun computeKalinAngle(elapsedMs: Long, durationMillis: Int): Float {
     val safeDuration = durationMillis.coerceIn(1200, 12000).toLong()
@@ -96,22 +83,6 @@ internal fun computeKalinAngle(elapsedMs: Long, durationMillis: Int): Float {
 @Composable
 fun ProvideKalinAnimationClock(content: @Composable () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    val systemReduceMotionState = remember(context) {
-        androidx.compose.runtime.mutableStateOf(isSystemReduceMotionEnabled(context))
-    }
-
-    // Re-check system reduce-motion whenever the app returns to foreground
-    androidx.compose.runtime.DisposableEffect(lifecycleOwner, context) {
-        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
-                systemReduceMotionState.value = isSystemReduceMotionEnabled(context)
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-
     androidx.compose.runtime.LaunchedEffect(context) {
         com.unshoo.pixelmusic.data.kalin.KalinVisualPreferences.init(context)
     }
@@ -119,7 +90,7 @@ fun ProvideKalinAnimationClock(content: @Composable () -> Unit) {
         com.unshoo.pixelmusic.data.kalin.KalinVisualPreferences.state
     }
     val visualState = visualStateState.collectAsStateWithLifecycle().value
-    val reduceMotion = visualState.reduceAnimationsEnabled || systemReduceMotionState.value
+    val reduceMotion = visualState.reduceAnimationsEnabled
     val elapsedMsState = remember { mutableLongStateOf(0L) }
 
     LaunchedEffect(reduceMotion) {

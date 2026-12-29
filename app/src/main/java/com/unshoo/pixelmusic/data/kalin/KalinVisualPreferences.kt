@@ -97,11 +97,23 @@ enum class KalinVisualizerStyle(val storageKey: String, val label: String) {
     }
 }
 
+enum class KalinTransitionStyle(val storageKey: String, val label: String) {
+    CAROUSEL("carousel", "Carrusel"),
+    ZIPPER("zipper", "Zipper"),
+    ZOOM_OUT("zoom_out", "Zoom out");
+
+    companion object {
+        fun fromKey(key: String?): KalinTransitionStyle =
+            entries.firstOrNull { it.storageKey == key } ?: CAROUSEL
+    }
+}
+
 @Immutable
 data class KalinVisualState(
     val themeId: KalinThemeId = KalinThemeId.NEON_PULSE,
     val visualizerEnabled: Boolean = true,
     val visualizerStyle: KalinVisualizerStyle = KalinVisualizerStyle.BARS,
+    val transitionStyle: KalinTransitionStyle = KalinTransitionStyle.CAROUSEL,
     val dynamicArtworkColorsEnabled: Boolean = true,
     val reduceAnimationsEnabled: Boolean = false
 ) {
@@ -121,6 +133,7 @@ object KalinVisualPreferences {
     private const val KEY_THEME_ID = "theme_id"
     private const val KEY_VISUALIZER_ENABLED = "visualizer_enabled"
     private const val KEY_VISUALIZER_STYLE = "visualizer_style"
+    private const val KEY_TRANSITION_STYLE = "transition_style"
     private const val KEY_DYNAMIC_ART_COLORS = "dynamic_art_colors_enabled"
     private const val KEY_REDUCE_ANIMATIONS = "reduce_animations_enabled"
 
@@ -129,6 +142,9 @@ object KalinVisualPreferences {
 
     private val _state = MutableStateFlow(KalinVisualState())
     val state: StateFlow<KalinVisualState> = _state.asStateFlow()
+
+    private val _transitionPreviewPulse = MutableStateFlow(0)
+    val transitionPreviewPulse: StateFlow<Int> = _transitionPreviewPulse.asStateFlow()
 
     fun init(context: Context) {
         if (prefs != null) return
@@ -140,6 +156,7 @@ object KalinVisualPreferences {
                 themeId = KalinThemeId.fromKey(sp.getString(KEY_THEME_ID, KalinThemeId.NEON_PULSE.storageKey)),
                 visualizerEnabled = sp.getBoolean(KEY_VISUALIZER_ENABLED, true),
                 visualizerStyle = KalinVisualizerStyle.fromKey(sp.getString(KEY_VISUALIZER_STYLE, KalinVisualizerStyle.BARS.storageKey)),
+                transitionStyle = KalinTransitionStyle.fromKey(sp.getString(KEY_TRANSITION_STYLE, KalinTransitionStyle.CAROUSEL.storageKey)),
                 dynamicArtworkColorsEnabled = sp.getBoolean(KEY_DYNAMIC_ART_COLORS, true),
                 reduceAnimationsEnabled = sp.getBoolean(KEY_REDUCE_ANIMATIONS, false)
             )
@@ -162,6 +179,13 @@ object KalinVisualPreferences {
         init(context)
         prefs?.edit()?.putString(KEY_VISUALIZER_STYLE, style.storageKey)?.apply()
         _state.value = _state.value.copy(visualizerStyle = style)
+    }
+
+    fun setTransitionStyle(context: Context, style: KalinTransitionStyle) {
+        init(context)
+        prefs?.edit()?.putString(KEY_TRANSITION_STYLE, style.storageKey)?.apply()
+        _state.value = _state.value.copy(transitionStyle = style)
+        _transitionPreviewPulse.value += 1
     }
 
     fun setDynamicArtworkColorsEnabled(context: Context, enabled: Boolean) {
