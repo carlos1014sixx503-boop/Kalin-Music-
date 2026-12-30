@@ -271,6 +271,8 @@ fun FullPlayerContent(
     val song = currentSong ?: retainedSong ?: return
     var showSongInfoBottomSheet by remember { mutableStateOf(false) }
     var showLyricsSheet by remember { mutableStateOf(false) }
+    var showVideoSheet by remember { mutableStateOf(false) }
+    var videoStartPositionMs by remember { mutableLongStateOf(0L) }
     var showArtistPicker by rememberSaveable { mutableStateOf(false) }
     var showSaveBookmarkDialog by rememberSaveable { mutableStateOf(false) }
     var showKalinOptionsMenu by remember { mutableStateOf(false) }
@@ -281,6 +283,14 @@ fun FullPlayerContent(
     var relatedSheetState by remember { mutableStateOf<Pair<String, String>?>(null) }
     val bookmarksViewModel: AudioBookmarksViewModel = hiltViewModel()
     val optionsViewModel: KalinPlayerOptionsViewModel = hiltViewModel()
+    val currentYouTubeVideoId = remember(song.id, song.contentUriString) {
+        optionsViewModel.extractYouTubeVideoId(song)
+    }
+    LaunchedEffect(song.id) {
+        if (currentYouTubeVideoId == null) {
+            showVideoSheet = false
+        }
+    }
     val playlistViewModel: PlaylistViewModel = hiltViewModel()
 
     val dislikedSongIds by optionsViewModel.dislikedSongIds.collectAsStateWithLifecycle()
@@ -826,9 +836,46 @@ fun FullPlayerContent(
                     controlsSection = controlsSection,
                     visualState = kalinVisualState,
                     accentPrimary = smoothArtPrimary,
-                    accentSecondary = smoothArtAccent
+                    accentSecondary = smoothArtAccent,
+                    showVideoToggle = currentYouTubeVideoId != null,
+                    isVideoModeActive = showVideoSheet,
+                    onOpenVideoMode = {
+                        if (currentYouTubeVideoId != null) {
+                            videoStartPositionMs = playerViewModel.currentPlaybackPosition.value.coerceAtLeast(0L)
+                            if (isPlayingProvider()) {
+                                playerViewModel.playPause()
+                            }
+                            showLyricsSheet = false
+                            showVideoSheet = true
+                        }
+                    }
                 )
             }
+        }
+    }
+    AnimatedVisibility(
+        visible = showVideoSheet && currentYouTubeVideoId != null,
+        enter = fadeIn(animationSpec = tween(durationMillis = 200)),
+        exit = fadeOut(animationSpec = tween(durationMillis = 160))
+    ) {
+        val activeVideoId = currentYouTubeVideoId
+        if (activeVideoId != null) {
+            KalinYouTubeVideoPlayerSheet(
+                videoId = activeVideoId,
+                title = song.title,
+                artist = song.displayArtist,
+                initialPositionMs = videoStartPositionMs,
+                resolveVideoStream = optionsViewModel::resolveYouTubeVideoStream,
+                onExitToAudio = { exitPosMs, resumeAudio ->
+                    showVideoSheet = false
+                    if (exitPosMs > 0L) {
+                        playerViewModel.seekTo(exitPosMs)
+                    }
+                    if (resumeAudio && !isPlayingProvider()) {
+                        playerViewModel.playPause()
+                    }
+                }
+            )
         }
     }
     AnimatedVisibility(
@@ -1509,7 +1556,10 @@ private fun FullPlayerPortraitReferenceContent(
     controlsSection: @Composable () -> Unit,
     visualState: com.unshoo.pixelmusic.data.kalin.KalinVisualState,
     accentPrimary: Color,
-    accentSecondary: Color
+    accentSecondary: Color,
+    showVideoToggle: Boolean = false,
+    isVideoModeActive: Boolean = false,
+    onOpenVideoMode: () -> Unit = {}
 ) {
     val shouldApplyPausedScale = !isPlayingProvider() && !playWhenReadyProvider()
     val artworkScale by animateFloatAsState(
@@ -1667,7 +1717,17 @@ private fun FullPlayerPortraitReferenceContent(
                 }
             }
 
-            Spacer(modifier = Modifier.weight(0.55f))
+            if (showVideoToggle) {
+                Spacer(modifier = Modifier.weight(0.28f))
+                KalinAudioVideoModeToggle(
+                    isVideoMode = isVideoModeActive,
+                    onSelectAudio = { },
+                    onSelectVideo = onOpenVideoMode
+                )
+                Spacer(modifier = Modifier.weight(0.28f))
+            } else {
+                Spacer(modifier = Modifier.weight(0.55f))
+            }
 
             // 2. Centered rounded-square artwork card with soft glowing electric turquoise + purple aura matching reference
             Box(

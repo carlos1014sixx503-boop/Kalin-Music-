@@ -85,6 +85,22 @@ data class YouTubeChannelShowcase(
 )
 
 /**
+ * Isolated playable video stream metadata for the optional on-demand Video mode.
+ * Either carries a single muxed MP4 URL ([audioUrl] == null) or an adaptive video+audio pair.
+ */
+data class YouTubeVideoStream(
+    val videoUrl: String,
+    val audioUrl: String? = null,
+    val videoHeaders: Map<String, String> = emptyMap(),
+    val audioHeaders: Map<String, String> = emptyMap(),
+    val height: Int = 0,
+    val qualityLabel: String = "",
+    val clientName: String = ""
+) {
+    val isMuxed: Boolean get() = audioUrl.isNullOrBlank()
+}
+
+/**
  * Real YouTube & YouTube Music search and audio stream extraction.
  *
  * Search and suggestions use NewPipeExtractor. Audio stream resolution uses direct verified
@@ -129,10 +145,18 @@ class YouTubeMusicRepository @Inject constructor(
         fun isExpired(ttlMs: Long): Boolean = System.currentTimeMillis() - timestampMs > ttlMs
     }
 
+    private data class CachedVideoStream(
+        val stream: YouTubeVideoStream,
+        val timestampMs: Long
+    ) {
+        fun isExpired(): Boolean = System.currentTimeMillis() - timestampMs > STREAM_CACHE_TTL_MS
+    }
+
     private val searchCacheLock = Any()
     private val suggestionCacheLock = Any()
     private val relatedCacheLock = Any()
     private val channelCache = ConcurrentHashMap<String, CachedChannel>()
+    private val videoStreamCache = ConcurrentHashMap<String, CachedVideoStream>()
     private val inFlightSearches = ConcurrentHashMap<String, kotlinx.coroutines.CompletableDeferred<List<Song>>>()
 
     // Clean standalone client with zero app-level interceptors so InnerTube headers stay intact.
@@ -689,6 +713,242 @@ class YouTubeMusicRepository @Inject constructor(
     suspend fun warmUp(videoId: String) {
         if (videoId.isBlank() || getCachedStreams(videoId).isNotEmpty()) return
         runCatching { resolveAudioStreamCandidates(videoId) }
+    }
+
+    /**
+     * Resolves an on-demand playable video stream for [videoId] without affecting the audio engine.
+     * Prefers progressive muxed MP4 for instant mobile startup and zero A/V desync, falling back
+     * to adaptive H.264/MP4 (<= 720p) paired with M4A audio via ExoPlayer MergingMediaSource.
+     */
+    suspend fun resolveVideoStream(videoId: String): YouTubeVideoStream? = withContext(Dispatchers.IO) {
+        val cleanId = videoId.trim()
+        if (cleanId.isBlank()) return@withContext null
+
+        val cached = videoStreamCache[cleanId]
+        if (cached != null && !cached.isExpired()) {
+            return@withContext cached.stream
+        }
+
+        // 1. Direct verified InnerTube clients (fast, returns direct googlevideo.com URLs).
+        for (profile in innerTubeProfiles) {
+            val resolved = fetchInnerTubeVideoStream(cleanId, profile)
+            if (resolved != null) {
+                videoStreamCache[cleanId] = CachedVideoStream(resolved, System.currentTimeMillis())
+                return@withContext resolved
+            }
+        }
+
+        // 2. Final fallback: NewPipeExtractor.
+        val fallback = fetchNewPipeVideoStream(cleanId)
+        if (fallback != null) {
+            videoStreamCache[cleanId] = CachedVideoStream(fallback, System.currentTimeMillis())
+        }
+        fallback
+    }
+
+    private fun fetchInnerTubeVideoStream(
+        videoId: String,
+        profile: InnerTubeClientProfile
+    ): YouTubeVideoStream? {
+        return try {
+            val locale = Locale.getDefault()
+            val hl = locale.language.ifBlank { "es" }
+            val gl = locale.country.ifBlank { "US" }
+            val visitorData = getOrFetchVisitorData(forceRefresh = false)
+
+            val clientJson = JSONObject().apply {
+                put("clientName", profile.name)
+                put("clientVersion", profile.clientVersion)
+                put("hl", hl)
+                put("gl", gl)
+                visitorData?.let { put("visitorData", it) }
+                profile.deviceMake?.let { put("deviceMake", it) }
+                profile.deviceModel?.let { put("deviceModel", it) }
+                profile.osName?.let { put("osName", it) }
+                profile.osVersion?.let { put("osVersion", it) }
+                profile.androidSdkVersion?.let { put("androidSdkVersion", it) }
+            }
+
+            val payloadObj = JSONObject().apply {
+                put("videoId", videoId)
+                put("context", JSONObject().put("client", clientJson))
+                put("contentCheckOk", true)
+                put("racyCheckOk", true)
+            }
+            if (profile.name == "TVHTML5_SIMPLY_EMBEDDED_PLAYER") {
+                payloadObj.put(
+                    "thirdParty",
+                    JSONObject().put("embedUrl", "https://www.youtube.com/watch?v=$videoId")
+                )
+            }
+
+            val requestBuilder = Request.Builder()
+                .url(INNERTUBE_PLAYER_URL)
+                .header("Content-Type", "application/json")
+                .header("User-Agent", profile.userAgent)
+                .header("X-YouTube-Client-Name", profile.clientId)
+                .header("X-YouTube-Client-Version", profile.clientVersion)
+                .header("Accept", "application/json")
+                .header("Accept-Encoding", "identity")
+                .post(payloadObj.toString().toRequestBody(JSON_MEDIA_TYPE))
+
+            visitorData?.let { requestBuilder.header("X-Goog-Visitor-Id", it) }
+            profile.origin?.let { requestBuilder.header("Origin", it) }
+            profile.referer?.let { requestBuilder.header("Referer", it) }
+
+            innerTubeClient.newCall(requestBuilder.build()).execute().use { response ->
+                if (!response.isSuccessful) return@use null
+                val root = JSONObject(response.body.string())
+                val status = root.optJSONObject("playabilityStatus")?.optString("status").orEmpty()
+                if (status.isNotEmpty() && !status.equals("OK", ignoreCase = true)) {
+                    return@use null
+                }
+                val streamingData = root.optJSONObject("streamingData") ?: return@use null
+                val defaultHeaders = mutableMapOf(
+                    "User-Agent" to profile.userAgent,
+                    "Accept-Encoding" to "identity"
+                ).apply {
+                    profile.origin?.let { put("Origin", it) }
+                    profile.referer?.let { put("Referer", it) }
+                }
+
+                // Prefer progressive muxed MP4 for rock-solid single-stream sync and fast startup.
+                val muxedFormats = streamingData.optJSONArray("formats")
+                var bestMuxed: YouTubeVideoStream? = null
+                if (muxedFormats != null) {
+                    for (i in 0 until muxedFormats.length()) {
+                        val obj = muxedFormats.optJSONObject(i) ?: continue
+                        val url = obj.optString("url")
+                        if (!url.startsWith("https://") && !url.startsWith("http://")) continue
+                        val mime = obj.optString("mimeType").substringBefore(';').trim().lowercase()
+                        if (!mime.startsWith("video/mp4")) continue
+                        val height = obj.optInt("height", 0)
+                        val label = obj.optString("qualityLabel").ifBlank { if (height > 0) "${height}p" else "MP4" }
+                        val candidate = YouTubeVideoStream(
+                            videoUrl = url,
+                            audioUrl = null,
+                            videoHeaders = headersForStreamUrl(url, defaultHeaders),
+                            height = height,
+                            qualityLabel = label,
+                            clientName = profile.name
+                        )
+                        if (bestMuxed == null || (height in 1..720 && height > bestMuxed.height)) {
+                            bestMuxed = candidate
+                        }
+                    }
+                }
+                if (bestMuxed != null) return@use bestMuxed
+
+                // Fallback: adaptive H.264 video/mp4 (<= 720p) paired with best audio/mp4.
+                val adaptive = streamingData.optJSONArray("adaptiveFormats") ?: return@use null
+                var bestVideoUrl: String? = null
+                var bestVideoHeight = 0
+                var bestVideoLabel = ""
+                var bestAudioUrl: String? = null
+                var bestAudioBitrate = -1
+
+                for (i in 0 until adaptive.length()) {
+                    val obj = adaptive.optJSONObject(i) ?: continue
+                    val url = obj.optString("url")
+                    if (!url.startsWith("https://") && !url.startsWith("http://")) continue
+                    val fullMime = obj.optString("mimeType").lowercase()
+                    val baseMime = fullMime.substringBefore(';').trim()
+
+                    if (baseMime == "video/mp4" && fullMime.contains("avc1")) {
+                        val height = obj.optInt("height", 0)
+                        val preferred = height in 240..720
+                        val betterThanCurrent = when {
+                            bestVideoUrl == null -> true
+                            preferred && bestVideoHeight !in 240..720 -> true
+                            preferred && height > bestVideoHeight -> true
+                            !preferred && bestVideoHeight !in 240..720 && height < bestVideoHeight -> true
+                            else -> false
+                        }
+                        if (betterThanCurrent) {
+                            bestVideoUrl = url
+                            bestVideoHeight = height
+                            bestVideoLabel = obj.optString("qualityLabel")
+                                .ifBlank { if (height > 0) "${height}p" else "HD" }
+                        }
+                    } else if (baseMime == "audio/mp4") {
+                        val bitrate = obj.optInt("averageBitrate", 0).takeIf { it > 0 } ?: obj.optInt("bitrate", 0)
+                        if (bitrate > bestAudioBitrate) {
+                            bestAudioBitrate = bitrate
+                            bestAudioUrl = url
+                        }
+                    }
+                }
+
+                if (bestVideoUrl != null && bestAudioUrl != null) {
+                    YouTubeVideoStream(
+                        videoUrl = bestVideoUrl,
+                        audioUrl = bestAudioUrl,
+                        videoHeaders = headersForStreamUrl(bestVideoUrl, defaultHeaders),
+                        audioHeaders = headersForStreamUrl(bestAudioUrl, defaultHeaders),
+                        height = bestVideoHeight,
+                        qualityLabel = bestVideoLabel,
+                        clientName = profile.name
+                    )
+                } else {
+                    null
+                }
+            }
+        } catch (e: Exception) {
+            Timber.w(e, "InnerTube %s video extraction failed for %s", profile.name, videoId)
+            null
+        }
+    }
+
+    private fun fetchNewPipeVideoStream(videoId: String): YouTubeVideoStream? {
+        return try {
+            ensureInitialized()
+            val watchUrl = "https://www.youtube.com/watch?v=$videoId"
+            val info = StreamInfo.getInfo(ServiceList.YouTube, watchUrl)
+
+            // 1. Progressive muxed MP4
+            val muxed = info.videoStreams
+                .filter { it.isUrl && !it.content.isNullOrBlank() && it.format == MediaFormat.MPEG_4 }
+                .sortedByDescending { if (it.height in 1..720) it.height else -it.height }
+                .firstOrNull()
+            if (muxed != null) {
+                val url = muxed.content!!
+                return YouTubeVideoStream(
+                    videoUrl = url,
+                    audioUrl = null,
+                    videoHeaders = headersForStreamUrl(url),
+                    height = muxed.height,
+                    qualityLabel = muxed.getResolution().ifBlank { "${muxed.height}p" },
+                    clientName = "NEWPIPE_MUXED"
+                )
+            }
+
+            // 2. Adaptive MP4 video-only + M4A audio
+            val videoOnly = info.videoOnlyStreams
+                .filter { it.isUrl && !it.content.isNullOrBlank() && it.format == MediaFormat.MPEG_4 }
+                .sortedByDescending { if (it.height in 240..720) it.height else -it.height }
+                .firstOrNull()
+            val audio = info.audioStreams
+                .filter { it.isUrl && !it.content.isNullOrBlank() && it.format == MediaFormat.M4A }
+                .maxByOrNull { it.averageBitrate }
+            if (videoOnly != null && audio != null) {
+                val vUrl = videoOnly.content!!
+                val aUrl = audio.content!!
+                YouTubeVideoStream(
+                    videoUrl = vUrl,
+                    audioUrl = aUrl,
+                    videoHeaders = headersForStreamUrl(vUrl),
+                    audioHeaders = headersForStreamUrl(aUrl),
+                    height = videoOnly.height,
+                    qualityLabel = videoOnly.getResolution().ifBlank { "${videoOnly.height}p" },
+                    clientName = "NEWPIPE_ADAPTIVE"
+                )
+            } else {
+                null
+            }
+        } catch (e: Exception) {
+            Timber.w(e, "NewPipeExtractor video extraction failed for %s", videoId)
+            null
+        }
     }
 
     private fun getOrFetchVisitorData(forceRefresh: Boolean = false): String? {

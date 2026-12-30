@@ -114,6 +114,9 @@ class KalinPlayerOptionsViewModel @Inject constructor(
         return if (song.id.startsWith("yt_")) song.id.removePrefix("yt_").takeIf { it.isNotBlank() } else null
     }
 
+    suspend fun resolveYouTubeVideoStream(videoId: String): com.unshoo.pixelmusic.data.youtube.YouTubeVideoStream? =
+        youTubeMusicRepository.resolveVideoStream(videoId)
+
     fun refreshDownloadState(song: Song) {
         val songId = song.id
         if (activeDownloads[songId]?.isActive == true) return
