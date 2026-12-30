@@ -1,4 +1,4 @@
-﻿@file:Suppress("DEPRECATION")
+@file:Suppress("DEPRECATION")
 package com.unshoo.pixelmusic.data.equalizer
 
 import android.media.audiofx.Equalizer
@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.math.roundToInt
 
 /**
  * Manages Android's built-in audio effects (Equalizer, BassBoost, Virtualizer).
@@ -28,18 +29,31 @@ class EqualizerManager @Inject constructor() {
         private const val MIN_LEVEL = -15
         private const val MAX_LEVEL = 15
         private const val MAX_LOUDNESS_GAIN_MB = 1000
+        // Automatic clean volume lift (+3.5 dB) + cross-track normalization bounds
+        private const val AUTO_NORMALIZE_BASE_BOOST_MB = 350
+        private const val MIN_NORMALIZATION_OFFSET_MB = -550
+        private const val MAX_NORMALIZATION_OFFSET_MB = 950
+        private const val MIN_TOTAL_LOUDNESS_GAIN_MB = -400
+        private const val MAX_TOTAL_LOUDNESS_GAIN_MB = 1250
     }
     
     private var equalizer: Equalizer? = null
     private var bassBoost: BassBoost? = null
     private var virtualizer: Virtualizer? = null
+    private var dynamicsProcessing: android.media.audiofx.DynamicsProcessing? = null
     private var currentAudioSessionId: Int = 0
 
+    @Volatile
+    private var autoNormalizeAndBoostEnabled: Boolean = true
+    @Volatile
+    private var trackNormalizationLoudnessDb: Float? = null
+
     val isAttached: Boolean
-        get() = equalizer != null && currentAudioSessionId != 0
+        get() = (equalizer != null || loudnessEnhancer != null) && currentAudioSessionId != 0
 
     val hasAnyEnabledEffects: Boolean
-        get() = _isEnabled.value ||
+        get() = autoNormalizeAndBoostEnabled ||
+            _isEnabled.value ||
             _bassBoostEnabled.value ||
             _virtualizerEnabled.value ||
             _loudnessEnhancerEnabled.value
@@ -138,13 +152,19 @@ class EqualizerManager @Inject constructor() {
             return
         }
         
-        if (currentAudioSessionId == audioSessionId && equalizer != null) {
+        if (currentAudioSessionId == audioSessionId && (equalizer != null || loudnessEnhancer != null)) {
             Timber.tag(TAG).d("Already attached to session $audioSessionId")
+            applyEffectiveLoudnessGain()
             return
         }
         
         Timber.tag(TAG).d("Attaching to audio session: $audioSessionId")
         release()
+
+        // Attach LoudnessEnhancer + gentle API 28+ peak limiter independently so volume boost
+        // and cross-track normalization always work even if an OEM rejects Equalizer(0, session).
+        attachLoudnessAndLimiter(audioSessionId)
+        currentAudioSessionId = audioSessionId
         
         try {
             equalizer = try {
@@ -159,14 +179,12 @@ class EqualizerManager @Inject constructor() {
                 _isEnabled.value = false
                 _bassBoostEnabled.value = false
                 _virtualizerEnabled.value = false
-                _loudnessEnhancerEnabled.value = false
                 isBassBoostSupportedGlobal = false
                 isVirtualizerSupportedGlobal = false
                 Timber.tag(TAG).w(
                     e,
-                    "Audio effects unavailable on this device/audio route. Disabling EQ stack for this process."
+                    "EQ unavailable on this device/route; keeping LoudnessEnhancer normalization active."
                 )
-                release()
                 return
             }
             
@@ -212,18 +230,6 @@ class EqualizerManager @Inject constructor() {
                 markVirtualizerUnavailable("No effect engine was created for audio session $audioSessionId after $maxRetries attempts")
             }
 
-            loudnessEnhancer = try {
-                android.media.audiofx.LoudnessEnhancer(audioSessionId).apply {
-                    setTargetGain(_loudnessEnhancerStrength.value.coerceIn(0, MAX_LOUDNESS_GAIN_MB))
-                    enabled = _loudnessEnhancerEnabled.value
-                }
-            } catch (e: Exception) {
-                Timber.tag(TAG).w(e, "LoudnessEnhancer not supported on this device")
-                null
-            }
-            
-            currentAudioSessionId = audioSessionId
-            
             val deviceBandCount = equalizer?.numberOfBands?.toInt() ?: 0
             Timber.tag(TAG).d("Device supports $deviceBandCount bands, UI has ${_bandLevels.value.size} bands")
             applyBandLevels(_bandLevels.value)
@@ -232,8 +238,54 @@ class EqualizerManager @Inject constructor() {
             Timber.tag(TAG).d("Effects attached successfully. EQ bands: ${equalizer?.numberOfBands}, Range: $minEqLevel to $maxEqLevel")
             
         } catch (e: Exception) {
-            Timber.tag(TAG).e(e, "Failed to initialize audio effects")
-            release()
+            Timber.tag(TAG).e(e, "Failed to initialize EQ effects (keeping loudness active)")
+        }
+    }
+
+    private fun attachLoudnessAndLimiter(audioSessionId: Int) {
+        loudnessEnhancer = try {
+            android.media.audiofx.LoudnessEnhancer(audioSessionId).also { enhancer ->
+                val gainMb = computeEffectiveLoudnessGainMb()
+                runCatching { enhancer.setTargetGain(gainMb) }
+                    .onFailure { runCatching { enhancer.setTargetGain(gainMb.coerceAtLeast(0)) } }
+                enhancer.enabled = autoNormalizeAndBoostEnabled || _loudnessEnhancerEnabled.value
+            }
+        } catch (e: Exception) {
+            Timber.tag(TAG).w(e, "LoudnessEnhancer not supported on this device")
+            null
+        }
+
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+            dynamicsProcessing = try {
+                val config = android.media.audiofx.DynamicsProcessing.Config.Builder(
+                    android.media.audiofx.DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,
+                    /* channelCount = */ 2,
+                    /* preEqInUse = */ false,
+                    /* preEqBandCount = */ 0,
+                    /* mbcInUse = */ false,
+                    /* mbcBandCount = */ 0,
+                    /* postEqInUse = */ false,
+                    /* postEqBandCount = */ 0,
+                    /* limiterInUse = */ true
+                ).build()
+                val limiter = android.media.audiofx.DynamicsProcessing.Limiter(
+                    /* inUse = */ true,
+                    /* enabled = */ true,
+                    /* linkGroup = */ 0,
+                    /* attackTime = */ 2f,
+                    /* releaseTime = */ 60f,
+                    /* ratio = */ 10f,
+                    /* threshold = */ -1.0f,
+                    /* postGain = */ 0f
+                )
+                config.setLimiterAllChannelsTo(limiter)
+                android.media.audiofx.DynamicsProcessing(0, audioSessionId, config).apply {
+                    enabled = autoNormalizeAndBoostEnabled || _loudnessEnhancerEnabled.value
+                }
+            } catch (e: Exception) {
+                Timber.tag(TAG).w(e, "DynamicsProcessing limiter unavailable on this device")
+                null
+            }
         }
     }
 
@@ -243,6 +295,19 @@ class EqualizerManager @Inject constructor() {
                 "Skipping attachToAudioSession($audioSessionId): all audio effects are disabled"
             )
             releaseIfUnused()
+            return
+        }
+
+        if (audioSessionId != 0 && currentAudioSessionId == audioSessionId && loudnessEnhancer != null) {
+            applyEffectiveLoudnessGain()
+            return
+        }
+
+        if (effectsDisabledForProcess && audioSessionId != 0) {
+            // Keep LoudnessEnhancer + limiter attached even when EQ stack is unavailable.
+            release()
+            attachLoudnessAndLimiter(audioSessionId)
+            currentAudioSessionId = audioSessionId
             return
         }
 
@@ -370,15 +435,66 @@ class EqualizerManager @Inject constructor() {
     }
 
     /**
+     * Updates the current track's YouTube `loudnessDb` (relative to -14 LUFS) so soft/quiet
+     * uploads are automatically boosted to match louder masters. Pass null for unknown tracks.
+     */
+    fun setTrackNormalizationLoudnessDb(loudnessDb: Float?) {
+        val sanitized = loudnessDb?.takeIf { it.isFinite() }?.coerceIn(-30f, 20f)
+        if (trackNormalizationLoudnessDb == sanitized && loudnessEnhancer != null) {
+            return
+        }
+        trackNormalizationLoudnessDb = sanitized
+        applyEffectiveLoudnessGain()
+    }
+
+    private fun computeEffectiveLoudnessGainMb(): Int {
+        val baseBoostMb = if (autoNormalizeAndBoostEnabled) AUTO_NORMALIZE_BASE_BOOST_MB else 0
+        val normMb = if (autoNormalizeAndBoostEnabled && trackNormalizationLoudnessDb != null) {
+            (-trackNormalizationLoudnessDb!! * 100f).roundToInt()
+                .coerceIn(MIN_NORMALIZATION_OFFSET_MB, MAX_NORMALIZATION_OFFSET_MB)
+        } else {
+            0
+        }
+        val userBoostMb = if (_loudnessEnhancerEnabled.value) {
+            _loudnessEnhancerStrength.value.coerceIn(0, MAX_LOUDNESS_GAIN_MB)
+        } else {
+            0
+        }
+        return (baseBoostMb + normMb + userBoostMb)
+            .coerceIn(MIN_TOTAL_LOUDNESS_GAIN_MB, MAX_TOTAL_LOUDNESS_GAIN_MB)
+    }
+
+    private fun applyEffectiveLoudnessGain() {
+        val shouldEnable = autoNormalizeAndBoostEnabled || _loudnessEnhancerEnabled.value
+        val gainMb = computeEffectiveLoudnessGainMb()
+        try {
+            loudnessEnhancer?.apply {
+                runCatching { setTargetGain(gainMb) }
+                    .onFailure { runCatching { setTargetGain(gainMb.coerceAtLeast(0)) } }
+                enabled = shouldEnable
+            }
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                dynamicsProcessing?.enabled = shouldEnable
+            }
+            Timber.tag(TAG).d(
+                "Applied loudness gain=%d mB (trackDb=%s, base=%d, userEnabled=%s, user=%d)",
+                gainMb,
+                trackNormalizationLoudnessDb?.toString() ?: "n/a",
+                if (autoNormalizeAndBoostEnabled) AUTO_NORMALIZE_BASE_BOOST_MB else 0,
+                _loudnessEnhancerEnabled.value,
+                _loudnessEnhancerStrength.value
+            )
+        } catch (e: Exception) {
+            Timber.tag(TAG).e(e, "Failed to apply effective loudness gain")
+        }
+    }
+
+    /**
      * Sets loudness enhancer enabled state.
      */
     fun setLoudnessEnhancerEnabled(enabled: Boolean) {
         _loudnessEnhancerEnabled.value = enabled
-        try {
-            loudnessEnhancer?.enabled = enabled
-        } catch (e: Exception) {
-            Timber.tag(TAG).e(e, "Failed to set loudness enhancer enabled")
-        }
+        applyEffectiveLoudnessGain()
         releaseIfUnused()
     }
 
@@ -389,13 +505,7 @@ class EqualizerManager @Inject constructor() {
     fun setLoudnessEnhancerStrength(strength: Int) {
         val clampedStrength = strength.coerceIn(0, MAX_LOUDNESS_GAIN_MB)
         _loudnessEnhancerStrength.value = clampedStrength
-
-        try {
-            loudnessEnhancer?.setTargetGain(clampedStrength)
-            Timber.tag(TAG).d("Loudness enhancer strength: $clampedStrength")
-        } catch (e: Exception) {
-            Timber.tag(TAG).e(e, "Failed to set loudness enhancer")
-        }
+        applyEffectiveLoudnessGain()
     }
     
     /**
@@ -470,14 +580,7 @@ class EqualizerManager @Inject constructor() {
             Timber.tag(TAG).e(e, "Failed applying virtualizer state")
         }
 
-        try {
-            loudnessEnhancer?.apply {
-                setTargetGain(_loudnessEnhancerStrength.value.coerceIn(0, MAX_LOUDNESS_GAIN_MB))
-                enabled = _loudnessEnhancerEnabled.value
-            }
-        } catch (e: Exception) {
-            Timber.tag(TAG).e(e, "Failed applying loudness state")
-        }
+        applyEffectiveLoudnessGain()
     }
     
     private fun applyBandLevels(levels: List<Int>) {
@@ -571,6 +674,9 @@ class EqualizerManager @Inject constructor() {
             bassBoost?.release()
             virtualizer?.release()
             loudnessEnhancer?.release()
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                dynamicsProcessing?.release()
+            }
         } catch (e: Exception) {
             Timber.tag(TAG).e(e, "Error releasing audio effects")
         }
@@ -578,6 +684,7 @@ class EqualizerManager @Inject constructor() {
         bassBoost = null
         virtualizer = null
         loudnessEnhancer = null
+        dynamicsProcessing = null
         currentAudioSessionId = 0
         Timber.tag(TAG).d("Audio effects released")
     }

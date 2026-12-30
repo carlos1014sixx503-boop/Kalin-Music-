@@ -141,23 +141,6 @@ class KalinPlayerOptionsViewModel @Inject constructor(
         return if (song.id.startsWith("yt_")) song.id.removePrefix("yt_").takeIf { it.isNotBlank() } else null
     }
 
-    suspend fun resolveYouTubeVideoCandidates(
-        videoId: String,
-        forceRefresh: Boolean = false
-    ): com.unshoo.pixelmusic.data.youtube.YouTubeVideoResolution =
-        youTubeMusicRepository.resolveVideoStreamCandidates(videoId, forceRefresh)
-
-    fun rememberWorkingYouTubeVideo(
-        videoId: String,
-        stream: com.unshoo.pixelmusic.data.youtube.YouTubeVideoStream
-    ) {
-        youTubeMusicRepository.rememberWorkingVideoStream(videoId, stream)
-    }
-
-    fun invalidateYouTubeVideoCache(videoId: String) {
-        youTubeMusicRepository.invalidateCachedVideoStreams(videoId)
-    }
-
     fun refreshDownloadState(song: Song) {
         val songId = song.id
         if (activeDownloads[songId]?.isActive == true) return

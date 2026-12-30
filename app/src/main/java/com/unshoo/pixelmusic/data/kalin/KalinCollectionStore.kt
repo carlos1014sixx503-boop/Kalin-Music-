@@ -266,6 +266,26 @@ object KalinCollectionStore {
         else -> "audio/*"
     }
 
+    private const val LOUDNESS_PREFS_NAME = "kalin_track_loudness"
+
+    fun saveLoudnessDb(context: Context, videoId: String, loudnessDb: Float) {
+        if (videoId.isBlank() || !loudnessDb.isFinite()) return
+        runCatching {
+            context.applicationContext
+                .getSharedPreferences(LOUDNESS_PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putFloat(videoId.trim(), loudnessDb.coerceIn(-30f, 20f))
+                .apply()
+        }
+    }
+
+    fun getLoudnessDb(context: Context, videoId: String): Float? {
+        if (videoId.isBlank()) return null
+        val prefs = context.applicationContext.getSharedPreferences(LOUDNESS_PREFS_NAME, Context.MODE_PRIVATE)
+        val key = videoId.trim()
+        return if (prefs.contains(key)) prefs.getFloat(key, 0f).takeIf { it.isFinite() } else null
+    }
+
     fun notifyExternalChange() {
         notifyChanged()
     }

@@ -89,6 +89,8 @@ import com.unshoo.pixelmusic.presentation.viewmodel.ColorSchemePair
 import com.unshoo.pixelmusic.utils.ArtworkTransportSanitizer
 import com.unshoo.pixelmusic.utils.MediaItemBuilder
 import com.unshoo.pixelmusic.data.navidrome.NavidromeRepository
+import com.unshoo.pixelmusic.data.kalin.KalinCollectionStore
+import com.unshoo.pixelmusic.data.youtube.YouTubeMusicRepository
 import com.unshoo.pixelmusic.di.AppScope
 import com.unshoo.pixelmusic.presentation.viewmodel.ListeningStatsTracker
 import kotlin.math.abs
@@ -176,6 +178,27 @@ class MusicService : MediaSessionService() {
         val prevIdx = player.previousMediaItemIndex
         if (prevIdx in 0 until count && isRemoteMediaItem(player.getMediaItemAt(prevIdx))) return true
         return false
+    }
+
+    private fun extractYouTubeVideoId(mediaItem: MediaItem?): String? {
+        if (mediaItem == null) return null
+        val uri = mediaItem.localConfiguration?.uri
+            ?: mediaItem.requestMetadata.mediaUri
+        val fromUri = uri?.let { YouTubeMusicRepository.extractVideoId(it) }
+        if (!fromUri.isNullOrBlank()) return fromUri
+        val id = mediaItem.mediaId
+        return if (id.startsWith("yt_")) id.removePrefix("yt_").takeIf { it.isNotBlank() } else null
+    }
+
+    private fun applyTrackNormalization(mediaItem: MediaItem?) {
+        val videoId = extractYouTubeVideoId(mediaItem)
+        val loudnessDb = if (!videoId.isNullOrBlank()) {
+            youTubeMusicRepository.getCachedLoudnessDb(videoId)
+                ?: KalinCollectionStore.getLoudnessDb(this, videoId)
+        } else {
+            null
+        }
+        equalizerManager.setTrackNormalizationLoudnessDb(loudnessDb)
     }
 
     /**
@@ -269,6 +292,8 @@ class MusicService : MediaSessionService() {
     lateinit var navidromeRepository: NavidromeRepository
     @Inject
     lateinit var listeningStatsTracker: ListeningStatsTracker
+    @Inject
+    lateinit var youTubeMusicRepository: YouTubeMusicRepository
     @Inject
     @AppScope
     lateinit var appScope: CoroutineScope
@@ -536,10 +561,22 @@ class MusicService : MediaSessionService() {
             if (sessionId != 0) {
                 equalizerManager.attachToAudioSessionIfNeeded(sessionId)
             }
+            applyTrackNormalization(mediaSession?.player?.currentMediaItem)
 
             engine.activeAudioSessionId.collect { newSessionId ->
                 if (newSessionId != 0) {
                     equalizerManager.attachToAudioSessionIfNeeded(newSessionId)
+                    applyTrackNormalization(mediaSession?.player?.currentMediaItem)
+                }
+            }
+        }
+
+        serviceScope.launch {
+            youTubeMusicRepository.loudnessDbUpdates.collect { (videoId, loudnessDb) ->
+                KalinCollectionStore.saveLoudnessDb(this@MusicService, videoId, loudnessDb)
+                val activeVideoId = extractYouTubeVideoId(mediaSession?.player?.currentMediaItem)
+                if (activeVideoId == videoId) {
+                    equalizerManager.setTrackNormalizationLoudnessDb(loudnessDb)
                 }
             }
         }
@@ -1341,6 +1378,7 @@ class MusicService : MediaSessionService() {
             }
 
             playbackTimerController.handleMediaItemTransition(mediaItem, reason)
+            applyTrackNormalization(mediaItem)
             replayGainProcessor.apply(mediaSession?.player?.currentMediaItem)
             val player = engine.masterPlayer
             if (hasRemoteQueueContext(player) && player.playWhenReady) {
