@@ -334,6 +334,20 @@ internal fun KalinLiquidHolographicBackdrop(
         }
     }
 
+    val isMeshGrain = visualState.isMeshGrainActive
+    val meshShaderHolder = remember {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            try {
+                MeshGrainShaderHolder()
+            } catch (_: Throwable) {
+                null
+            }
+        } else {
+            null
+        }
+    }
+    val grainBrush = remember { KalinGrainTileCache.getBrush() }
+
     Box(modifier = modifier.fillMaxSize()) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
@@ -342,52 +356,82 @@ internal fun KalinLiquidHolographicBackdrop(
 
             val timeSec = if (reduceMotion) 4.2f else (clockState.value % 600_000L) / 1000f
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && shaderHolder != null) {
-                drawLiquidPrismShader(
-                    holder = shaderHolder,
+            if (isMeshGrain) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && meshShaderHolder != null) {
+                    drawMeshGrainShader(
+                        holder = meshShaderHolder,
+                        width = w,
+                        height = h,
+                        timeSec = timeSec,
+                        intensity = intensity,
+                        baseCol = animBase,
+                        midCol = animMid,
+                        secCol = animSec,
+                        primaryGlow = animPrimary,
+                        accentGlow = animAccent
+                    )
+                } else {
+                    drawMeshGrainFallback(
+                        width = w,
+                        height = h,
+                        timeSec = timeSec,
+                        intensity = intensity,
+                        baseCol = animBase,
+                        midCol = animMid,
+                        secCol = animSec,
+                        primaryGlow = animPrimary,
+                        accentGlow = animAccent,
+                        grainBrush = grainBrush
+                    )
+                }
+            } else {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && shaderHolder != null) {
+                    drawLiquidPrismShader(
+                        holder = shaderHolder,
+                        width = w,
+                        height = h,
+                        timeSec = timeSec,
+                        intensity = intensity,
+                        baseCol = animBase,
+                        midCol = animMid,
+                        secCol = animSec,
+                        primaryGlow = animPrimary,
+                        accentGlow = animAccent
+                    )
+                } else {
+                    drawSoftLiquidFallback(
+                        width = w,
+                        height = h,
+                        timeSec = timeSec,
+                        intensity = intensity,
+                        baseCol = animBase,
+                        midCol = animMid,
+                        secCol = animSec,
+                        primaryGlow = animPrimary,
+                        accentGlow = animAccent
+                    )
+                }
+
+                // Soft blurred orbs only — zero sharp ribbon lines
+                drawSoftFluidOrbs(
                     width = w,
                     height = h,
                     timeSec = timeSec,
-                    intensity = intensity,
-                    baseCol = animBase,
-                    midCol = animMid,
-                    secCol = animSec,
+                    intensity = if (reduceMotion) intensity * 0.70f else intensity,
                     primaryGlow = animPrimary,
                     accentGlow = animAccent
                 )
-            } else {
-                drawSoftLiquidFallback(
+
+                // Delicate floating particles
+                drawSoftAmbientParticles(
                     width = w,
                     height = h,
                     timeSec = timeSec,
-                    intensity = intensity,
-                    baseCol = animBase,
-                    midCol = animMid,
-                    secCol = animSec,
+                    intensity = if (reduceMotion) intensity * 0.50f else intensity,
                     primaryGlow = animPrimary,
                     accentGlow = animAccent
                 )
             }
-
-            // Soft blurred orbs only — zero sharp ribbon lines
-            drawSoftFluidOrbs(
-                width = w,
-                height = h,
-                timeSec = timeSec,
-                intensity = if (reduceMotion) intensity * 0.70f else intensity,
-                primaryGlow = animPrimary,
-                accentGlow = animAccent
-            )
-
-            // Delicate floating particles
-            drawSoftAmbientParticles(
-                width = w,
-                height = h,
-                timeSec = timeSec,
-                intensity = if (reduceMotion) intensity * 0.50f else intensity,
-                primaryGlow = animPrimary,
-                accentGlow = animAccent
-            )
         }
     }
 }
@@ -439,6 +483,20 @@ internal fun KalinMidnightLyricsSurface(
         }
     }
 
+    val isMeshGrain = visualState.isMeshGrainActive
+    val meshShaderHolder = remember {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            try {
+                MidnightLyricsMeshGrainShaderHolder()
+            } catch (_: Throwable) {
+                null
+            }
+        } else {
+            null
+        }
+    }
+    val grainBrush = remember { KalinGrainTileCache.getBrush() }
+
     Box(modifier = modifier.fillMaxSize()) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
@@ -447,12 +505,27 @@ internal fun KalinMidnightLyricsSurface(
 
             val timeSec = if (reduceMotion) 3.4f else (clockState.value % 600_000L) / 1000f
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && shaderHolder != null) {
-                shaderHolder.shader.setFloatUniform("iResolution", w, h)
-                shaderHolder.shader.setFloatUniform("iTime", timeSec * 0.44f)
-                drawRect(brush = shaderHolder.brush)
+            if (isMeshGrain) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && meshShaderHolder != null) {
+                    meshShaderHolder.shader.setFloatUniform("iResolution", w, h)
+                    meshShaderHolder.shader.setFloatUniform("iTime", timeSec * 0.44f)
+                    drawRect(brush = meshShaderHolder.brush)
+                } else {
+                    drawMidnightLyricsMeshGrainFallback(
+                        width = w,
+                        height = h,
+                        timeSec = timeSec,
+                        grainBrush = grainBrush
+                    )
+                }
             } else {
-                drawSoftMidnightLyricsFallback(width = w, height = h, timeSec = timeSec)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && shaderHolder != null) {
+                    shaderHolder.shader.setFloatUniform("iResolution", w, h)
+                    shaderHolder.shader.setFloatUniform("iTime", timeSec * 0.44f)
+                    drawRect(brush = shaderHolder.brush)
+                } else {
+                    drawSoftMidnightLyricsFallback(width = w, height = h, timeSec = timeSec)
+                }
             }
         }
     }

@@ -47,12 +47,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import com.unshoo.pixelmusic.data.kalin.KalinVisualPreferences
 import com.unshoo.pixelmusic.data.model.Song
 import com.unshoo.pixelmusic.presentation.components.subcomps.PlayingEqIcon
 import com.unshoo.pixelmusic.presentation.viewmodel.FeaturedChannelUiState
 import com.unshoo.pixelmusic.ui.theme.KalinDisplayFontFamily
 import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
+import com.unshoo.pixelmusic.ui.theme.kalinFrostedGrainOverlay
 import com.unshoo.pixelmusic.ui.theme.kalinGlassBorderBrush
 import java.util.Locale
 
@@ -74,6 +77,7 @@ fun FeaturedYouTubeChannelCard(
 ) {
     val showcase = uiState.showcase
     val songs = showcase?.songs.orEmpty()
+    val isMeshGrain = KalinVisualPreferences.state.collectAsStateWithLifecycle().value.isMeshGrainActive
     val cardShape = remember { RoundedCornerShape(24.dp) }
     val subscriberLabel = remember(showcase?.subscriberCount) {
         formatSubscriberCount(showcase?.subscriberCount ?: -1L)
@@ -86,13 +90,22 @@ fun FeaturedYouTubeChannelCard(
             .clip(cardShape)
             .background(
                 Brush.linearGradient(
-                    colors = listOf(
-                        KalinGlassColors.AquaCyan.copy(alpha = 0.14f),
-                        KalinGlassColors.GlassFillCard.copy(alpha = 0.80f),
-                        KalinGlassColors.NovaViolet.copy(alpha = 0.12f)
-                    )
+                    colors = if (isMeshGrain) {
+                        listOf(
+                            Color.White.copy(alpha = 0.09f),
+                            KalinGlassColors.GlassFillCard.copy(alpha = 0.44f),
+                            KalinGlassColors.NovaViolet.copy(alpha = 0.12f)
+                        )
+                    } else {
+                        listOf(
+                            KalinGlassColors.AquaCyan.copy(alpha = 0.14f),
+                            KalinGlassColors.GlassFillCard.copy(alpha = 0.80f),
+                            KalinGlassColors.NovaViolet.copy(alpha = 0.12f)
+                        )
+                    }
                 )
             )
+            .kalinFrostedGrainOverlay(enabled = isMeshGrain, alpha = 0.36f)
             .drawBehind {
                 // Soft ambient dark-glow accents echoing DISTRITO MUSIC's cyan crown + AQUA NOVA
                 drawCircle(

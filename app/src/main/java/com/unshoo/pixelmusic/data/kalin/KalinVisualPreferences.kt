@@ -108,9 +108,32 @@ enum class KalinTransitionStyle(val storageKey: String, val label: String) {
     }
 }
 
+enum class KalinBackdropStyle(
+    val storageKey: String,
+    val label: String,
+    val subtitle: String
+) {
+    LIQUID_SILK(
+        storageKey = "liquid_silk",
+        label = "Silk actual",
+        subtitle = "Ondas líquidas suaves"
+    ),
+    GLASS_MESH_GRAIN(
+        storageKey = "glass_mesh_grain",
+        label = "Mesh · Grain",
+        subtitle = "Glassmorphism + grano fino"
+    );
+
+    companion object {
+        fun fromKey(key: String?): KalinBackdropStyle =
+            entries.firstOrNull { it.storageKey == key } ?: GLASS_MESH_GRAIN
+    }
+}
+
 @Immutable
 data class KalinVisualState(
     val themeId: KalinThemeId = KalinThemeId.NEON_PULSE,
+    val backdropStyle: KalinBackdropStyle = KalinBackdropStyle.GLASS_MESH_GRAIN,
     val visualizerEnabled: Boolean = true,
     val visualizerStyle: KalinVisualizerStyle = KalinVisualizerStyle.BARS,
     val transitionStyle: KalinTransitionStyle = KalinTransitionStyle.CAROUSEL,
@@ -119,6 +142,8 @@ data class KalinVisualState(
 ) {
     val palette: KalinThemePalette
         get() = themeId.palette
+    val isMeshGrainActive: Boolean
+        get() = backdropStyle == KalinBackdropStyle.GLASS_MESH_GRAIN
 }
 
 /**
@@ -131,6 +156,7 @@ data class KalinVisualState(
 object KalinVisualPreferences {
     private const val PREFS_NAME = "kalin_visual_preferences"
     private const val KEY_THEME_ID = "theme_id"
+    private const val KEY_BACKDROP_STYLE = "backdrop_style"
     private const val KEY_VISUALIZER_ENABLED = "visualizer_enabled"
     private const val KEY_VISUALIZER_STYLE = "visualizer_style"
     private const val KEY_TRANSITION_STYLE = "transition_style"
@@ -154,6 +180,7 @@ object KalinVisualPreferences {
             prefs = sp
             _state.value = KalinVisualState(
                 themeId = KalinThemeId.fromKey(sp.getString(KEY_THEME_ID, KalinThemeId.NEON_PULSE.storageKey)),
+                backdropStyle = KalinBackdropStyle.fromKey(sp.getString(KEY_BACKDROP_STYLE, KalinBackdropStyle.GLASS_MESH_GRAIN.storageKey)),
                 visualizerEnabled = sp.getBoolean(KEY_VISUALIZER_ENABLED, true),
                 visualizerStyle = KalinVisualizerStyle.fromKey(sp.getString(KEY_VISUALIZER_STYLE, KalinVisualizerStyle.BARS.storageKey)),
                 transitionStyle = KalinTransitionStyle.fromKey(sp.getString(KEY_TRANSITION_STYLE, KalinTransitionStyle.CAROUSEL.storageKey)),
@@ -167,6 +194,22 @@ object KalinVisualPreferences {
         init(context)
         prefs?.edit()?.putString(KEY_THEME_ID, themeId.storageKey)?.apply()
         _state.value = _state.value.copy(themeId = themeId)
+    }
+
+    fun setBackdropStyle(context: Context, style: KalinBackdropStyle) {
+        init(context)
+        prefs?.edit()?.putString(KEY_BACKDROP_STYLE, style.storageKey)?.apply()
+        _state.value = _state.value.copy(backdropStyle = style)
+    }
+
+    fun toggleBackdropStyle(context: Context) {
+        init(context)
+        val next = if (_state.value.backdropStyle == KalinBackdropStyle.GLASS_MESH_GRAIN) {
+            KalinBackdropStyle.LIQUID_SILK
+        } else {
+            KalinBackdropStyle.GLASS_MESH_GRAIN
+        }
+        setBackdropStyle(context, next)
     }
 
     fun setVisualizerEnabled(context: Context, enabled: Boolean) {
