@@ -47,16 +47,23 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MusicOff
 import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.foundation.border
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ContainedLoadingIndicator
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -101,8 +108,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -114,6 +123,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import coil.size.Size
 import com.unshoo.pixelmusic.R
+import com.unshoo.pixelmusic.data.kalin.KalinCollectionStore
 import com.unshoo.pixelmusic.data.model.Song
 import com.unshoo.pixelmusic.presentation.components.MiniPlayerHeight
 import com.unshoo.pixelmusic.presentation.components.PlaylistBottomSheet
@@ -123,9 +133,12 @@ import com.unshoo.pixelmusic.presentation.components.ExpressiveScrollBar
 import com.unshoo.pixelmusic.presentation.components.SmartImage
 import com.unshoo.pixelmusic.presentation.components.SongInfoBottomSheet
 import com.unshoo.pixelmusic.presentation.components.subcomps.TightWrapText
+import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
 import com.unshoo.pixelmusic.ui.theme.KalinLiquidBackdrop
+import com.unshoo.pixelmusic.ui.theme.kalinFrostedGrainOverlay
 import com.unshoo.pixelmusic.presentation.components.resolveNavBarOccupiedHeight
 import com.unshoo.pixelmusic.presentation.navigation.Screen
+import com.unshoo.pixelmusic.presentation.viewmodel.KalinPlayerOptionsViewModel
 import com.unshoo.pixelmusic.presentation.viewmodel.PlayerViewModel
 import com.unshoo.pixelmusic.presentation.viewmodel.PlaylistViewModel
 import com.unshoo.pixelmusic.presentation.viewmodel.CloudDownloadsViewModel
@@ -163,10 +176,13 @@ fun PlaylistDetailScreen(
     playerViewModel: PlayerViewModel,
     playlistViewModel: PlaylistViewModel = hiltViewModel(),
     cloudDownloadsViewModel: CloudDownloadsViewModel = hiltViewModel(),
+    kalinOptionsViewModel: KalinPlayerOptionsViewModel = hiltViewModel(),
     navController: NavController
 ) {
     val uiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
     val playerStableState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
+    val playlistBatchState by kalinOptionsViewModel.playlistBatchState.collectAsStateWithLifecycle()
+    val collectionVersion by KalinCollectionStore.version.collectAsStateWithLifecycle()
     val hasCurrentSong by remember {
         derivedStateOf { playerStableState.currentSong != null }
     }
@@ -205,6 +221,19 @@ fun PlaylistDetailScreen(
     val cloudSongsInPlaylist = remember(songsInPlaylist) {
         CloudOfflineRepository.downloadCandidates(songsInPlaylist)
     }
+    val youtubeSongsInPlaylist = remember(songsInPlaylist) {
+        songsInPlaylist.filter { kalinOptionsViewModel.isYouTubeSong(it) }
+    }
+    val pendingYouTubeDownloadCount = remember(youtubeSongsInPlaylist, collectionVersion, playlistBatchState.completedCount) {
+        youtubeSongsInPlaylist.count { !kalinOptionsViewModel.isSongDownloadedOffline(it) }
+    }
+    val hasDownloadableOnlineSongs = youtubeSongsInPlaylist.isNotEmpty() || cloudSongsInPlaylist.isNotEmpty()
+    val isDownloadingThisPlaylist = playlistBatchState.isRunning && playlistBatchState.playlistId == playlistId
+    val isShowingBannerForThisPlaylist = playlistBatchState.playlistId == playlistId &&
+        (playlistBatchState.isRunning || !playlistBatchState.finishedMessage.isNullOrBlank())
+    val isPlaylistFullyDownloaded = youtubeSongsInPlaylist.isNotEmpty() &&
+        pendingYouTubeDownloadCount == 0 &&
+        cloudSongsInPlaylist.isEmpty()
 
     LaunchedEffect(playlistId) {
         playlistViewModel.loadPlaylistDetails(playlistId)
@@ -690,6 +719,183 @@ fun PlaylistDetailScreen(
                     }
                 }
 
+                // Full Playlist Download Bar (AQUA NOVA Glass pill + live batch progress)
+                if (songsInPlaylist.isNotEmpty() && (hasDownloadableOnlineSongs || isShowingBannerForThisPlaylist)) {
+                    val downloadShape = RoundedCornerShape(16.dp)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp)
+                            .padding(bottom = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (isShowingBannerForThisPlaylist) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(downloadShape)
+                                    .background(KalinGlassColors.MidnightLyricsBase.copy(alpha = 0.66f))
+                                    .kalinFrostedGrainOverlay(enabled = true, alpha = 0.22f)
+                                    .border(
+                                        width = 1.dp,
+                                        color = KalinGlassColors.AquaCyan.copy(alpha = 0.45f),
+                                        shape = downloadShape
+                                    )
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Row(
+                                        modifier = Modifier.weight(1f),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        if (playlistBatchState.isRunning) {
+                                            CircularProgressIndicator(
+                                                modifier = Modifier.size(16.dp),
+                                                strokeWidth = 2.dp,
+                                                color = KalinGlassColors.AquaCyan
+                                            )
+                                        } else {
+                                            Icon(
+                                                imageVector = Icons.Rounded.CheckCircle,
+                                                contentDescription = null,
+                                                tint = KalinGlassColors.AquaCyan,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = if (playlistBatchState.isRunning) {
+                                                    "Descargando ${playlistBatchState.processedCount}/${playlistBatchState.totalCount}"
+                                                } else {
+                                                    playlistBatchState.finishedMessage.orEmpty()
+                                                },
+                                                color = KalinGlassColors.PearlText,
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            if (playlistBatchState.isRunning && playlistBatchState.currentSongTitle.isNotBlank()) {
+                                                Text(
+                                                    text = playlistBatchState.currentSongTitle,
+                                                    color = KalinGlassColors.LavenderMuted,
+                                                    fontSize = 11.5.sp,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
+                                    }
+                                    if (playlistBatchState.isRunning) {
+                                        TextButton(
+                                            onClick = { kalinOptionsViewModel.cancelPlaylistDownload() },
+                                            modifier = Modifier
+                                                .minimumInteractiveComponentSize()
+                                                .testTag("playlist_download_cancel_button")
+                                        ) {
+                                            Text(
+                                                text = "Cancelar",
+                                                color = KalinGlassColors.AquaCyan,
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                    } else {
+                                        IconButton(
+                                            onClick = { kalinOptionsViewModel.clearPlaylistBatchMessage() },
+                                            modifier = Modifier.testTag("playlist_download_dismiss_button")
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Close,
+                                                contentDescription = "Cerrar aviso",
+                                                tint = KalinGlassColors.LavenderMuted,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                                if (playlistBatchState.isRunning) {
+                                    LinearProgressIndicator(
+                                        progress = { playlistBatchState.overallProgress },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(4.dp)
+                                            .clip(CircleShape),
+                                        color = KalinGlassColors.AquaCyan,
+                                        trackColor = Color.White.copy(alpha = 0.14f)
+                                    )
+                                }
+                            }
+                        } else {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .minimumInteractiveComponentSize()
+                                    .clip(downloadShape)
+                                    .background(
+                                        if (isPlaylistFullyDownloaded) {
+                                            KalinGlassColors.AquaCyan.copy(alpha = 0.14f)
+                                        } else {
+                                            KalinGlassColors.MidnightLyricsBase.copy(alpha = 0.56f)
+                                        }
+                                    )
+                                    .kalinFrostedGrainOverlay(enabled = true, alpha = 0.20f)
+                                    .border(
+                                        width = 1.dp,
+                                        color = if (isPlaylistFullyDownloaded) {
+                                            KalinGlassColors.AquaCyan.copy(alpha = 0.48f)
+                                        } else {
+                                            Color.White.copy(alpha = 0.22f)
+                                        },
+                                        shape = downloadShape
+                                    )
+                                    .clickable(enabled = !isDownloadingThisPlaylist) {
+                                        kalinOptionsViewModel.downloadPlaylist(
+                                            playlistId = playlistId,
+                                            playlistName = currentPlaylist.name,
+                                            songs = localReorderableSongs
+                                        )
+                                    }
+                                    .padding(horizontal = 14.dp, vertical = 12.dp)
+                                    .testTag("playlist_download_all_button"),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    imageVector = if (isPlaylistFullyDownloaded) Icons.Rounded.CheckCircle else Icons.Rounded.Download,
+                                    contentDescription = if (isPlaylistFullyDownloaded) "Playlist descargada" else "Descargar playlist completa",
+                                    tint = KalinGlassColors.AquaCyan,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = when {
+                                        isPlaylistFullyDownloaded -> "Playlist descargada (${youtubeSongsInPlaylist.size})"
+                                        pendingYouTubeDownloadCount > 0 && cloudSongsInPlaylist.isNotEmpty() ->
+                                            "Descargar playlist completa (${pendingYouTubeDownloadCount + cloudSongsInPlaylist.size})"
+                                        pendingYouTubeDownloadCount > 0 ->
+                                            "Descargar playlist completa ($pendingYouTubeDownloadCount)"
+                                        else ->
+                                            "Descargar playlist completa (${cloudSongsInPlaylist.size})"
+                                    },
+                                    color = KalinGlassColors.PearlText,
+                                    fontFamily = RoundedSans,
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+
                 if (localReorderableSongs.isEmpty()) {
                     Box(Modifier
                         .fillMaxSize()
@@ -914,21 +1120,27 @@ fun PlaylistDetailScreen(
                         navController.navigateSafely(Screen.EditTransition.createRoute(playlistId))
                     }
                 )
-                if (cloudSongsInPlaylist.isNotEmpty()) {
+                if (hasDownloadableOnlineSongs) {
                     PlaylistActionItem(
-                        icon = rememberVectorPainter(Icons.Rounded.CloudDownload),
-                        label = downloadPlaylistLabel,
+                        icon = rememberVectorPainter(
+                            if (isPlaylistFullyDownloaded) Icons.Rounded.CheckCircle else Icons.Rounded.CloudDownload
+                        ),
+                        label = when {
+                            isDownloadingThisPlaylist -> "Cancelar descarga de playlist"
+                            isPlaylistFullyDownloaded -> "Playlist ya descargada"
+                            else -> "Descargar playlist completa"
+                        },
                         onClick = {
                             showPlaylistOptionsSheet = false
-                            cloudDownloadsViewModel.downloadSelected(cloudSongsInPlaylist)
-                            Toast.makeText(
-                                context,
-                                context.getString(
-                                    R.string.cloud_download_selected_started,
-                                    cloudSongsInPlaylist.size,
-                                ),
-                                Toast.LENGTH_SHORT,
-                            ).show()
+                            if (isDownloadingThisPlaylist) {
+                                kalinOptionsViewModel.cancelPlaylistDownload()
+                            } else {
+                                kalinOptionsViewModel.downloadPlaylist(
+                                    playlistId = playlistId,
+                                    playlistName = currentPlaylist?.name ?: fallbackPlaylistName,
+                                    songs = localReorderableSongs
+                                )
+                            }
                         },
                     )
                 }

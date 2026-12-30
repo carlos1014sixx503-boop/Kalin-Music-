@@ -40,6 +40,24 @@ object KalinCollectionStore {
     fun downloadsDir(context: Context): File =
         File(context.filesDir, DOWNLOADS_DIR_NAME).apply { mkdirs() }
 
+    /**
+     * Returns the already-downloaded offline audio file for a YouTube [videoId], or null.
+     * Lets playback bypass the network completely when a track/playlist has been downloaded.
+     */
+    fun findDownloadedAudioFile(context: Context, videoId: String): File? {
+        if (videoId.isBlank()) return null
+        val dir = File(context.filesDir, DOWNLOADS_DIR_NAME)
+        if (!dir.isDirectory) return null
+        val prefix = "$videoId."
+        return dir.listFiles()?.firstOrNull { file ->
+            file.isFile &&
+                file.name.startsWith(prefix) &&
+                !file.name.endsWith(".part") &&
+                !file.name.endsWith(".json") &&
+                file.length() > 0L
+        }
+    }
+
     fun saveDownloadMetadata(
         context: Context,
         videoId: String,

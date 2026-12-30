@@ -415,7 +415,7 @@ class DualPlayerEngine @Inject constructor(
         @Suppress("UnsafeOptInUsageError")
         override fun onSleepingForOffloadChanged(sleepingForOffload: Boolean) {
             if (!::playerA.isInitialized) return
-            val baseMode = wakeModeFor(playerA.currentMediaItem)
+            val baseMode = wakeModeForCurrentOrAdjacent()
             val desiredMode = if (sleepingForOffload && baseMode == C.WAKE_MODE_LOCAL) {
                 C.WAKE_MODE_NONE
             } else {
@@ -473,10 +473,13 @@ class DualPlayerEngine @Inject constructor(
                 preserveQueueSnapshotOnNextPlaylistChange
             ) {
                 preserveQueueSnapshotOnNextPlaylistChange = false
+                applyWakeModeForCurrentItem()
                 return
             }
             if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED || queueSnapshot.isEmpty()) {
                 refreshQueueSnapshotFromMaster(windowStartIndex = 0, usesWindowedQueue = false)
+                applyWakeModeForCurrentItem()
+                scheduleAdjacentPreResolution()
             }
         }
 
@@ -613,6 +616,15 @@ class DualPlayerEngine @Inject constructor(
     }
 
     /**
+     * Marks a user/lockscreen/Bluetooth skip synchronously before ExoPlayer loads the next item,
+     * keeping CPU & Wi-Fi awake so remote tracks never stall in Doze.
+     */
+    fun notifySkipInitiated() {
+        lastMediaItemTransitionAtMs = SystemClock.elapsedRealtime()
+        applyWakeModeForCurrentItem()
+    }
+
+    /**
      * Pre-resolves both cloud proxy URIs (Navidrome/Jellyfin) AND YouTube stream URLs (`youtube://`)
      * for adjacent queue tracks on Dispatchers.IO so skipping tracks — especially with the phone
      * locked under Doze — hits the warm cache instantaneously instead of stalling cold.
@@ -624,7 +636,7 @@ class DualPlayerEngine @Inject constructor(
         if (currentIndex == C.INDEX_UNSET) return
 
         val candidateUris = mutableListOf<Uri>()
-        val targetIndices = listOf(currentIndex + 1, currentIndex + 2, currentIndex - 1)
+        val targetIndices = listOf(currentIndex + 1, currentIndex - 1, currentIndex + 2)
         for (idx in targetIndices) {
             if (idx in 0 until playerA.mediaItemCount) {
                 playerA.getMediaItemAt(idx).localConfiguration?.uri?.let { uri ->
@@ -644,7 +656,12 @@ class DualPlayerEngine @Inject constructor(
                     if (scheme == "youtube") {
                         val videoId = com.unshoo.pixelmusic.data.youtube.YouTubeMusicRepository.extractVideoId(uriToResolve)
                         if (!videoId.isNullOrBlank()) {
-                            youTubeMusicRepository.warmUp(videoId)
+                            // Already downloaded offline? No network warm-up needed.
+                            val offlineCopy = com.unshoo.pixelmusic.data.kalin.KalinCollectionStore
+                                .findDownloadedAudioFile(context, videoId)
+                            if (offlineCopy == null) {
+                                youTubeMusicRepository.warmUp(videoId)
+                            }
                         }
                     } else if (scheme in CLOUD_PROXY_SCHEMES) {
                         resolveCloudUri(uriToResolve)
@@ -767,22 +784,36 @@ class DualPlayerEngine @Inject constructor(
         return scheme == null || scheme in LOCAL_MEDIA_SCHEMES
     }
 
-    private fun wakeModeFor(mediaItem: MediaItem?): Int {
-        val scheme = mediaItem?.localConfiguration?.uri?.scheme?.lowercase()
-        return if (scheme != null && scheme in REMOTE_MEDIA_SCHEMES) {
-            C.WAKE_MODE_NETWORK
-        } else {
-            C.WAKE_MODE_LOCAL
+    private fun isRemoteMedia(mediaItem: MediaItem?): Boolean {
+        val scheme = mediaItem?.localConfiguration?.uri?.scheme?.lowercase() ?: return false
+        return scheme in REMOTE_MEDIA_SCHEMES
+    }
+
+    private fun wakeModeForCurrentOrAdjacent(): Int {
+        if (!::playerA.isInitialized) return C.WAKE_MODE_LOCAL
+        if (isRemoteMedia(playerA.currentMediaItem)) return C.WAKE_MODE_NETWORK
+        val idx = playerA.currentMediaItemIndex
+        val count = playerA.mediaItemCount
+        if (idx != C.INDEX_UNSET && count > 0) {
+            val nextIdx = playerA.nextMediaItemIndex
+            if (nextIdx in 0 until count && isRemoteMedia(playerA.getMediaItemAt(nextIdx))) {
+                return C.WAKE_MODE_NETWORK
+            }
+            val prevIdx = playerA.previousMediaItemIndex
+            if (prevIdx in 0 until count && isRemoteMedia(playerA.getMediaItemAt(prevIdx))) {
+                return C.WAKE_MODE_NETWORK
+            }
         }
+        return C.WAKE_MODE_LOCAL
     }
 
     private var currentWakeMode: Int = C.WAKE_MODE_LOCAL
 
     private fun applyWakeModeForCurrentItem() {
         if (!::playerA.isInitialized) return
-        val mode = wakeModeFor(playerA.currentMediaItem)
+        val mode = wakeModeForCurrentOrAdjacent()
         if (currentWakeMode == mode) return
-        
+
         try {
             playerA.setWakeMode(mode)
             playerB?.setWakeMode(mode)
@@ -1122,7 +1153,12 @@ class DualPlayerEngine @Inject constructor(
         val routingDataSourceFactory = DataSource.Factory {
             com.unshoo.pixelmusic.data.youtube.RoutingMediaDataSource(
                 youtubeDataSource = youtubeDataSourceFactory.createDataSource(),
-                defaultDataSource = resolvingFactory.createDataSource()
+                defaultDataSource = resolvingFactory.createDataSource(),
+                offlineYouTubeFileResolver = { videoId ->
+                    com.unshoo.pixelmusic.data.kalin.KalinCollectionStore
+                        .findDownloadedAudioFile(context, videoId)
+                        ?.let { Uri.fromFile(it) }
+                }
             )
         }
         val extractorsFactory = DefaultExtractorsFactory()

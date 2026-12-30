@@ -865,7 +865,9 @@ fun FullPlayerContent(
                 title = song.title,
                 artist = song.displayArtist,
                 initialPositionMs = videoStartPositionMs,
-                resolveVideoStream = optionsViewModel::resolveYouTubeVideoStream,
+                resolveVideoCandidates = optionsViewModel::resolveYouTubeVideoCandidates,
+                onRememberWorkingStream = optionsViewModel::rememberWorkingYouTubeVideo,
+                onInvalidateCache = optionsViewModel::invalidateYouTubeVideoCache,
                 onExitToAudio = { exitPosMs, resumeAudio ->
                     showVideoSheet = false
                     if (exitPosMs > 0L) {

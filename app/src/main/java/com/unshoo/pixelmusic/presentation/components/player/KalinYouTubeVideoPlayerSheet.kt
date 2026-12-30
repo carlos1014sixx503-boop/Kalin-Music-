@@ -77,6 +77,7 @@ import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.unshoo.pixelmusic.data.youtube.YouTubeOkHttpDownloader
+import com.unshoo.pixelmusic.data.youtube.YouTubeVideoResolution
 import com.unshoo.pixelmusic.data.youtube.YouTubeVideoStream
 import com.unshoo.pixelmusic.ui.theme.KalinDisplayFontFamily
 import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
@@ -84,6 +85,7 @@ import com.unshoo.pixelmusic.ui.theme.KalinLiquidBackdrop
 import com.unshoo.pixelmusic.ui.theme.kalinFrostedGrainOverlay
 import com.unshoo.pixelmusic.ui.theme.kalinGlassBorderBrush
 import kotlinx.coroutines.delay
+import timber.log.Timber
 
 /**
  * Compact, prominent segmented pill letting the user switch anytime between
@@ -189,10 +191,8 @@ private fun ModeSegmentChip(
 }
 
 /**
- * Isolated on-demand Video Player overlay for YouTube tracks.
- *
- * Uses a standalone local [ExoPlayer] released immediately upon exit so it NEVER interferes
- * with the main background audio engine, lockscreen controls, lyrics sync, downloads, or radio.
+ * Isolated on-demand Video Player overlay for YouTube tracks with automatic multi-client
+ * candidate failover, HTTP-Range-verified stream loading, and exact error diagnostics.
  */
 @OptIn(UnstableApi::class)
 @Composable
@@ -201,22 +201,34 @@ fun KalinYouTubeVideoPlayerSheet(
     title: String,
     artist: String,
     initialPositionMs: Long,
-    resolveVideoStream: suspend (String) -> YouTubeVideoStream?,
+    resolveVideoCandidates: suspend (videoId: String, forceRefresh: Boolean) -> YouTubeVideoResolution,
+    onRememberWorkingStream: (videoId: String, stream: YouTubeVideoStream) -> Unit,
+    onInvalidateCache: (videoId: String) -> Unit,
     onExitToAudio: (positionMs: Long, resumeAudio: Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val latestExitToAudio = rememberUpdatedState(onExitToAudio)
+    val latestRememberWorking = rememberUpdatedState(onRememberWorkingStream)
+    val latestInvalidateCache = rememberUpdatedState(onInvalidateCache)
 
     var isLoading by remember(videoId) { mutableStateOf(true) }
+    var loadingMessage by remember(videoId) { mutableStateOf("Buscando video...") }
     var errorMessage by remember(videoId) { mutableStateOf<String?>(null) }
     var retryCounter by remember(videoId) { mutableIntStateOf(0) }
-    var videoStream by remember(videoId) { mutableStateOf<YouTubeVideoStream?>(null) }
+    var candidates by remember(videoId) { mutableStateOf<List<YouTubeVideoStream>>(emptyList()) }
+    var candidateIndex by remember(videoId) { mutableIntStateOf(0) }
     var isExpandedView by remember { mutableStateOf(false) }
 
+    val activeStream = candidates.getOrNull(candidateIndex)
+    val latestVideoId = rememberUpdatedState(videoId)
+    val latestCandidates = rememberUpdatedState(candidates)
+    val latestCandidateIndex = rememberUpdatedState(candidateIndex)
+    val latestActiveStream = rememberUpdatedState(activeStream)
     val latestPositionRef = remember(videoId) { mutableLongStateOf(initialPositionMs.coerceAtLeast(0L)) }
     val wasPlayingRef = remember(videoId) { mutableStateOf(true) }
+    val lastPlaybackErrorRef = remember(videoId) { mutableStateOf<String?>(null) }
 
     // Create an isolated ExoPlayer strictly for this modal lifecycle
     val localVideoPlayer = remember(context) {
@@ -231,18 +243,38 @@ fun KalinYouTubeVideoPlayerSheet(
             .build()
     }
 
-    // Track playback errors & position cleanly
+    // Track playback errors with automatic failover to the next candidate stream
     DisposableEffect(localVideoPlayer) {
         val listener = object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
-                errorMessage = "No se pudo reproducir el video en este momento."
-                isLoading = false
+                val curIdx = latestCandidateIndex.value
+                val curList = latestCandidates.value
+                val curStream = latestActiveStream.value
+                val curVideoId = latestVideoId.value
+                val reason = error.cause?.message?.take(64)
+                    ?: error.errorCodeName
+                Timber.w(error, "KalinVideoPlayer error on candidate #%d (%s): %s", curIdx, curStream?.clientName, reason)
+                lastPlaybackErrorRef.value = reason
+
+                if (curIdx + 1 < curList.size) {
+                    loadingMessage = "Probando alternativa (${curIdx + 2}/${curList.size})..."
+                    isLoading = true
+                    errorMessage = null
+                    candidateIndex = curIdx + 1
+                } else {
+                    latestInvalidateCache.value(curVideoId)
+                    val detail = curStream?.clientName?.takeIf { it.isNotBlank() }?.let { "$it · $reason" } ?: reason
+                    errorMessage = "No se pudo reproducir el video ($detail)."
+                    isLoading = false
+                }
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_READY) {
                     isLoading = false
                     errorMessage = null
+                    lastPlaybackErrorRef.value = null
+                    latestActiveStream.value?.let { latestRememberWorking.value(latestVideoId.value, it) }
                 } else if (playbackState == Player.STATE_ENDED) {
                     latestPositionRef.longValue = localVideoPlayer.duration.coerceAtLeast(0L)
                     wasPlayingRef.value = false
@@ -287,40 +319,66 @@ fun KalinYouTubeVideoPlayerSheet(
         }
     }
 
-    // Resolve and prepare stream
+    // Step 1: Fetch verified candidate list (forces fresh extraction on manual retry)
     LaunchedEffect(videoId, retryCounter) {
         isLoading = true
+        loadingMessage = if (retryCounter > 0) "Buscando nuevos enlaces..." else "Buscando video..."
         errorMessage = null
-        videoStream = null
+        candidates = emptyList()
+        candidateIndex = 0
+        lastPlaybackErrorRef.value = null
 
-        val resolved = resolveVideoStream(videoId)
-        if (resolved == null) {
+        val resolution = resolveVideoCandidates(videoId, retryCounter > 0)
+        if (resolution.streams.isEmpty()) {
             isLoading = false
-            errorMessage = "Este tema no tiene video disponible para reproducir aquí."
+            val cause = resolution.failureReason?.takeIf { it.isNotBlank() }
+            errorMessage = if (cause != null) {
+                "No se encontró un enlace reproducible ($cause)."
+            } else {
+                "Este tema no tiene video disponible para reproducir aquí."
+            }
             return@LaunchedEffect
         }
 
-        videoStream = resolved
+        candidates = resolution.streams
+        candidateIndex = 0
+    }
 
-        val videoSourceFactory = buildHttpDataSourceFactory(resolved.videoHeaders)
-        val mediaSource = if (resolved.isMuxed || resolved.audioUrl.isNullOrBlank()) {
-            ProgressiveMediaSource.Factory(videoSourceFactory)
-                .createMediaSource(MediaItem.fromUri(resolved.videoUrl))
+    // Step 2: Prepare the currently selected candidate inside ExoPlayer
+    LaunchedEffect(videoId, candidates, candidateIndex) {
+        val stream = candidates.getOrNull(candidateIndex) ?: return@LaunchedEffect
+        isLoading = true
+        loadingMessage = "Cargando video ${stream.qualityLabel}..."
+        errorMessage = null
+
+        val videoItemBuilder = MediaItem.Builder().setUri(stream.videoUrl)
+        if (stream.videoMimeType.isNotBlank()) {
+            videoItemBuilder.setMimeType(stream.videoMimeType)
+        }
+        val videoSourceFactory = buildHttpDataSourceFactory(stream.videoHeaders)
+        val vSource = ProgressiveMediaSource.Factory(videoSourceFactory)
+            .createMediaSource(videoItemBuilder.build())
+
+        val mediaSource = if (stream.isMuxed || stream.audioUrl.isNullOrBlank()) {
+            vSource
         } else {
-            val audioSourceFactory = buildHttpDataSourceFactory(resolved.audioHeaders)
-            val vSource = ProgressiveMediaSource.Factory(videoSourceFactory)
-                .createMediaSource(MediaItem.fromUri(resolved.videoUrl))
+            val audioItemBuilder = MediaItem.Builder().setUri(stream.audioUrl)
+            if (stream.audioMimeType.isNotBlank()) {
+                audioItemBuilder.setMimeType(stream.audioMimeType)
+            }
+            val audioSourceFactory = buildHttpDataSourceFactory(stream.audioHeaders)
             val aSource = ProgressiveMediaSource.Factory(audioSourceFactory)
-                .createMediaSource(MediaItem.fromUri(resolved.audioUrl))
-            MergingMediaSource(true, vSource, aSource)
+                .createMediaSource(audioItemBuilder.build())
+            MergingMediaSource(vSource, aSource)
         }
 
-        localVideoPlayer.setMediaSource(mediaSource)
-        localVideoPlayer.prepare()
         val seekTarget = latestPositionRef.longValue.coerceAtLeast(0L)
         if (seekTarget > 1500L) {
-            localVideoPlayer.seekTo(seekTarget)
+            localVideoPlayer.setMediaSource(mediaSource, seekTarget)
+        } else {
+            localVideoPlayer.setMediaSource(mediaSource, true)
         }
+        localVideoPlayer.prepare()
         localVideoPlayer.playWhenReady = true
     }
 
@@ -361,7 +419,10 @@ fun KalinYouTubeVideoPlayerSheet(
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .padding(horizontal = if (isExpandedView) 0.dp else 16.dp, vertical = if (isExpandedView) 4.dp else 10.dp),
+                .padding(
+                    horizontal = if (isExpandedView) 0.dp else 16.dp,
+                    vertical = if (isExpandedView) 4.dp else 10.dp
+                ),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Top bar: Solo audio / Video toggle + Close
@@ -426,7 +487,7 @@ fun KalinYouTubeVideoPlayerSheet(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    videoStream?.qualityLabel?.takeIf { it.isNotBlank() }?.let { quality ->
+                    activeStream?.qualityLabel?.takeIf { it.isNotBlank() }?.let { quality ->
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = quality,
@@ -474,7 +535,7 @@ fun KalinYouTubeVideoPlayerSheet(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                if (videoStream != null && errorMessage == null) {
+                if (activeStream != null && errorMessage == null) {
                     AndroidView(
                         factory = { ctx ->
                             PlayerView(ctx).apply {
@@ -505,7 +566,7 @@ fun KalinYouTubeVideoPlayerSheet(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier
                             .clip(RoundedCornerShape(16.dp))
-                            .background(Color.Black.copy(alpha = 0.55f))
+                            .background(Color.Black.copy(alpha = 0.58f))
                             .padding(horizontal = 20.dp, vertical = 16.dp)
                     ) {
                         CircularProgressIndicator(
@@ -514,7 +575,7 @@ fun KalinYouTubeVideoPlayerSheet(
                             modifier = Modifier.size(32.dp)
                         )
                         Text(
-                            text = "Cargando video...",
+                            text = loadingMessage,
                             color = KalinGlassColors.PearlText,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium
@@ -531,7 +592,7 @@ fun KalinYouTubeVideoPlayerSheet(
                         Text(
                             text = errorMessage.orEmpty(),
                             color = KalinGlassColors.PearlText,
-                            fontSize = 13.5.sp,
+                            fontSize = 13.sp,
                             textAlign = TextAlign.Center
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -539,7 +600,10 @@ fun KalinYouTubeVideoPlayerSheet(
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
                                     .clip(RoundedCornerShape(50))
-                                    .clickable { retryCounter += 1 }
+                                    .clickable {
+                                        latestInvalidateCache.value(videoId)
+                                        retryCounter += 1
+                                    }
                                     .testTag("video_player_retry_button"),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -684,6 +748,6 @@ private fun buildHttpDataSourceFactory(headers: Map<String, String>): DefaultHtt
         .setUserAgent(userAgent)
         .setDefaultRequestProperties(extraHeaders)
         .setConnectTimeoutMs(15_000)
-        .setReadTimeoutMs(20_000)
+        .setReadTimeoutMs(25_000)
         .setAllowCrossProtocolRedirects(true)
 }

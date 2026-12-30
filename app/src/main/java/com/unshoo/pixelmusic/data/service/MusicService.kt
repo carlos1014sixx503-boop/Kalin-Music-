@@ -159,6 +159,7 @@ class MusicService : MediaSessionService() {
 
     private var remoteLoadWakeLock: PowerManager.WakeLock? = null
     private var remoteWifiLock: WifiManager.WifiLock? = null
+    private var remoteLockReleaseJob: Job? = null
 
     private fun isRemoteMediaItem(mediaItem: MediaItem?): Boolean {
         val scheme = mediaItem?.localConfiguration?.uri?.scheme?.lowercase() ?: return false
@@ -166,11 +167,24 @@ class MusicService : MediaSessionService() {
             scheme == "navidrome" || scheme == "jellyfin"
     }
 
+    private fun hasRemoteQueueContext(player: Player): Boolean {
+        if (isRemoteMediaItem(player.currentMediaItem)) return true
+        val count = player.mediaItemCount
+        if (count <= 0) return false
+        val nextIdx = player.nextMediaItemIndex
+        if (nextIdx in 0 until count && isRemoteMediaItem(player.getMediaItemAt(nextIdx))) return true
+        val prevIdx = player.previousMediaItemIndex
+        if (prevIdx in 0 until count && isRemoteMediaItem(player.getMediaItemAt(prevIdx))) return true
+        return false
+    }
+
     /**
      * Holds a short-lived PARTIAL_WAKE_LOCK + WifiLock while resolving or buffering a remote stream
      * so skipping songs with the screen locked never stalls in Doze until the app is opened.
      */
-    private fun acquireRemoteLoadLocks(timeoutMs: Long = 30_000L) {
+    private fun acquireRemoteLoadLocks(timeoutMs: Long = 45_000L) {
+        remoteLockReleaseJob?.cancel()
+        remoteLockReleaseJob = null
         try {
             val powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager
             if (powerManager != null) {
@@ -206,7 +220,21 @@ class MusicService : MediaSessionService() {
         }
     }
 
+    private fun scheduleRemoteLoadLockRelease(delayMs: Long = 5_000L) {
+        remoteLockReleaseJob?.cancel()
+        remoteLockReleaseJob = serviceScope.launch {
+            delay(delayMs)
+            val player = mediaSession?.player ?: engine.masterPlayer
+            if (player.playbackState == Player.STATE_BUFFERING && player.playWhenReady) {
+                return@launch
+            }
+            releaseRemoteLoadLocks()
+        }
+    }
+
     private fun releaseRemoteLoadLocks() {
+        remoteLockReleaseJob?.cancel()
+        remoteLockReleaseJob = null
         try {
             remoteLoadWakeLock?.let { if (it.isHeld) it.release() }
         } catch (_: Exception) {
@@ -362,7 +390,21 @@ class MusicService : MediaSessionService() {
     private fun wrapFadingPlayer(player: Player): Player {
         val fadingPlayer = com.unshoo.pixelmusic.data.service.player.FadingPlayer(
             innerPlayer = player,
-            scope = appScope
+            scope = appScope,
+            onSkipRequested = {
+                if (hasRemoteQueueContext(player)) {
+                    acquireRemoteLoadLocks()
+                }
+                engine.notifySkipInitiated()
+            },
+            onPlayRequested = {
+                if (hasRemoteQueueContext(player)) {
+                    acquireRemoteLoadLocks()
+                }
+                if (player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) {
+                    player.prepare()
+                }
+            }
         )
         return com.unshoo.pixelmusic.data.service.player.MappingPlayer(
             innerPlayer = fadingPlayer,
@@ -905,11 +947,10 @@ class MusicService : MediaSessionService() {
                     requestWidgetFullUpdate(force = true)
                 }
                 PlayerActions.NEXT -> {
-                    if (isRemoteMediaItem(player.currentMediaItem) ||
-                        (player.hasNextMediaItem() && isRemoteMediaItem(player.getMediaItemAt(player.nextMediaItemIndex)))
-                    ) {
+                    if (hasRemoteQueueContext(player)) {
                         acquireRemoteLoadLocks()
                     }
+                    engine.notifySkipInitiated()
                     player.seekToNext()
                     if (player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) {
                         player.prepare()
@@ -918,11 +959,10 @@ class MusicService : MediaSessionService() {
                     requestWidgetFullUpdate(force = true)
                 }
                 PlayerActions.PREVIOUS -> {
-                    if (isRemoteMediaItem(player.currentMediaItem) ||
-                        (player.hasPreviousMediaItem() && isRemoteMediaItem(player.getMediaItemAt(player.previousMediaItemIndex)))
-                    ) {
+                    if (hasRemoteQueueContext(player)) {
                         acquireRemoteLoadLocks()
                     }
+                    engine.notifySkipInitiated()
                     player.seekToPrevious()
                     if (player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) {
                         player.prepare()
@@ -989,7 +1029,8 @@ class MusicService : MediaSessionService() {
         }
         val startCommandResult = super.onStartCommand(intent, flags, startId)
         if (needsTemporaryForeground || startedTemporaryForegroundInOnCreate) {
-            if (mediaSession?.player?.hasForegroundPlaybackIntent() != true) {
+            val keepAliveForRemoteLoad = remoteLoadWakeLock?.isHeld == true
+            if (mediaSession?.player?.hasForegroundPlaybackIntent() != true && !keepAliveForRemoteLoad) {
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 clearTemporaryForegroundNotification()
                 if (needsTemporaryForeground) {
@@ -1150,7 +1191,9 @@ class MusicService : MediaSessionService() {
                 playWhenReady -> {
                     clearHeadsetReconnectResume()
                     val player = mediaSession?.player ?: engine.masterPlayer
-                    if (isRemoteMediaItem(player.currentMediaItem) && player.playbackState == Player.STATE_BUFFERING) {
+                    if (hasRemoteQueueContext(player) &&
+                        (player.playbackState == Player.STATE_BUFFERING || player.playbackState == Player.STATE_IDLE)
+                    ) {
                         acquireRemoteLoadLocks()
                     }
                 }
@@ -1183,13 +1226,29 @@ class MusicService : MediaSessionService() {
         override fun onPlaybackStateChanged(playbackState: Int) {
             Timber.tag(TAG).d("Playback state changed: $playbackState")
             val activePlayer = mediaSession?.player ?: engine.masterPlayer
-            if (playbackState == Player.STATE_BUFFERING && activePlayer.playWhenReady && isRemoteMediaItem(activePlayer.currentMediaItem)) {
-                acquireRemoteLoadLocks()
-            } else if (playbackState == Player.STATE_READY || playbackState == Player.STATE_ENDED || playbackState == Player.STATE_IDLE) {
-                releaseRemoteLoadLocks()
-            }
-            if (playbackState == Player.STATE_READY) {
-                consecutivePlaybackErrors = 0
+            when (playbackState) {
+                Player.STATE_BUFFERING -> {
+                    if (activePlayer.playWhenReady && hasRemoteQueueContext(activePlayer)) {
+                        acquireRemoteLoadLocks()
+                    }
+                }
+                Player.STATE_READY -> {
+                    consecutivePlaybackErrors = 0
+                    if (activePlayer.playWhenReady && hasRemoteQueueContext(activePlayer)) {
+                        // Keep CPU/Wi-Fi awake briefly so adjacent track pre-resolution completes before Doze.
+                        scheduleRemoteLoadLockRelease(delayMs = 5_000L)
+                    } else {
+                        releaseRemoteLoadLocks()
+                    }
+                }
+                Player.STATE_ENDED -> {
+                    releaseRemoteLoadLocks()
+                }
+                Player.STATE_IDLE -> {
+                    if (!activePlayer.playWhenReady) {
+                        releaseRemoteLoadLocks()
+                    }
+                }
             }
             if (playbackState == Player.STATE_ENDED) {
                 listeningStatsTracker.finalizeCurrentSession()
@@ -1284,9 +1343,9 @@ class MusicService : MediaSessionService() {
             playbackTimerController.handleMediaItemTransition(mediaItem, reason)
             replayGainProcessor.apply(mediaSession?.player?.currentMediaItem)
             val player = engine.masterPlayer
-            if (isRemoteMediaItem(mediaItem) && player.playWhenReady) {
+            if (hasRemoteQueueContext(player) && player.playWhenReady) {
                 acquireRemoteLoadLocks()
-                if (player.playbackState == Player.STATE_IDLE) {
+                if (player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) {
                     player.prepare()
                 }
             }

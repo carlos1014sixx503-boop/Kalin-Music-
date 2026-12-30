@@ -239,8 +239,8 @@ class YouTubeStreamDataSource(
     }
 
     companion object {
-        private const val CONNECT_TIMEOUT_MS = 10_000
-        private const val READ_TIMEOUT_MS = 20_000
+        private const val CONNECT_TIMEOUT_MS = 5_500
+        private const val READ_TIMEOUT_MS = 11_000
         private const val BOT_BLOCK_BACKOFF_MS = 20_000L
         private const val GLOBAL_BOT_BLOCK_COOLDOWN_MS = 15_000L
 
@@ -275,13 +275,15 @@ class YouTubeStreamDataSource(
 }
 
 /**
- * Lightweight [DataSource] that sends `youtube://` URIs directly to [YouTubeStreamDataSource]
- * and delegates all other schemes to ExoPlayer's existing resolving/default data source.
+ * Lightweight [DataSource] that plays already-downloaded YouTube tracks straight from local disk,
+ * sends remaining `youtube://` URIs directly to [YouTubeStreamDataSource], and delegates all other
+ * schemes to ExoPlayer's existing resolving/default data source.
  */
 @UnstableApi
 internal class RoutingMediaDataSource(
     private val youtubeDataSource: DataSource,
-    private val defaultDataSource: DataSource
+    private val defaultDataSource: DataSource,
+    private val offlineYouTubeFileResolver: ((String) -> Uri?)? = null
 ) : DataSource {
 
     private var activeDelegate: DataSource? = null
@@ -292,13 +294,24 @@ internal class RoutingMediaDataSource(
     }
 
     override fun open(dataSpec: DataSpec): Long {
-        val target = if (dataSpec.uri.scheme.equals(YouTubeMusicRepository.URI_SCHEME, ignoreCase = true)) {
-            youtubeDataSource
-        } else {
-            defaultDataSource
+        val uri = dataSpec.uri
+        if (uri.scheme.equals(YouTubeMusicRepository.URI_SCHEME, ignoreCase = true)) {
+            val videoId = YouTubeMusicRepository.extractVideoId(uri)
+            val localOfflineUri = if (!videoId.isNullOrBlank()) {
+                offlineYouTubeFileResolver?.invoke(videoId)
+            } else {
+                null
+            }
+            if (localOfflineUri != null) {
+                Timber.d("RoutingMediaDataSource: Playing downloaded offline copy for %s", videoId)
+                activeDelegate = defaultDataSource
+                return defaultDataSource.open(dataSpec.buildUpon().setUri(localOfflineUri).build())
+            }
+            activeDelegate = youtubeDataSource
+            return youtubeDataSource.open(dataSpec)
         }
-        activeDelegate = target
-        return target.open(dataSpec)
+        activeDelegate = defaultDataSource
+        return defaultDataSource.open(dataSpec)
     }
 
     override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
