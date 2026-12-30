@@ -97,6 +97,12 @@
     <string name="shortcut_shuffle_long">Reproducir todas las canciones en orden aleatorio</string>
     <string name="shortcut_playlist_short">Lista</string>
     <string name="shortcut_playlist_long">Última lista reproducida</string>
+    <string name="shortcut_favorites_short">Favoritos</string>
+    <string name="shortcut_favorites_long">Abrir canciones favoritas</string>
+    <string name="shortcut_downloads_short">Descargadas</string>
+    <string name="shortcut_downloads_long">Abrir música descargada offline</string>
+    <string name="shortcut_search_short">Buscar</string>
+    <string name="shortcut_search_long">Buscar canciones o artistas</string>
 
     <!-- Quick Settings Tiles -->
     <string name="tile_shuffle_all">Reproducción aleatoria</string>

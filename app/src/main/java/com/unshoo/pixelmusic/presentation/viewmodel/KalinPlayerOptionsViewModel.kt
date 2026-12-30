@@ -13,9 +13,17 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import coil.annotation.ExperimentalCoilApi
 import coil.imageLoader
+import com.unshoo.pixelmusic.data.kalin.KalinFunctionalPreferences
+import com.unshoo.pixelmusic.data.kalin.KalinPlaylistBackupManager
+import com.unshoo.pixelmusic.data.kalin.KalinStorageHelper
+import com.unshoo.pixelmusic.data.kalin.KalinStorageStats
+import com.unshoo.pixelmusic.data.model.LyricsSourcePreference
 import com.unshoo.pixelmusic.data.model.Song
 import com.unshoo.pixelmusic.data.offline.CloudOfflineRepository
 import com.unshoo.pixelmusic.data.offline.OfflineDownloadStatus
+import com.unshoo.pixelmusic.data.preferences.PlaylistPreferencesRepository
+import com.unshoo.pixelmusic.data.preferences.UserPreferencesRepository
+import com.unshoo.pixelmusic.data.repository.LyricsRepository
 import com.unshoo.pixelmusic.data.repository.MusicRepository
 import com.unshoo.pixelmusic.data.youtube.YouTubeMusicRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -37,9 +45,11 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
@@ -84,10 +94,26 @@ class KalinPlayerOptionsViewModel @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val youTubeMusicRepository: YouTubeMusicRepository,
     private val cloudOfflineRepository: CloudOfflineRepository,
-    private val musicRepository: MusicRepository
+    private val musicRepository: MusicRepository,
+    private val lyricsRepository: LyricsRepository,
+    private val userPreferencesRepository: UserPreferencesRepository,
+    private val playlistPreferencesRepository: PlaylistPreferencesRepository
 ) : ViewModel() {
 
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    val playbackSpeed: StateFlow<Float> = userPreferencesRepository.playbackSpeedFlow
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = 1.0f
+        )
+
+    private val _storageStats = MutableStateFlow(KalinStorageStats())
+    val storageStats: StateFlow<KalinStorageStats> = _storageStats.asStateFlow()
+
+    private val _isBusyBackup = MutableStateFlow(false)
+    val isBusyBackup: StateFlow<Boolean> = _isBusyBackup.asStateFlow()
 
     private val _dislikedSongIds = MutableStateFlow(loadDislikedIds())
     val dislikedSongIds: StateFlow<Set<String>> = _dislikedSongIds.asStateFlow()
@@ -96,6 +122,112 @@ class KalinPlayerOptionsViewModel @Inject constructor(
     val downloadStates: StateFlow<Map<String, KalinDownloadUiState>> = _downloadStates.asStateFlow()
 
     val playlistBatchState: StateFlow<PlaylistBatchDownloadState> = sharedPlaylistBatchState.asStateFlow()
+
+    init {
+        KalinFunctionalPreferences.init(context)
+        refreshStorageStats()
+    }
+
+    fun setPlaybackSpeed(speed: Float) {
+        viewModelScope.launch {
+            userPreferencesRepository.setPlaybackSpeed(speed.coerceIn(0.5f, 2.0f))
+        }
+    }
+
+    fun refreshStorageStats() {
+        viewModelScope.launch {
+            _storageStats.value = KalinStorageHelper.computeStats(context)
+        }
+    }
+
+    fun clearTempCache() {
+        viewModelScope.launch {
+            val freed = KalinStorageHelper.clearTempCache(context)
+            refreshStorageStats()
+            showToast("Caché liberada (${formatBytes(freed)})")
+        }
+    }
+
+    fun clearAllDownloads() {
+        viewModelScope.launch {
+            val freed = KalinStorageHelper.clearAllDownloads(context)
+            _downloadStates.value = emptyMap()
+            refreshStorageStats()
+            showToast("Descargas eliminadas (${formatBytes(freed)})")
+        }
+    }
+
+    fun exportBackup(uri: Uri) {
+        if (_isBusyBackup.value) return
+        _isBusyBackup.value = true
+        viewModelScope.launch {
+            val result = KalinPlaylistBackupManager.exportToUri(context, uri, playlistPreferencesRepository)
+            _isBusyBackup.value = false
+            result.onSuccess { count ->
+                showToast("Respaldo guardado ($count listas)")
+            }.onFailure { err ->
+                showToast("No se pudo guardar: ${err.localizedMessage ?: "error"}")
+            }
+        }
+    }
+
+    fun importBackup(uri: Uri) {
+        if (_isBusyBackup.value) return
+        _isBusyBackup.value = true
+        viewModelScope.launch {
+            val result = KalinPlaylistBackupManager.importFromUri(context, uri, playlistPreferencesRepository)
+            _isBusyBackup.value = false
+            result.onSuccess { summary ->
+                showToast(
+                    "Restaurado: ${summary.playlistsImported} listas · ${summary.favoritesRestored} favoritos"
+                )
+            }.onFailure { err ->
+                showToast("No se pudo restaurar: ${err.localizedMessage ?: "archivo inválido"}")
+            }
+        }
+    }
+
+    fun triggerWifiAutoDownloadsIfNeeded() {
+        if (!KalinFunctionalPreferences.hasWifiConnection(context)) return
+        val funcState = KalinFunctionalPreferences.state.value
+        if (funcState.autoDownloadPlaylistIds.isEmpty() && !funcState.autoDownloadFavoritesOnWifi) return
+        if (sharedPlaylistBatchState.value.isRunning) return
+
+        viewModelScope.launch(Dispatchers.IO) {
+            val ytSnapshots = com.unshoo.pixelmusic.data.kalin.KalinCollectionStore.getYouTubeSongSnapshots(context)
+            val favSnapshots = com.unshoo.pixelmusic.data.kalin.KalinCollectionStore.getFavoriteSnapshots(context)
+            val allPlaylists = playlistPreferencesRepository.userPlaylistsFlow.firstOrNull().orEmpty()
+            val queueSongs = mutableListOf<Song>()
+
+            if (funcState.autoDownloadFavoritesOnWifi) {
+                queueSongs += favSnapshots.values
+            }
+            allPlaylists
+                .filter { it.id in funcState.autoDownloadPlaylistIds }
+                .forEach { pl ->
+                    pl.songIds.forEach { id ->
+                        (ytSnapshots[id] ?: favSnapshots[id])?.let(queueSongs::add)
+                    }
+                }
+
+            val pending = queueSongs
+                .distinctBy { it.id }
+                .filter { song ->
+                    val vid = extractYouTubeVideoId(song) ?: return@filter false
+                    findYouTubeDownloadFile(vid)?.let { it.length() > 0L } != true
+                }
+
+            if (pending.isNotEmpty()) {
+                withContext(Dispatchers.Main.immediate) {
+                    downloadPlaylist(
+                        playlistId = "auto_wifi_sync",
+                        playlistName = "Auto-descarga Wi-Fi",
+                        songs = pending
+                    )
+                }
+            }
+        }
+    }
 
     private val _isLoadingRadio = MutableStateFlow(false)
     val isLoadingRadio: StateFlow<Boolean> = _isLoadingRadio.asStateFlow()
@@ -193,6 +325,10 @@ class KalinPlayerOptionsViewModel @Inject constructor(
             showToast("Esta canción ya está descargada (${formatBytes(currentState.sizeBytes)})")
             return
         }
+        if (!KalinFunctionalPreferences.canDownloadNow(context)) {
+            showToast("Solo Wi-Fi activo: conéctate a una red Wi-Fi o desactívalo en Ajustes")
+            return
+        }
 
         if (CloudOfflineRepository.isCloudSong(song)) {
             viewModelScope.launch {
@@ -256,6 +392,10 @@ class KalinPlayerOptionsViewModel @Inject constructor(
         }
         if (songs.isEmpty()) {
             showToast("La playlist está vacía")
+            return
+        }
+        if (!KalinFunctionalPreferences.canDownloadNow(context)) {
+            showToast("Solo Wi-Fi activo: conéctate a Wi-Fi para descargar esta playlist")
             return
         }
 
@@ -524,6 +664,21 @@ class KalinPlayerOptionsViewModel @Inject constructor(
                 audioFile = targetFile,
                 mimeType = stream.mimeType
             )
+            // Best-effort automatic synced lyrics caching for offline listening
+            if (KalinFunctionalPreferences.state.value.autoDownloadLyrics) {
+                batchDownloadScope.launch(Dispatchers.IO) {
+                    runCatching {
+                        lyricsRepository.getLyrics(
+                            song = song,
+                            sourcePreference = LyricsSourcePreference.API_FIRST,
+                            forceRefresh = false
+                        )
+                    }.onFailure { e ->
+                        Timber.d(e, "Auto-lyrics save skipped for %s", song.title)
+                    }
+                }
+            }
+            refreshStorageStats()
             targetFile
         } catch (e: Exception) {
             tempFile.delete()

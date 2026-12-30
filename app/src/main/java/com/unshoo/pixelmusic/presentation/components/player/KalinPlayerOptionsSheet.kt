@@ -47,6 +47,7 @@ import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material.icons.rounded.Tune
@@ -76,6 +77,7 @@ import com.unshoo.pixelmusic.presentation.viewmodel.KalinDownloadUiState
 import com.unshoo.pixelmusic.presentation.viewmodel.KalinPlayerOptionsViewModel
 import com.unshoo.pixelmusic.ui.theme.KalinDisplayFontFamily
 import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
+import com.unshoo.pixelmusic.ui.theme.kalinFrostedGlassPanel
 
 /**
  * Floating Liquid Glass options menu anchored to the top-right of the Full Player,
@@ -110,7 +112,10 @@ fun KalinPlayerOptionsMenuOverlay(
     onCopyLogClick: () -> Unit,
     onOpenLyricsClick: () -> Unit = {},
     isLiquidGlassNotificationEnabled: Boolean = false,
-    onToggleNotificationStyle: () -> Unit = {}
+    onToggleNotificationStyle: () -> Unit = {},
+    playbackSpeed: Float = 1.0f,
+    pitchFollowsSpeed: Boolean = false,
+    onSpeedClick: () -> Unit = {}
 ) {
     AnimatedVisibility(
         visible = visible,
@@ -123,7 +128,7 @@ fun KalinPlayerOptionsMenuOverlay(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFF020410).copy(alpha = 0.56f))
+                .background(Color.Black.copy(alpha = 0.24f))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -149,33 +154,12 @@ fun KalinPlayerOptionsMenuOverlay(
                 ) + fadeOut(tween(130))
             ) {
                 val panelShape = RoundedCornerShape(28.dp)
-                val panelBrush = Brush.verticalGradient(
-                    colors = listOf(
-                        KalinGlassColors.MidnightBlue.copy(alpha = 0.90f),
-                        Color(0xE8040C33),
-                        Color(0xEC16053A)
-                    )
-                )
-                val borderBrush = Brush.verticalGradient(
-                    colors = listOf(
-                        KalinGlassColors.AquaCyan.copy(alpha = 0.46f),
-                        Color(0xFFEAF6FF).copy(alpha = 0.14f),
-                        KalinGlassColors.NovaViolet.copy(alpha = 0.46f)
-                    )
-                )
 
                 Column(
                     modifier = Modifier
                         .widthIn(min = 276.dp, max = 324.dp)
-                        .shadow(
-                            elevation = 24.dp,
-                            shape = panelShape,
-                            ambientColor = KalinGlassColors.NeonPurple.copy(alpha = 0.35f),
-                            spotColor = KalinGlassColors.IceBlueGlint.copy(alpha = 0.35f)
-                        )
                         .clip(panelShape)
-                        .background(panelBrush)
-                        .border(width = 1.dp, brush = borderBrush, shape = panelShape)
+                        .kalinFrostedGlassPanel(cornerRadius = 28.dp)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
@@ -381,6 +365,25 @@ fun KalinPlayerOptionsMenuOverlay(
                         String.format(java.util.Locale.US, "%s%.1f s", sign, lyricsOffsetMs / 1000f)
                     } else null
 
+                    val speedLabel = buildString {
+                        append(String.format(java.util.Locale.US, "%.2fx", playbackSpeed).replace(".00x", ".0x"))
+                        if (pitchFollowsSpeed && kotlin.math.abs(playbackSpeed - 1.0f) > 0.01f) {
+                            append(if (playbackSpeed < 1.0f) " · Slowed" else " · Nightcore")
+                        }
+                    }
+
+                    MenuOptionRow(
+                        icon = Icons.Rounded.Speed,
+                        title = "Velocidad",
+                        subtitle = speedLabel,
+                        iconTint = if (kotlin.math.abs(playbackSpeed - 1.0f) > 0.01f) {
+                            KalinGlassColors.IceBlueGlint
+                        } else {
+                            KalinGlassColors.PearlText
+                        },
+                        tag = "option_playback_speed",
+                        onClick = onSpeedClick
+                    )
                     MenuOptionRow(
                         icon = Icons.Rounded.Bedtime,
                         title = "Temporizador",

@@ -55,6 +55,7 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.foundation.border
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -833,64 +834,119 @@ fun PlaylistDetailScreen(
                                 }
                             }
                         } else {
+                            val funcState by com.unshoo.pixelmusic.data.kalin.KalinFunctionalPreferences.state.collectAsStateWithLifecycle()
+                            val isAutoWifi = playlistId in funcState.autoDownloadPlaylistIds
+                            val ctx = LocalContext.current
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .minimumInteractiveComponentSize()
-                                    .clip(downloadShape)
-                                    .background(
-                                        if (isPlaylistFullyDownloaded) {
-                                            KalinGlassColors.AquaCyan.copy(alpha = 0.14f)
-                                        } else {
-                                            KalinGlassColors.MidnightLyricsBase.copy(alpha = 0.56f)
-                                        }
-                                    )
-                                    .kalinFrostedGrainOverlay(enabled = true, alpha = 0.20f)
-                                    .border(
-                                        width = 1.dp,
-                                        color = if (isPlaylistFullyDownloaded) {
-                                            KalinGlassColors.AquaCyan.copy(alpha = 0.48f)
-                                        } else {
-                                            Color.White.copy(alpha = 0.22f)
-                                        },
-                                        shape = downloadShape
-                                    )
-                                    .clickable(enabled = !isDownloadingThisPlaylist) {
-                                        kalinOptionsViewModel.downloadPlaylist(
-                                            playlistId = playlistId,
-                                            playlistName = currentPlaylist.name,
-                                            songs = localReorderableSongs
-                                        )
-                                    }
-                                    .padding(horizontal = 14.dp, vertical = 12.dp)
-                                    .testTag("playlist_download_all_button"),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(
-                                    imageVector = if (isPlaylistFullyDownloaded) Icons.Rounded.CheckCircle else Icons.Rounded.Download,
-                                    contentDescription = if (isPlaylistFullyDownloaded) "Playlist descargada" else "Descargar playlist completa",
-                                    tint = KalinGlassColors.AquaCyan,
-                                    modifier = Modifier.size(19.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = when {
-                                        isPlaylistFullyDownloaded -> "Playlist descargada (${youtubeSongsInPlaylist.size})"
-                                        pendingYouTubeDownloadCount > 0 && cloudSongsInPlaylist.isNotEmpty() ->
-                                            "Descargar playlist completa (${pendingYouTubeDownloadCount + cloudSongsInPlaylist.size})"
-                                        pendingYouTubeDownloadCount > 0 ->
-                                            "Descargar playlist completa ($pendingYouTubeDownloadCount)"
-                                        else ->
-                                            "Descargar playlist completa (${cloudSongsInPlaylist.size})"
-                                    },
-                                    color = KalinGlassColors.PearlText,
-                                    fontFamily = RoundedSans,
-                                    fontSize = 13.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                                Row(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .minimumInteractiveComponentSize()
+                                        .clip(downloadShape)
+                                        .background(
+                                            if (isPlaylistFullyDownloaded) {
+                                                KalinGlassColors.AquaCyan.copy(alpha = 0.14f)
+                                            } else {
+                                                KalinGlassColors.MidnightLyricsBase.copy(alpha = 0.56f)
+                                            }
+                                        )
+                                        .kalinFrostedGrainOverlay(enabled = true, alpha = 0.20f)
+                                        .border(
+                                            width = 1.dp,
+                                            color = if (isPlaylistFullyDownloaded) {
+                                                KalinGlassColors.AquaCyan.copy(alpha = 0.48f)
+                                            } else {
+                                                Color.White.copy(alpha = 0.22f)
+                                            },
+                                            shape = downloadShape
+                                        )
+                                        .clickable(enabled = !isDownloadingThisPlaylist) {
+                                            kalinOptionsViewModel.downloadPlaylist(
+                                                playlistId = playlistId,
+                                                playlistName = currentPlaylist.name,
+                                                songs = localReorderableSongs
+                                            )
+                                        }
+                                        .padding(horizontal = 12.dp, vertical = 12.dp)
+                                        .testTag("playlist_download_all_button"),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(
+                                        imageVector = if (isPlaylistFullyDownloaded) Icons.Rounded.CheckCircle else Icons.Rounded.Download,
+                                        contentDescription = if (isPlaylistFullyDownloaded) "Playlist descargada" else "Descargar playlist completa",
+                                        tint = KalinGlassColors.AquaCyan,
+                                        modifier = Modifier.size(19.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = when {
+                                            isPlaylistFullyDownloaded -> "Descargada (${youtubeSongsInPlaylist.size})"
+                                            pendingYouTubeDownloadCount > 0 && cloudSongsInPlaylist.isNotEmpty() ->
+                                                "Descargar (${pendingYouTubeDownloadCount + cloudSongsInPlaylist.size})"
+                                            pendingYouTubeDownloadCount > 0 ->
+                                                "Descargar ($pendingYouTubeDownloadCount)"
+                                            else ->
+                                                "Descargar (${cloudSongsInPlaylist.size})"
+                                        },
+                                        color = KalinGlassColors.PearlText,
+                                        fontFamily = RoundedSans,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .clip(downloadShape)
+                                        .background(
+                                            if (isAutoWifi) KalinGlassColors.AquaCyan.copy(alpha = 0.22f)
+                                            else Color.White.copy(alpha = 0.08f)
+                                        )
+                                        .border(
+                                            width = 1.dp,
+                                            color = if (isAutoWifi) KalinGlassColors.AquaCyan.copy(alpha = 0.70f)
+                                            else Color.White.copy(alpha = 0.20f),
+                                            shape = downloadShape
+                                        )
+                                        .clickable {
+                                            val next = !isAutoWifi
+                                            com.unshoo.pixelmusic.data.kalin.KalinFunctionalPreferences.setPlaylistAutoDownload(
+                                                ctx, playlistId, next
+                                            )
+                                            Toast.makeText(
+                                                ctx,
+                                                if (next) "Se auto-descargará al conectar Wi-Fi"
+                                                else "Auto-descarga Wi-Fi desactivada",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        }
+                                        .padding(horizontal = 12.dp, vertical = 12.dp)
+                                        .testTag("playlist_auto_wifi_button"),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Wifi,
+                                        contentDescription = "Auto-descargar en Wi-Fi",
+                                        tint = if (isAutoWifi) KalinGlassColors.AquaCyan else KalinGlassColors.LavenderMuted,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(5.dp))
+                                    Text(
+                                        text = if (isAutoWifi) "Auto" else "Wi-Fi",
+                                        color = if (isAutoWifi) KalinGlassColors.PearlText else KalinGlassColors.LavenderMuted,
+                                        fontFamily = RoundedSans,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1
+                                    )
+                                }
                             }
                         }
                     }

@@ -597,13 +597,13 @@ fun UnifiedPlayerSheetV2(
                                 }
                             }
                             .shadow(
-                                elevation = visualCardShadowElevation,
+                                elevation = if (currentSheetContentState == PlayerSheetState.COLLAPSED) 0.dp else visualCardShadowElevation,
                                 shape = sheetInteractionState.playerShadowShape,
                                 clip = false
                             )
                             .background(
                                 color = if (currentSheetContentState == PlayerSheetState.COLLAPSED) {
-                                    KalinGlassColors.GlassFillDock
+                                    Color.Transparent
                                 } else {
                                     KalinGlassColors.MidnightBase
                                 },

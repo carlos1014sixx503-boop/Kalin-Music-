@@ -192,6 +192,7 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var syncManager: SyncManager
     private val _pendingPlaylistNavigation = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    private val _pendingShortcutRoute = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
     private val _pendingShuffleAll = kotlinx.coroutines.flow.MutableStateFlow(false)
 
     private val requestAllFilesAccessLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { _ ->
@@ -205,6 +206,7 @@ class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalPermissionsApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         LogUtils.d(this, "onCreate")
+        com.unshoo.pixelmusic.data.kalin.KalinFunctionalPreferences.init(this)
         val splashScreen = installSplashScreen()
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(
@@ -429,6 +431,21 @@ class MainActivity : ComponentActivity() {
                 intent.action = null
             }
 
+            intent.action == MainActivityIntentContract.ACTION_OPEN_FAVORITES -> {
+                _pendingShortcutRoute.value = Screen.KalinCollection.createRoute("favorites")
+                intent.action = null
+            }
+
+            intent.action == MainActivityIntentContract.ACTION_OPEN_DOWNLOADS -> {
+                _pendingShortcutRoute.value = Screen.KalinCollection.createRoute("downloads")
+                intent.action = null
+            }
+
+            intent.action == MainActivityIntentContract.ACTION_OPEN_SEARCH -> {
+                _pendingShortcutRoute.value = Screen.Search.route
+                intent.action = null
+            }
+
             intent.getBooleanExtra("ACTION_SHOW_PLAYER", false) -> {
                 playerViewModel.showPlayer()
             }
@@ -582,6 +599,38 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        val pendingShortcutRoute by _pendingShortcutRoute.collectAsStateWithLifecycle()
+        LaunchedEffect(pendingShortcutRoute, isMediaControllerReady) {
+            val route = pendingShortcutRoute
+            if (route != null && isMediaControllerReady) {
+                var success = false
+                var attempts = 0
+                while (!success && attempts < 40) {
+                    try {
+                        success = navController.navigateSafely(route)
+                        if (success) {
+                            _pendingShortcutRoute.value = null
+                        } else {
+                            delay(100)
+                            attempts++
+                        }
+                    } catch (e: IllegalArgumentException) {
+                        delay(100)
+                        attempts++
+                    }
+                }
+            }
+        }
+
+        val kalinOptionsForSync: com.unshoo.pixelmusic.presentation.viewmodel.KalinPlayerOptionsViewModel =
+            androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+        LaunchedEffect(isMediaControllerReady) {
+            if (isMediaControllerReady) {
+                delay(2500)
+                kalinOptionsForSync.triggerWifiAutoDownloadsIfNeeded()
+            }
+        }
+
         var canShowLoadingIndicator by remember { mutableStateOf(false) }
         var loadingShownTimestamp by remember { mutableStateOf(0L) }
         val minimumDisplayDuration = 1500L
@@ -625,9 +674,9 @@ class MainActivity : ComponentActivity() {
     ) = traceSection("MainActivity.MainUI") {
         val commonNavItems = remember {
             persistentListOf(
-                BottomNavItem("Home", R.drawable.rounded_home_24, R.drawable.home_24_rounded_filled, Screen.Home),
-                BottomNavItem("Search", R.drawable.rounded_search_24, R.drawable.rounded_search_24, Screen.Search),
-                BottomNavItem("Library", R.drawable.rounded_library_music_24, R.drawable.round_library_music_24, Screen.Library)
+                BottomNavItem("Inicio", R.drawable.rounded_home_24, R.drawable.home_24_rounded_filled, Screen.Home),
+                BottomNavItem("Buscar", R.drawable.rounded_search_24, R.drawable.rounded_search_24, Screen.Search),
+                BottomNavItem("Biblioteca", R.drawable.rounded_library_music_24, R.drawable.round_library_music_24, Screen.Library)
             )
         }
         val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -810,6 +859,7 @@ class MainActivity : ComponentActivity() {
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight(),
+                containerColor = Color.Transparent,
                 bottomBar = {
                     if (!useNavigationRail && shouldRenderNavigationBar) {
                         val currentSongId by remember {
@@ -874,8 +924,8 @@ class MainActivity : ComponentActivity() {
                                             translationY = (componentHeightPx + shadowOverflowPx + bottomBarPaddingPx) * hideFraction
                                             alpha = 1f
                                         }
-                                        .height(navBarHeight.coerceAtLeast(66.dp))
-                                        .padding(horizontal = horizontalPadding.coerceAtLeast(18.dp))
+                                        .height(navBarHeight.coerceAtLeast(68.dp))
+                                        .padding(horizontal = horizontalPadding.coerceAtLeast(16.dp))
                                         .kalinSmokedDockCapsule(),
                                     shape = androidx.compose.foundation.shape.CircleShape,
                                     color = Color.Transparent,

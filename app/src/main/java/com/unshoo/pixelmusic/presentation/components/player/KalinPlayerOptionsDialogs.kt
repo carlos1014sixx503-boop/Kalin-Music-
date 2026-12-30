@@ -29,8 +29,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -39,10 +42,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import com.unshoo.pixelmusic.data.model.Song
 import com.unshoo.pixelmusic.presentation.components.LyricsSyncControls
 import com.unshoo.pixelmusic.presentation.components.SmartImage
@@ -50,9 +55,11 @@ import com.unshoo.pixelmusic.presentation.viewmodel.KalinDownloadUiState
 import com.unshoo.pixelmusic.presentation.viewmodel.KalinPlayerOptionsViewModel
 import com.unshoo.pixelmusic.ui.theme.KalinDisplayFontFamily
 import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
+import com.unshoo.pixelmusic.ui.theme.kalinFrostedGlassPanel
 import com.unshoo.pixelmusic.utils.AudioMetaUtils
 import com.unshoo.pixelmusic.utils.formatDuration
 import java.util.Locale
+import kotlin.math.abs
 
 /**
  * Dialog displaying full live metadata, format details, source, and cache/download status.
@@ -409,3 +416,143 @@ fun KalinRelatedTracksSheet(
         }
     }
 }
+
+/**
+ * Clear frosted glass dialog for adjusting playback speed (0.75x - 1.5x)
+ * with optional linked pitch for Slowed / Nightcore listening.
+ */
+@Composable
+fun KalinSpeedDialog(
+    currentSpeed: Float,
+    pitchFollowsSpeed: Boolean,
+    onSpeedSelected: (Float) -> Unit,
+    onPitchFollowsChange: (Boolean) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val presets = listOf(0.75f, 0.85f, 1.0f, 1.15f, 1.25f, 1.5f)
+    Dialog(onDismissRequest = onDismiss) {
+        val shape = RoundedCornerShape(28.dp)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .kalinFrostedGlassPanel(cornerRadius = 28.dp)
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Text(
+                text = "Velocidad de reproducción",
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontFamily = KalinDisplayFontFamily,
+                    fontWeight = FontWeight.Bold
+                ),
+                color = KalinGlassColors.PearlText
+            )
+
+            // 2 rows x 3 preset pills
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                presets.chunked(3).forEach { rowPresets ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        rowPresets.forEach { preset ->
+                            val selected = abs(currentSpeed - preset) < 0.02f
+                            val label = String.format(Locale.US, "%.2fx", preset).replace(".00x", ".0x")
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .minimumInteractiveComponentSize()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(
+                                        if (selected) Color.White.copy(alpha = 0.28f)
+                                        else Color.White.copy(alpha = 0.08f)
+                                    )
+                                    .border(
+                                        width = if (selected) 1.2.dp else 0.8.dp,
+                                        color = if (selected) Color.White.copy(alpha = 0.68f)
+                                        else Color.White.copy(alpha = 0.20f),
+                                        shape = RoundedCornerShape(14.dp)
+                                    )
+                                    .clickable { onSpeedSelected(preset) }
+                                    .padding(vertical = 12.dp)
+                                    .testTag("speed_preset_$label"),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = label,
+                                    color = KalinGlassColors.PearlText,
+                                    fontFamily = KalinDisplayFontFamily,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    fontSize = 13.5.sp
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .clickable { onPitchFollowsChange(!pitchFollowsSpeed) }
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Tono ligado (Slowed / Nightcore)",
+                        color = KalinGlassColors.PearlText,
+                        fontFamily = KalinDisplayFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.5.sp
+                    )
+                    Text(
+                        text = "Cambia el tono junto con la velocidad",
+                        color = KalinGlassColors.PearlText.copy(alpha = 0.72f),
+                        fontSize = 11.5.sp
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Switch(
+                    checked = pitchFollowsSpeed,
+                    onCheckedChange = onPitchFollowsChange,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = Color(0xFF04071D),
+                        checkedTrackColor = KalinGlassColors.IceBlueGlint
+                    ),
+                    modifier = Modifier.testTag("toggle_pitch_follows_speed")
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(
+                    onClick = {
+                        onSpeedSelected(1.0f)
+                        onPitchFollowsChange(false)
+                    }
+                ) {
+                    Text(
+                        text = "Restablecer",
+                        color = KalinGlassColors.PearlText.copy(alpha = 0.80f),
+                        fontFamily = KalinDisplayFontFamily
+                    )
+                }
+                TextButton(onClick = onDismiss) {
+                    Text(
+                        text = "Listo",
+                        color = KalinGlassColors.IceBlueGlint,
+                        fontFamily = KalinDisplayFontFamily,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    }
+}
+

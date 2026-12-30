@@ -66,116 +66,244 @@ fun rememberVortexPhase(durationMillis: Int = 5400): Float {
 }
 
 /**
- * Exact Reference Image 1: Smoked obsidian glass capsule dock with double rim,
- * curved silver-white top specular arc, cool ice-blue bottom rim, and internal glass sheen.
+ * Transparent frosted Liquid Glass stadium capsule matching the user's clear glass reference:
+ * lets background colors, album art, and gradients shine clearly through the glass with zero
+ * opaque black fill, subtle milky frosting, fine grain texture, and a crisp specular white rim.
  */
 fun Modifier.kalinSmokedDockCapsule(): Modifier = this.drawBehind {
     val w = size.width
     val h = size.height
-    val corner = CornerRadius(h / 2f, h / 2f)
+    val radius = h / 2f
+    val corner = CornerRadius(radius, radius)
 
-    // Soft outer ambient shadow + cool indigo rim bloom
-    drawRoundRect(
-        color = Color(0xFF000000).copy(alpha = 0.72f),
-        topLeft = Offset(-2.dp.toPx(), 4.dp.toPx()),
-        size = Size(w + 4.dp.toPx(), h + 4.dp.toPx()),
-        cornerRadius = CornerRadius(h / 2f + 2.dp.toPx(), h / 2f + 2.dp.toPx())
-    )
-    drawRoundRect(
-        brush = Brush.verticalGradient(
-            colors = listOf(
-                Color.White.copy(alpha = 0.14f),
-                KalinExactTokens.NeonViolet.copy(alpha = 0.08f),
-                KalinExactTokens.ElectricCyan.copy(alpha = 0.16f)
-            )
-        ),
-        topLeft = Offset(-2.dp.toPx(), -1.dp.toPx()),
-        size = Size(w + 4.dp.toPx(), h + 2.dp.toPx()),
-        cornerRadius = CornerRadius(h / 2f + 2.dp.toPx(), h / 2f + 2.dp.toPx()),
-        style = Stroke(width = 3.dp.toPx())
-    )
-
-    // Smoked obsidian glossy glass capsule fill
+    // Clear transparent frosted glass base (no opaque black under-rect!)
     drawRoundRect(
         brush = Brush.verticalGradient(
             colorStops = arrayOf(
-                0.0f to Color(0xFF1A172C).copy(alpha = 0.90f),
-                0.26f to Color(0xFF090714).copy(alpha = 0.92f),
-                0.70f to Color(0xFF04030A).copy(alpha = 0.95f),
-                1.0f to Color(0xFF11162B).copy(alpha = 0.92f)
+                0.0f to Color(0xFF32343A).copy(alpha = 0.28f),
+                0.30f to Color(0xFF1F2126).copy(alpha = 0.22f),
+                0.75f to Color(0xFF1C1E23).copy(alpha = 0.24f),
+                1.0f to Color(0xFF2B2D33).copy(alpha = 0.30f)
             )
         ),
         cornerRadius = corner
     )
 
-    // Subtle internal curved liquid-glass reflection bands
-    val topSheen = Path().apply {
-        moveTo(h * 0.42f, h * 0.14f)
-        quadraticTo(w * 0.50f, -h * 0.04f, w - h * 0.42f, h * 0.14f)
-    }
-    drawPath(
-        path = topSheen,
-        brush = Brush.horizontalGradient(
-            colorStops = arrayOf(
-                0.0f to Color.Transparent,
-                0.25f to Color.White.copy(alpha = 0.24f),
-                0.50f to KalinExactTokens.IceWhite.copy(alpha = 0.42f),
-                0.75f to Color.White.copy(alpha = 0.22f),
-                1.0f to Color.Transparent
-            )
-        ),
-        style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round)
-    )
-
-    // Secondary soft inner curved reflection band across lower edge
-    val bottomSheen = Path().apply {
-        moveTo(h * 0.48f, h * 0.87f)
-        quadraticTo(w * 0.50f, h * 1.01f, w - h * 0.48f, h * 0.87f)
-    }
-    drawPath(
-        path = bottomSheen,
-        brush = Brush.horizontalGradient(
-            colorStops = arrayOf(
-                0.0f to Color.Transparent,
-                0.32f to KalinExactTokens.ElectricCyan.copy(alpha = 0.22f),
-                0.50f to KalinExactTokens.IceWhite.copy(alpha = 0.28f),
-                0.68f to KalinExactTokens.ElectricCyan.copy(alpha = 0.22f),
-                1.0f to Color.Transparent
-            )
-        ),
-        style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round)
-    )
-
-    // Outer razor glass rim (bright silver-white top, cool blue-steel bottom)
+    // Delicate milky frosted-glass light veil (gives clear glass visibility without turning black)
     drawRoundRect(
         brush = Brush.verticalGradient(
             colorStops = arrayOf(
-                0.0f to KalinExactTokens.IceWhite.copy(alpha = 0.68f),
-                0.28f to Color(0xFF8B84A8).copy(alpha = 0.26f),
-                0.72f to Color(0xFF475569).copy(alpha = 0.30f),
-                1.0f to KalinExactTokens.ElectricCyan.copy(alpha = 0.52f)
+                0.0f to Color.White.copy(alpha = 0.16f),
+                0.28f to Color.White.copy(alpha = 0.06f),
+                0.72f to Color.White.copy(alpha = 0.04f),
+                1.0f to Color.White.copy(alpha = 0.10f)
             )
+        ),
+        cornerRadius = corner
+    )
+
+    // Subtle frosted micro-grain texture for tactile glass finish
+    drawRoundRect(
+        brush = KalinGrainTileCache.getBrush(),
+        cornerRadius = corner,
+        alpha = 0.20f
+    )
+
+    // Soft upper-left refraction highlight
+    drawRoundRect(
+        brush = Brush.radialGradient(
+            colors = listOf(
+                Color.White.copy(alpha = 0.14f),
+                Color.Transparent
+            ),
+            center = Offset(w * 0.16f, 0f),
+            radius = h * 1.45f
+        ),
+        cornerRadius = corner
+    )
+
+    // Crisp single 1dp translucent white specular glass rim
+    drawRoundRect(
+        brush = Brush.linearGradient(
+            colorStops = arrayOf(
+                0.0f to Color.White.copy(alpha = 0.46f),
+                0.26f to Color.White.copy(alpha = 0.20f),
+                0.55f to Color.White.copy(alpha = 0.10f),
+                0.82f to Color.White.copy(alpha = 0.20f),
+                1.0f to Color.White.copy(alpha = 0.36f)
+            ),
+            start = Offset(0f, 0f),
+            end = Offset(w, h)
         ),
         cornerRadius = corner,
-        style = Stroke(width = 1.35.dp.toPx())
-    )
-
-    // Inner recessed double-glass rim
-    val inset = 3.2.dp.toPx()
-    drawRoundRect(
-        brush = Brush.verticalGradient(
-            colors = listOf(
-                Color.White.copy(alpha = 0.16f),
-                Color.Transparent,
-                KalinExactTokens.ElectricCyan.copy(alpha = 0.14f)
-            )
-        ),
-        topLeft = Offset(inset, inset),
-        size = Size((w - inset * 2).coerceAtLeast(1f), (h - inset * 2).coerceAtLeast(1f)),
-        cornerRadius = CornerRadius((h - inset * 2) / 2f, (h - inset * 2) / 2f),
-        style = Stroke(width = 0.85.dp.toPx())
+        style = Stroke(width = 1.05.dp.toPx())
     )
 }
+
+/**
+ * Matching clear transparent frosted Liquid Glass stadium capsule for the floating Mini-Player,
+ * letting the background shine through with a soft translucent tint from the active album art.
+ */
+fun Modifier.kalinLiquidGlassMiniPlayerCapsule(ambientTint: Color): Modifier = this.drawBehind {
+    val w = size.width
+    val h = size.height
+    val radius = h / 2f
+    val corner = CornerRadius(radius, radius)
+
+    // Clear transparent frosted glass base (no opaque black under-rect!)
+    drawRoundRect(
+        brush = Brush.verticalGradient(
+            colorStops = arrayOf(
+                0.0f to Color(0xFF34363C).copy(alpha = 0.28f),
+                0.30f to Color(0xFF202227).copy(alpha = 0.22f),
+                0.76f to Color(0xFF1D1F24).copy(alpha = 0.24f),
+                1.0f to Color(0xFF2C2E34).copy(alpha = 0.30f)
+            )
+        ),
+        cornerRadius = corner
+    )
+
+    // Delicate milky frosted-glass light veil
+    drawRoundRect(
+        brush = Brush.verticalGradient(
+            colorStops = arrayOf(
+                0.0f to Color.White.copy(alpha = 0.16f),
+                0.30f to Color.White.copy(alpha = 0.06f),
+                0.74f to Color.White.copy(alpha = 0.04f),
+                1.0f to Color.White.copy(alpha = 0.10f)
+            )
+        ),
+        cornerRadius = corner
+    )
+
+    // Soft translucent artwork tint wash behind the left thumbnail
+    drawRoundRect(
+        brush = Brush.radialGradient(
+            colorStops = arrayOf(
+                0.0f to ambientTint.copy(alpha = 0.26f),
+                0.48f to ambientTint.copy(alpha = 0.11f),
+                1.0f to Color.Transparent
+            ),
+            center = Offset(h * 0.90f, h * 0.50f),
+            radius = h * 2.05f
+        ),
+        cornerRadius = corner
+    )
+
+    // Subtle frosted micro-grain texture
+    drawRoundRect(
+        brush = KalinGrainTileCache.getBrush(),
+        cornerRadius = corner,
+        alpha = 0.20f
+    )
+
+    // Soft upper-left refraction highlight
+    drawRoundRect(
+        brush = Brush.radialGradient(
+            colors = listOf(
+                Color.White.copy(alpha = 0.14f),
+                Color.Transparent
+            ),
+            center = Offset(w * 0.14f, 0f),
+            radius = h * 1.4f
+        ),
+        cornerRadius = corner
+    )
+
+    // Crisp single 1dp translucent white specular glass rim
+    drawRoundRect(
+        brush = Brush.linearGradient(
+            colorStops = arrayOf(
+                0.0f to Color.White.copy(alpha = 0.44f),
+                0.26f to Color.White.copy(alpha = 0.18f),
+                0.56f to Color.White.copy(alpha = 0.10f),
+                0.84f to Color.White.copy(alpha = 0.18f),
+                1.0f to Color.White.copy(alpha = 0.34f)
+            ),
+            start = Offset(0f, 0f),
+            end = Offset(w, h)
+        ),
+        cornerRadius = corner,
+        style = Stroke(width = 1.05.dp.toPx())
+    )
+}
+
+/**
+ * Reusable clear translucent frosted Liquid Glass rounded-rect panel matching the floating dock
+ * and mini-player so menus and dialogs share the exact transparent glass aesthetic.
+ */
+fun Modifier.kalinFrostedGlassPanel(
+    cornerRadius: Dp = 28.dp
+): Modifier = this.drawBehind {
+    val w = size.width
+    val h = size.height
+    val rPx = cornerRadius.toPx()
+    val corner = CornerRadius(rPx, rPx)
+
+    // Clear transparent frosted glass base (no opaque dark fill!)
+    drawRoundRect(
+        brush = Brush.verticalGradient(
+            colorStops = arrayOf(
+                0.0f to Color(0xFF34363E).copy(alpha = 0.30f),
+                0.35f to Color(0xFF1F2127).copy(alpha = 0.24f),
+                0.78f to Color(0xFF1B1D23).copy(alpha = 0.26f),
+                1.0f to Color(0xFF2B2D35).copy(alpha = 0.32f)
+            )
+        ),
+        cornerRadius = corner
+    )
+
+    // Delicate milky frosted-glass veil for crisp text readability on vibrant backgrounds
+    drawRoundRect(
+        brush = Brush.verticalGradient(
+            colorStops = arrayOf(
+                0.0f to Color.White.copy(alpha = 0.16f),
+                0.26f to Color.White.copy(alpha = 0.06f),
+                0.76f to Color.White.copy(alpha = 0.04f),
+                1.0f to Color.White.copy(alpha = 0.10f)
+            )
+        ),
+        cornerRadius = corner
+    )
+
+    // Subtle frosted micro-grain texture
+    drawRoundRect(
+        brush = KalinGrainTileCache.getBrush(),
+        cornerRadius = corner,
+        alpha = 0.20f
+    )
+
+    // Soft upper-left refraction highlight
+    drawRoundRect(
+        brush = Brush.radialGradient(
+            colors = listOf(
+                Color.White.copy(alpha = 0.14f),
+                Color.Transparent
+            ),
+            center = Offset(w * 0.18f, 0f),
+            radius = maxOf(w, h) * 0.72f
+        ),
+        cornerRadius = corner
+    )
+
+    // Crisp single 1dp translucent white specular glass rim
+    drawRoundRect(
+        brush = Brush.linearGradient(
+            colorStops = arrayOf(
+                0.0f to Color.White.copy(alpha = 0.46f),
+                0.28f to Color.White.copy(alpha = 0.20f),
+                0.56f to Color.White.copy(alpha = 0.10f),
+                0.82f to Color.White.copy(alpha = 0.20f),
+                1.0f to Color.White.copy(alpha = 0.36f)
+            ),
+            start = Offset(0f, 0f),
+            end = Offset(w, h)
+        ),
+        cornerRadius = corner,
+        style = Stroke(width = 1.05.dp.toPx())
+    )
+}
+
 
 /**
  * Exact Reference Image 1: Active bottom dock tab indicator — animated swirling neon magenta/violet

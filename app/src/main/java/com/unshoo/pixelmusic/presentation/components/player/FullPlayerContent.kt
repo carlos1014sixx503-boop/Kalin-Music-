@@ -278,9 +278,12 @@ fun FullPlayerContent(
     var showSongDetailsDialog by remember { mutableStateOf(false) }
     var showTimerOptionsSheet by remember { mutableStateOf(false) }
     var showLyricsOffsetDialog by remember { mutableStateOf(false) }
+    var showSpeedDialog by remember { mutableStateOf(false) }
     var relatedSheetState by remember { mutableStateOf<Pair<String, String>?>(null) }
     val bookmarksViewModel: AudioBookmarksViewModel = hiltViewModel()
     val optionsViewModel: KalinPlayerOptionsViewModel = hiltViewModel()
+    val playbackSpeed by optionsViewModel.playbackSpeed.collectAsStateWithLifecycle()
+    val kalinFunctionalState by com.unshoo.pixelmusic.data.kalin.KalinFunctionalPreferences.state.collectAsStateWithLifecycle()
     val playlistViewModel: PlaylistViewModel = hiltViewModel()
 
     val dislikedSongIds by optionsViewModel.dislikedSongIds.collectAsStateWithLifecycle()
@@ -1040,6 +1043,12 @@ fun FullPlayerContent(
                 if (next) "Notificación Liquid Glass activada"
                 else "Notificación estándar restaurada"
             )
+        },
+        playbackSpeed = playbackSpeed,
+        pitchFollowsSpeed = kalinFunctionalState.pitchFollowsSpeed,
+        onSpeedClick = {
+            showKalinOptionsMenu = false
+            showSpeedDialog = true
         }
     )
 
@@ -1090,6 +1099,18 @@ fun FullPlayerContent(
                 playerViewModel.setLyricsSyncOffset(song.id, offset)
             },
             onDismiss = { showLyricsOffsetDialog = false }
+        )
+    }
+
+    if (showSpeedDialog) {
+        KalinSpeedDialog(
+            currentSpeed = playbackSpeed,
+            pitchFollowsSpeed = kalinFunctionalState.pitchFollowsSpeed,
+            onSpeedSelected = { optionsViewModel.setPlaybackSpeed(it) },
+            onPitchFollowsChange = {
+                com.unshoo.pixelmusic.data.kalin.KalinFunctionalPreferences.setPitchFollowsSpeed(context, it)
+            },
+            onDismiss = { showSpeedDialog = false }
         )
     }
 

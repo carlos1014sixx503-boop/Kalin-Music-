@@ -664,8 +664,9 @@ class YouTubeMusicRepository @Inject constructor(
     suspend fun resolveAudioStreamCandidates(videoId: String): List<YouTubeAudioStream> =
         withContext(Dispatchers.IO) {
             if (videoId.isBlank()) return@withContext emptyList()
+            val maxBitrate = com.unshoo.pixelmusic.data.kalin.KalinFunctionalPreferences.currentMaxBitrateKbps()
             val cached = getCachedStreams(videoId)
-            if (cached.isNotEmpty()) return@withContext cached
+            if (cached.isNotEmpty()) return@withContext sortByPreferredQuality(cached, maxBitrate)
 
             val collected = LinkedHashMap<String, YouTubeAudioStream>()
             for (idx in 0 until extractionSourceCount) {
@@ -682,7 +683,7 @@ class YouTubeMusicRepository @Inject constructor(
             if (result.isNotEmpty()) {
                 streamCache[videoId] = CachedStreams(result, System.currentTimeMillis())
             }
-            result
+            sortByPreferredQuality(result, maxBitrate)
         }
 
     /**
@@ -999,6 +1000,21 @@ class YouTubeMusicRepository @Inject constructor(
         val preferredM4a = m4a.filter { it.bitrateKbps >= 96 }
         val lowerM4a = m4a.filter { it.bitrateKbps < 96 }
         return preferredM4a + webm + lowerM4a + other
+    }
+
+    private fun sortByPreferredQuality(
+        streams: List<YouTubeAudioStream>,
+        maxBitrateKbps: Int?
+    ): List<YouTubeAudioStream> {
+        if (streams.size <= 1 || maxBitrateKbps == null) return streams
+        val withinCap = streams
+            .filter { it.bitrateKbps in 1..maxBitrateKbps }
+            .sortedWith(
+                compareByDescending<YouTubeAudioStream> { it.mimeType == "audio/mp4" }
+                    .thenByDescending { it.bitrateKbps }
+            )
+        val remaining = streams.filterNot { it in withinCap }
+        return withinCap + remaining
     }
 
     private fun sortNewPipeAudioStreams(streams: List<AudioStream>): List<AudioStream> {

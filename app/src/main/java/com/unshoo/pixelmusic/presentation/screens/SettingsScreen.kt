@@ -286,6 +286,11 @@ fun SettingsScreen(
 
             item {
                 com.unshoo.pixelmusic.presentation.components.KalinVisualSettingsCard()
+                Spacer(modifier = Modifier.height(10.dp))
+            }
+
+            item {
+                com.unshoo.pixelmusic.presentation.components.KalinFunctionalSettingsCard()
                 Spacer(modifier = Modifier.height(4.dp))
             }
 

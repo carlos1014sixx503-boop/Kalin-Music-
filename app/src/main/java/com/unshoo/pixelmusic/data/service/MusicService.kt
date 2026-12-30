@@ -30,6 +30,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
@@ -627,10 +628,21 @@ class MusicService : MediaSessionService() {
             }
         }
 
+        com.unshoo.pixelmusic.data.kalin.KalinFunctionalPreferences.init(this)
+
         serviceScope.launch {
             userPreferencesRepository.playbackSpeedFlow.collect { speed ->
                 userPlaybackSpeed = speed
                 applyPlaybackSpeed(mediaSession?.player ?: engine.masterPlayer)
+            }
+        }
+
+        serviceScope.launch {
+            com.unshoo.pixelmusic.data.kalin.KalinFunctionalPreferences.state.collect { funcState ->
+                applyPlaybackSpeed(mediaSession?.player ?: engine.masterPlayer)
+                if (funcState.autoResumeBluetooth) {
+                    resumeOnHeadsetReconnectEnabled = true
+                }
             }
         }
 
@@ -1466,10 +1478,13 @@ class MusicService : MediaSessionService() {
         private var lastBotBlockToastElapsedMs: Long = 0L
     }
 
-    /** Applies the user's playback speed to [player], preserving pitch (time-stretch). */
+    /** Applies the user's playback speed to [player], optionally linking pitch for Slowed/Nightcore mode. */
     private fun applyPlaybackSpeed(player: Player) {
-        if (abs(player.playbackParameters.speed - userPlaybackSpeed) > 0.001f) {
-            player.setPlaybackSpeed(userPlaybackSpeed)
+        val pitchFollows = com.unshoo.pixelmusic.data.kalin.KalinFunctionalPreferences.state.value.pitchFollowsSpeed
+        val targetPitch = if (pitchFollows) userPlaybackSpeed else 1.0f
+        val current = player.playbackParameters
+        if (abs(current.speed - userPlaybackSpeed) > 0.001f || abs(current.pitch - targetPitch) > 0.001f) {
+            player.playbackParameters = PlaybackParameters(userPlaybackSpeed, targetPitch)
         }
     }
 
@@ -1494,12 +1509,14 @@ class MusicService : MediaSessionService() {
     }
 
     private fun maybeResumeAfterHeadsetReconnect() {
-        if (!resumeOnHeadsetReconnectEnabled || !shouldResumeAfterHeadsetReconnect) return
-
-        val elapsedSinceNoisyPause = SystemClock.elapsedRealtime() - lastNoisyPauseRealtimeMs
-        if (elapsedSinceNoisyPause > HEADSET_RECONNECT_RESUME_WINDOW_MS) {
-            clearHeadsetReconnectResume()
-            return
+        val alwaysResumeBluetooth = com.unshoo.pixelmusic.data.kalin.KalinFunctionalPreferences.state.value.autoResumeBluetooth
+        if (!alwaysResumeBluetooth) {
+            if (!resumeOnHeadsetReconnectEnabled || !shouldResumeAfterHeadsetReconnect) return
+            val elapsedSinceNoisyPause = SystemClock.elapsedRealtime() - lastNoisyPauseRealtimeMs
+            if (elapsedSinceNoisyPause > HEADSET_RECONNECT_RESUME_WINDOW_MS) {
+                clearHeadsetReconnectResume()
+                return
+            }
         }
 
         if (!hasReconnectableHeadsetOutput()) {
@@ -1517,7 +1534,7 @@ class MusicService : MediaSessionService() {
             return
         }
 
-        Timber.tag(TAG).d("Resuming playback after headset reconnect")
+        Timber.tag(TAG).d("Resuming playback after headset/Bluetooth connect (alwaysResume=%s)", alwaysResumeBluetooth)
         clearHeadsetReconnectResume()
         player.play()
     }

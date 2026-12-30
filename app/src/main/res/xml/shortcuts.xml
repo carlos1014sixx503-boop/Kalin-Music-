@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
         android:shortcutId="shuffle_all"
@@ -11,5 +11,38 @@
             android:targetPackage="com.unshoo.pixelmusic"
             android:targetClass="com.unshoo.pixelmusic.MainActivity" />
         <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="open_favorites"
+        android:enabled="true"
+        android:icon="@drawable/round_favorite_24"
+        android:shortcutShortLabel="@string/shortcut_favorites_short"
+        android:shortcutLongLabel="@string/shortcut_favorites_long">
+        <intent
+            android:action="com.unshoo.pixelmusic.ACTION_OPEN_FAVORITES"
+            android:targetPackage="com.unshoo.pixelmusic"
+            android:targetClass="com.unshoo.pixelmusic.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="open_downloads"
+        android:enabled="true"
+        android:icon="@drawable/rounded_library_music_24"
+        android:shortcutShortLabel="@string/shortcut_downloads_short"
+        android:shortcutLongLabel="@string/shortcut_downloads_long">
+        <intent
+            android:action="com.unshoo.pixelmusic.ACTION_OPEN_DOWNLOADS"
+            android:targetPackage="com.unshoo.pixelmusic"
+            android:targetClass="com.unshoo.pixelmusic.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="open_search"
+        android:enabled="true"
+        android:icon="@drawable/rounded_search_24"
+        android:shortcutShortLabel="@string/shortcut_search_short"
+        android:shortcutLongLabel="@string/shortcut_search_long">
+        <intent
+            android:action="com.unshoo.pixelmusic.ACTION_OPEN_SEARCH"
+            android:targetPackage="com.unshoo.pixelmusic"
+            android:targetClass="com.unshoo.pixelmusic.MainActivity" />
     </shortcut>
 </shortcuts>

@@ -35,8 +35,8 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-internal val NavBarContentHeight = 90.dp
-internal val NavBarCompactContentHeight = 64.dp
+internal val NavBarContentHeight = 70.dp
+internal val NavBarCompactContentHeight = 60.dp
 internal val NavBarContentHeightFullWidth = NavBarContentHeight
 private val MainScreenBottomGradientExtraHeight = MiniPlayerHeight + MiniPlayerBottomSpacer + 8.dp
 internal val MaxNavigationBarBottomInset = 96.dp
@@ -111,21 +111,21 @@ private fun PlayerInternalNavigationItemsRow(
             .padding(top = 0.dp, bottom = innerRowPadding, start = 12.dp, end = 12.dp)
     } else {
         modifier
-            .padding(start = 10.dp, end = 10.dp, bottom = innerRowPadding)
+            .padding(start = 4.dp, end = 4.dp, bottom = innerRowPadding)
             .fillMaxWidth()
     }
     Row(
         modifier = rowModifier,
-        horizontalArrangement = Arrangement.SpaceAround,
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         val scope = rememberCoroutineScope()
         var lastSearchTapTimestamp by remember { mutableStateOf(0L) }
         navItems.forEach { item ->
             val isSelected = currentRoute != null && currentRoute == item.screen.route
-            val selectedColor = KalinGlassColors.PearlText
-            val unselectedColor = KalinGlassColors.InactiveIcon.copy(alpha = 0.72f)
-            val indicatorColorFromTheme = KalinGlassColors.NeonOrchid
+            val selectedColor = androidx.compose.ui.graphics.Color.White
+            val unselectedColor = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.66f)
+            val indicatorColorFromTheme = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.16f)
 
             val iconPainterResId = if (isSelected && item.selectedIconResId != null && item.selectedIconResId != 0) {
                 item.selectedIconResId

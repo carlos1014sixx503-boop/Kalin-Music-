@@ -1,8 +1,8 @@
 package com.unshoo.pixelmusic.presentation.components.scoped
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -36,10 +35,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.layoutId
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -47,9 +45,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.unshoo.pixelmusic.ui.theme.KalinExactTokens
-import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
-import com.unshoo.pixelmusic.ui.theme.KalinVortexNavRing
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -64,45 +59,42 @@ fun RowScope.CustomNavigationBarItem(
     label: @Composable (() -> Unit)? = null,
     contentDescription: String? = null,
     alwaysShowLabel: Boolean = true,
-    selectedIconColor: Color = MaterialTheme.colorScheme.onSecondaryContainer,
-    unselectedIconColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-    selectedTextColor: Color = MaterialTheme.colorScheme.onSurface,
-    unselectedTextColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-    indicatorColor: Color = MaterialTheme.colorScheme.secondaryContainer,
+    selectedIconColor: Color = Color.White,
+    unselectedIconColor: Color = Color.White.copy(alpha = 0.68f),
+    selectedTextColor: Color = Color.White,
+    unselectedTextColor: Color = Color.White.copy(alpha = 0.68f),
+    indicatorColor: Color = Color.White.copy(alpha = 0.16f),
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
 ) {
     val iconColor by animateColorAsState(
-        targetValue = if (selected) KalinExactTokens.IceWhite else KalinExactTokens.CoolSilver.copy(alpha = 0.80f),
-        animationSpec = tween(durationMillis = 150),
+        targetValue = if (selected) Color.White else Color.White.copy(alpha = 0.66f),
+        animationSpec = tween(durationMillis = 160),
         label = "iconColor"
     )
 
     val textColor by animateColorAsState(
-        targetValue = if (selected) KalinExactTokens.IceWhite else KalinGlassColors.LavenderMuted,
-        animationSpec = tween(durationMillis = 150),
+        targetValue = if (selected) Color.White else Color.White.copy(alpha = 0.66f),
+        animationSpec = tween(durationMillis = 160),
         label = "textColor"
     )
 
-    val iconScale by animateFloatAsState(
-        targetValue = if (selected) 1.08f else 1f,
+    val contentScale by animateFloatAsState(
+        targetValue = if (selected) 1.03f else 1f,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMedium
         ),
-        label = "iconScale"
+        label = "navItemScale"
     )
 
     val showLabel = label != null && (alwaysShowLabel || selected)
-    val indicatorWidth = 64.dp
-    val indicatorHeight = 52.dp
-    val iconWidth = 48.dp
-    val iconHeight = 26.dp
-    val iconShape = RoundedCornerShape(12.dp)
 
-    Column(
+    Box(
         modifier = modifier
             .weight(1f)
             .fillMaxHeight()
+            .padding(vertical = 4.dp, horizontal = 3.dp)
+            .clip(CircleShape)
             .clickable(
                 onClick = onClick,
                 enabled = enabled,
@@ -111,73 +103,85 @@ fun RowScope.CustomNavigationBarItem(
                 indication = null
             )
             .semantics {
-                 if (contentDescription != null) {
-                     this.contentDescription = contentDescription
-                 }
-            },
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(indicatorWidth, indicatorHeight)
-        ) {
-            androidx.compose.animation.AnimatedVisibility(
-                visible = selected,
-                enter = fadeIn(animationSpec = tween(160)) +
-                        scaleIn(
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioMediumBouncy,
-                                stiffness = Spring.StiffnessLow
-                            ),
-                        ),
-                exit = fadeOut(animationSpec = tween(120)) +
-                        scaleOut(animationSpec = tween(120, easing = EaseInQuart))
-            ) {
-                KalinVortexNavRing(
-                    modifier = Modifier.size(56.dp)
-                )
-            }
-
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(iconWidth, iconHeight)
-                    .clip(iconShape)
-                    .graphicsLayer {
-                        scaleX = iconScale
-                        scaleY = iconScale
-                    }
-
-            ) {
-                CompositionLocalProvider(LocalContentColor provides iconColor) {
-                    Box(
-                        modifier = Modifier.clearAndSetSemantics {
-                            if (showLabel) {
-                            }
-                        }
-                    ) {
-                        if (selected) selectedIcon() else icon()
-                    }
+                if (contentDescription != null) {
+                    this.contentDescription = contentDescription
                 }
-            }
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        // Raised frosted Liquid Glass stadium pill for the active tab (exact match to reference)
+        androidx.compose.animation.AnimatedVisibility(
+            visible = selected,
+            enter = fadeIn(animationSpec = tween(150)) + scaleIn(
+                initialScale = 0.90f,
+                animationSpec = spring(
+                    dampingRatio = 0.80f,
+                    stiffness = Spring.StiffnessMedium
+                )
+            ),
+            exit = fadeOut(animationSpec = tween(120)) + scaleOut(
+                targetScale = 0.92f,
+                animationSpec = tween(120)
+            ),
+            modifier = Modifier.fillMaxSize()
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(CircleShape)
+                    .background(
+                        Brush.verticalGradient(
+                            colorStops = arrayOf(
+                                0.0f to Color.White.copy(alpha = 0.28f),
+                                0.45f to Color.White.copy(alpha = 0.16f),
+                                1.0f to Color.White.copy(alpha = 0.12f)
+                            )
+                        )
+                    )
+                    .border(
+                        width = 0.9.dp,
+                        brush = Brush.verticalGradient(
+                            colors = listOf(
+                                Color.White.copy(alpha = 0.46f),
+                                Color.White.copy(alpha = 0.16f),
+                                Color.White.copy(alpha = 0.24f)
+                            )
+                        ),
+                        shape = CircleShape
+                    )
+            )
         }
 
-        androidx.compose.animation.AnimatedVisibility(
-            visible = showLabel,
-            enter = fadeIn(animationSpec = tween(200, delayMillis = 50)),
-            exit = fadeOut(animationSpec = tween(100))
+        Column(
+            modifier = Modifier
+                .graphicsLayer {
+                    scaleX = contentScale
+                    scaleY = contentScale
+                }
+                .padding(horizontal = 6.dp, vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
-            Spacer(modifier = Modifier.height(4.dp))
-            Box(
-                modifier = Modifier.padding(top = 4.dp)
-            ) {
+            CompositionLocalProvider(LocalContentColor provides iconColor) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(24.dp)
+                        .clearAndSetSemantics { }
+                ) {
+                    if (selected) selectedIcon() else icon()
+                }
+            }
+
+            if (showLabel) {
+                Spacer(modifier = Modifier.height(2.dp))
                 ProvideTextStyle(
                     value = MaterialTheme.typography.labelMedium.copy(
                         color = textColor,
-                        fontSize = 13.sp,
-                        fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal
+                        fontSize = 11.5.sp,
+                        lineHeight = 13.sp,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        letterSpacing = 0.sp
                     )
                 ) {
                     label?.invoke()
@@ -186,6 +190,3 @@ fun RowScope.CustomNavigationBarItem(
         }
     }
 }
-
-private val EaseOutQuart = CubicBezierEasing(0.25f, 1f, 0.5f, 1f)
-private val EaseInQuart = CubicBezierEasing(0.5f, 0f, 0.75f, 0f)
