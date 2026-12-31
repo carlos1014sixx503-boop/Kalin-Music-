@@ -77,7 +77,11 @@ import com.unshoo.pixelmusic.presentation.viewmodel.KalinDownloadUiState
 import com.unshoo.pixelmusic.presentation.viewmodel.KalinPlayerOptionsViewModel
 import com.unshoo.pixelmusic.ui.theme.KalinDisplayFontFamily
 import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
-import com.unshoo.pixelmusic.ui.theme.kalinFrostedGlassPanel
+import com.unshoo.pixelmusic.ui.theme.KalinLiquidGlass
+import com.unshoo.pixelmusic.ui.theme.KalinLiquidGlassStyle
+import com.unshoo.pixelmusic.ui.theme.KalinLiquidGlassTier
+import com.unshoo.pixelmusic.data.kalin.KalinVisualPreferences
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /**
  * Floating Liquid Glass options menu anchored to the top-right of the Full Player,
@@ -117,6 +121,7 @@ fun KalinPlayerOptionsMenuOverlay(
     pitchFollowsSpeed: Boolean = false,
     onSpeedClick: () -> Unit = {}
 ) {
+    val palette = KalinVisualPreferences.state.collectAsStateWithLifecycle().value.palette
     AnimatedVisibility(
         visible = visible,
         modifier = Modifier
@@ -154,21 +159,41 @@ fun KalinPlayerOptionsMenuOverlay(
                 ) + fadeOut(tween(130))
             ) {
                 val panelShape = RoundedCornerShape(28.dp)
+                val panelGlassStyle = remember(palette) {
+                    KalinLiquidGlassStyle(
+                        tintColor = Color(0xFF1E2230),
+                        tintAlpha = 0.26f,
+                        milkyVeilAlpha = 0.13f,
+                        blurRadius = 14.dp,
+                        saturation = 1.80f,
+                        refractionScaleDp = 6.5f,
+                        cyanEdgeColor = palette.primaryGlow,
+                        violetEdgeColor = palette.accentGlow,
+                        magentaEdgeColor = palette.prismHighlight,
+                        lateralGlowAlpha = 0.48f,
+                        ambientShadowElevation = 14.dp,
+                        grainAlpha = 0.18f
+                    )
+                }
 
-                Column(
+                KalinLiquidGlass(
                     modifier = Modifier
                         .widthIn(min = 276.dp, max = 324.dp)
-                        .clip(panelShape)
-                        .kalinFrostedGlassPanel(cornerRadius = 28.dp)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = {}
-                        )
-                        .verticalScroll(rememberScrollState())
-                        .padding(vertical = 10.dp)
-                        .testTag("kalin_player_options_menu")
+                        .testTag("kalin_player_options_menu"),
+                    shape = panelShape,
+                    tier = KalinLiquidGlassTier.HERO_LIVE,
+                    style = panelGlassStyle
                 ) {
+                    Column(
+                        modifier = Modifier
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = {}
+                            )
+                            .verticalScroll(rememberScrollState())
+                            .padding(vertical = 10.dp)
+                    ) {
                     // Top Quick Action Bar: Me gusta | No me gusta | Compartir
                     Row(
                         modifier = Modifier
@@ -422,6 +447,7 @@ fun KalinPlayerOptionsMenuOverlay(
                         tag = "option_liquid_glass_notification",
                         onClick = onToggleNotificationStyle
                     )
+                    }
                 }
             }
         }

@@ -53,6 +53,7 @@ import com.unshoo.pixelmusic.presentation.components.LyricsSyncControls
 import com.unshoo.pixelmusic.presentation.components.SmartImage
 import com.unshoo.pixelmusic.presentation.viewmodel.KalinDownloadUiState
 import com.unshoo.pixelmusic.presentation.viewmodel.KalinPlayerOptionsViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.unshoo.pixelmusic.ui.theme.KalinDisplayFontFamily
 import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
 import com.unshoo.pixelmusic.ui.theme.kalinFrostedGlassPanel
@@ -430,24 +431,41 @@ fun KalinSpeedDialog(
     onDismiss: () -> Unit
 ) {
     val presets = listOf(0.75f, 0.85f, 1.0f, 1.15f, 1.25f, 1.5f)
+    val palette = com.unshoo.pixelmusic.data.kalin.KalinVisualPreferences.state.collectAsStateWithLifecycle().value.palette
     Dialog(onDismissRequest = onDismiss) {
         val shape = RoundedCornerShape(28.dp)
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .kalinFrostedGlassPanel(cornerRadius = 28.dp)
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Text(
-                text = "Velocidad de reproducción",
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = KalinDisplayFontFamily,
-                    fontWeight = FontWeight.Bold
-                ),
-                color = KalinGlassColors.PearlText
+        com.unshoo.pixelmusic.ui.theme.KalinLiquidGlass(
+            modifier = Modifier.fillMaxWidth(),
+            shape = shape,
+            tier = com.unshoo.pixelmusic.ui.theme.KalinLiquidGlassTier.HERO_LIVE,
+            style = com.unshoo.pixelmusic.ui.theme.KalinLiquidGlassStyle(
+                tintColor = Color(0xFF1E2230),
+                tintAlpha = 0.28f,
+                milkyVeilAlpha = 0.13f,
+                blurRadius = 14.dp,
+                saturation = 1.80f,
+                refractionScaleDp = 6.0f,
+                cyanEdgeColor = palette.primaryGlow,
+                violetEdgeColor = palette.accentGlow,
+                magentaEdgeColor = palette.prismHighlight,
+                lateralGlowAlpha = 0.46f,
+                ambientShadowElevation = 14.dp
             )
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Text(
+                    text = "Velocidad de reproducción",
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = KalinDisplayFontFamily,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = KalinGlassColors.PearlText
+                )
 
             // 2 rows x 3 preset pills
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -551,6 +569,7 @@ fun KalinSpeedDialog(
                         fontWeight = FontWeight.Bold
                     )
                 }
+            }
             }
         }
     }

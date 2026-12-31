@@ -137,6 +137,7 @@ import com.unshoo.pixelmusic.presentation.viewmodel.PlayerViewModel
 import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
 import com.unshoo.pixelmusic.ui.theme.PixelPlayerTheme
 import com.unshoo.pixelmusic.ui.theme.ProvideKalinAnimationClock
+import com.unshoo.pixelmusic.ui.theme.kalinBackdropSource
 import com.unshoo.pixelmusic.ui.theme.kalinGlassBorderBrush
 import com.unshoo.pixelmusic.ui.theme.kalinIridescentRimBrush
 import com.unshoo.pixelmusic.ui.theme.kalinSmokedDockCapsule
@@ -818,9 +819,13 @@ class MainActivity : ComponentActivity() {
             userPreferencesRepository.clearDeprecatedPlayerSheetPreference()
         }
 
+        val mainBackdropCapture = com.unshoo.pixelmusic.ui.theme.rememberKalinBackdropCaptureState()
+        val kalinVisualPalette = com.unshoo.pixelmusic.data.kalin.KalinVisualPreferences.state.collectAsStateWithLifecycle().value.palette
+
         CompositionLocalProvider(
             LocalAppHapticsConfig provides appHapticsConfig,
-            LocalHapticFeedback provides scopedHapticFeedback
+            LocalHapticFeedback provides scopedHapticFeedback,
+            com.unshoo.pixelmusic.ui.theme.LocalKalinBackdropCapture provides mainBackdropCapture
         ) {
             AppSidebarDrawer(
                 drawerState = drawerState,
@@ -905,32 +910,46 @@ class MainActivity : ComponentActivity() {
                                 { playerViewModel.onSearchNavIconDoubleTapped() }
                             }
 
-                            val dockSweepAngle = rememberIridescentSweepAngle(durationMillis = 12000)
+                            val dockGlassStyle = remember(kalinVisualPalette) {
+                                com.unshoo.pixelmusic.ui.theme.KalinLiquidGlassStyle(
+                                    tintColor = Color(0xFF1E222E),
+                                    tintAlpha = 0.24f,
+                                    milkyVeilAlpha = 0.14f,
+                                    blurRadius = 14.dp,
+                                    saturation = 1.80f,
+                                    refractionScaleDp = 6.5f,
+                                    cyanEdgeColor = kalinVisualPalette.primaryGlow,
+                                    violetEdgeColor = kalinVisualPalette.accentGlow,
+                                    magentaEdgeColor = kalinVisualPalette.prismHighlight,
+                                    lateralGlowAlpha = 0.44f,
+                                    ambientShadowElevation = 12.dp,
+                                    grainAlpha = 0.18f
+                                )
+                            }
 
-                            Surface(
-                                    modifier = Modifier
-                                        .align(Alignment.BottomCenter)
-                                        .fillMaxWidth()
-                                        .padding(bottom = bottomBarPadding)
-                                        .onSizeChanged { componentHeightPx = it.height }
-                                        .graphicsLayer {
-                                            val expansionHide = if (showPlayerContentArea) {
-                                                playerViewModel.playerContentExpansionFraction.value.coerceIn(0f, 1f)
-                                            } else {
-                                                0f
-                                            }
-                                            val routeHide = (1f - navBarVisibilityProgressState.value).coerceIn(0f, 1f)
-                                            val hideFraction = maxOf(expansionHide, routeHide)
-                                            translationY = (componentHeightPx + shadowOverflowPx + bottomBarPaddingPx) * hideFraction
-                                            alpha = 1f
+                            com.unshoo.pixelmusic.ui.theme.KalinLiquidGlass(
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .fillMaxWidth()
+                                    .padding(bottom = bottomBarPadding)
+                                    .onSizeChanged { componentHeightPx = it.height }
+                                    .graphicsLayer {
+                                        val expansionHide = if (showPlayerContentArea) {
+                                            playerViewModel.playerContentExpansionFraction.value.coerceIn(0f, 1f)
+                                        } else {
+                                            0f
                                         }
-                                        .height(navBarHeight.coerceAtLeast(68.dp))
-                                        .padding(horizontal = horizontalPadding.coerceAtLeast(16.dp))
-                                        .kalinSmokedDockCapsule(),
-                                    shape = androidx.compose.foundation.shape.CircleShape,
-                                    color = Color.Transparent,
-                                    shadowElevation = 0.dp
-                                ) {
+                                        val routeHide = (1f - navBarVisibilityProgressState.value).coerceIn(0f, 1f)
+                                        val hideFraction = maxOf(expansionHide, routeHide)
+                                        translationY = (componentHeightPx + shadowOverflowPx + bottomBarPaddingPx) * hideFraction
+                                        alpha = 1f
+                                    }
+                                    .height(navBarHeight.coerceAtLeast(68.dp))
+                                    .padding(horizontal = horizontalPadding.coerceAtLeast(16.dp)),
+                                shape = androidx.compose.foundation.shape.CircleShape,
+                                tier = com.unshoo.pixelmusic.ui.theme.KalinLiquidGlassTier.HERO_LIVE,
+                                style = dockGlassStyle
+                            ) {
                                 PlayerInternalNavigationBar(
                                     navController = navController,
                                     navItems = commonNavItems,
@@ -978,7 +997,9 @@ class MainActivity : ComponentActivity() {
                         )
 
                         Box(
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .kalinBackdropSource(mainBackdropCapture)
                         ) {
                             AppNavigation(
                                 playerViewModel = playerViewModel,

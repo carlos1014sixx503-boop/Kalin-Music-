@@ -263,6 +263,9 @@ import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
 import com.unshoo.pixelmusic.ui.theme.KalinLiquidBackdrop
 import com.unshoo.pixelmusic.ui.theme.kalinGlass3DSurface
 import com.unshoo.pixelmusic.ui.theme.kalinGlassSurface
+import com.unshoo.pixelmusic.ui.theme.KalinLiquidGlassStyle
+import com.unshoo.pixelmusic.ui.theme.KalinLiquidGlassTier
+import com.unshoo.pixelmusic.ui.theme.kalinLiquidGlass
 import com.unshoo.pixelmusic.ui.theme.kalinNeonGlassOrb
 import com.unshoo.pixelmusic.ui.theme.rememberIridescentSweepAngle
 import timber.log.Timber
@@ -3063,10 +3066,27 @@ fun AlbumGridItemRedesigned(
             }
         }
     } else {
+        val kalinPalette = com.unshoo.pixelmusic.data.kalin.KalinVisualPreferences.state.collectAsStateWithLifecycle().value.palette
         Card(
             modifier = Modifier
                 .fillMaxWidth()
                 .scale(selectionScale)
+                .kalinLiquidGlass(
+                    shape = cardShape,
+                    tier = KalinLiquidGlassTier.CARD_POLISHED,
+                    style = KalinLiquidGlassStyle(
+                        tintColor = gradientBaseColor,
+                        tintAlpha = 0.24f,
+                        milkyVeilAlpha = 0.08f,
+                        cyanEdgeColor = kalinPalette.primaryGlow,
+                        violetEdgeColor = kalinPalette.accentGlow,
+                        magentaEdgeColor = kalinPalette.prismHighlight,
+                        lateralGlowAlpha = if (isSelected) 0.56f else 0.30f,
+                        ambientShadowElevation = 6.dp,
+                        grainAlpha = 0.12f
+                    ),
+                    dynamicGlow = gradientBaseColor
+                )
                 .then(
                     if (isSelected) {
                         Modifier.border(
@@ -3090,12 +3110,12 @@ fun AlbumGridItemRedesigned(
                     onLongClick = onLongPress
                 ),
             shape = cardShape,
-            colors = CardDefaults.cardColors(containerColor = itemDesignColorScheme.surfaceVariant.copy(alpha = 0.3f))
+            colors = CardDefaults.cardColors(containerColor = itemDesignColorScheme.surfaceVariant.copy(alpha = 0.18f))
         ) {
             Box {
                 Column(
                     modifier = Modifier.background(
-                        color = gradientBaseColor,
+                        color = gradientBaseColor.copy(alpha = 0.62f),
                         shape = cardShape
                     )
                 ) {
@@ -3396,11 +3416,28 @@ fun AlbumListItem(
             }
         }
     } else {
+        val kalinPalette = com.unshoo.pixelmusic.data.kalin.KalinVisualPreferences.state.collectAsStateWithLifecycle().value.palette
         Card(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(88.dp)
                 .scale(selectionScale)
+                .kalinLiquidGlass(
+                    shape = cardShape,
+                    tier = KalinLiquidGlassTier.CARD_POLISHED,
+                    style = KalinLiquidGlassStyle(
+                        tintColor = gradientBaseColor,
+                        tintAlpha = 0.24f,
+                        milkyVeilAlpha = 0.08f,
+                        cyanEdgeColor = kalinPalette.primaryGlow,
+                        violetEdgeColor = kalinPalette.accentGlow,
+                        magentaEdgeColor = kalinPalette.prismHighlight,
+                        lateralGlowAlpha = if (isSelected) 0.56f else 0.30f,
+                        ambientShadowElevation = 5.dp,
+                        grainAlpha = 0.12f
+                    ),
+                    dynamicGlow = gradientBaseColor
+                )
                 .then(
                     if (isSelected) {
                         Modifier.border(
@@ -3424,7 +3461,7 @@ fun AlbumListItem(
                     onLongClick = onLongPress
                 ),
             shape = cardShape,
-            colors = CardDefaults.cardColors(containerColor = itemDesignColorScheme.surfaceVariant.copy(alpha = 0.3f))
+            colors = CardDefaults.cardColors(containerColor = itemDesignColorScheme.surfaceVariant.copy(alpha = 0.18f))
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 Row(

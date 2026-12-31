@@ -53,14 +53,19 @@ import com.unshoo.pixelmusic.data.kalin.KalinVisualPreferences
 import com.unshoo.pixelmusic.data.kalin.KalinVisualizerStyle
 import com.unshoo.pixelmusic.ui.theme.KalinDisplayFontFamily
 import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
+import com.unshoo.pixelmusic.ui.theme.KalinLiquidGlassStyle
+import com.unshoo.pixelmusic.ui.theme.KalinLiquidGlassTier
 import com.unshoo.pixelmusic.ui.theme.kalinFrostedGrainOverlay
+import com.unshoo.pixelmusic.ui.theme.kalinLiquidGlass
+import com.unshoo.pixelmusic.ui.theme.rememberKalinGlassRuntimeCaps
 
 /**
  * Liquid Glass settings card allowing instant customization of:
- * 1) 4 selectable Liquid Glass Neon themes
- * 2) Dynamic album-art dominant colors
- * 3) Battery-saving reduced animations mode
- * 4) Real-audio HD visualizer toggle + 5 styles
+ * 1) 6 selectable Liquid Glass Neon themes
+ * 2) Native RenderEffect blur (14dp + 180% saturation) & AGSL refraction toggles
+ * 3) Dynamic album-art dominant colors
+ * 4) Battery-saving reduced animations mode
+ * 5) Real-audio HD visualizer toggle + 5 styles
  */
 @Composable
 fun KalinVisualSettingsCard(
@@ -69,37 +74,27 @@ fun KalinVisualSettingsCard(
     val context = LocalContext.current
     val visualState by KalinVisualPreferences.state.collectAsStateWithLifecycle()
     val palette = visualState.palette
+    val glassCaps = rememberKalinGlassRuntimeCaps()
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(
-                Brush.verticalGradient(
-                    colors = if (visualState.isMeshGrainActive) {
-                        listOf(
-                            palette.deepMid.copy(alpha = 0.62f),
-                            palette.baseDark.copy(alpha = 0.72f)
-                        )
-                    } else {
-                        listOf(
-                            palette.deepMid.copy(alpha = 0.85f),
-                            palette.baseDark.copy(alpha = 0.94f)
-                        )
-                    }
-                )
-            )
-            .kalinFrostedGrainOverlay(enabled = visualState.isMeshGrainActive, alpha = 0.36f)
-            .border(
-                width = 1.dp,
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        palette.primaryGlow.copy(alpha = 0.65f),
-                        palette.accentGlow.copy(alpha = 0.55f),
-                        Color.White.copy(alpha = if (visualState.isMeshGrainActive) 0.36f else 0.25f)
-                    )
+            .kalinLiquidGlass(
+                shape = RoundedCornerShape(26.dp),
+                tier = KalinLiquidGlassTier.ELEVATED_REFRACTION,
+                style = KalinLiquidGlassStyle(
+                    tintColor = palette.deepMid,
+                    tintAlpha = if (visualState.isMeshGrainActive) 0.34f else 0.48f,
+                    milkyVeilAlpha = 0.11f,
+                    cyanEdgeColor = palette.primaryGlow,
+                    violetEdgeColor = palette.accentGlow,
+                    magentaEdgeColor = palette.prismHighlight,
+                    lateralGlowAlpha = 0.44f,
+                    ambientShadowElevation = 8.dp,
+                    grainAlpha = if (visualState.isMeshGrainActive) 0.22f else 0.08f
                 ),
-                shape = RoundedCornerShape(24.dp)
+                dynamicGlow = palette.primaryGlow,
+                animate = glassCaps.animationsEnabled
             )
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -271,6 +266,34 @@ fun KalinVisualSettingsCard(
         }
 
         Spacer(modifier = Modifier.height(2.dp))
+
+        VisualToggleRow(
+            icon = Icons.Rounded.Layers,
+            title = "Desenfoque Liquid Glass (14dp)",
+            subtitle = when {
+                glassCaps.isLowPowerOrLowMemory -> "Reducido automáticamente (ahorro/memoria)"
+                !glassCaps.supportsRenderEffectBlur -> "Modo cristal ligero en Android 11"
+                else -> "Blur nativo + saturación 180% en tiempo real"
+            },
+            checked = visualState.liquidGlassBlurEnabled,
+            accent = palette.primaryGlow,
+            testTag = "toggle_liquid_glass_blur",
+            onCheckedChange = { KalinVisualPreferences.setLiquidGlassBlurEnabled(context, it) }
+        )
+
+        VisualToggleRow(
+            icon = Icons.Rounded.AutoAwesome,
+            title = "Refracción líquida (AGSL)",
+            subtitle = when {
+                glassCaps.isLowPowerOrLowMemory -> "Pausada automáticamente por ahorro del sistema"
+                !glassCaps.supportsAgslRefraction -> "Requiere Android 13+; usando reflejo cristalino"
+                else -> "Distorsión óptica suave inspirada en cristal líquido"
+            },
+            checked = visualState.liquidGlassRefractionEnabled,
+            accent = palette.accentGlow,
+            testTag = "toggle_liquid_glass_refraction",
+            onCheckedChange = { KalinVisualPreferences.setLiquidGlassRefractionEnabled(context, it) }
+        )
 
         VisualToggleRow(
             icon = Icons.Rounded.AutoAwesome,

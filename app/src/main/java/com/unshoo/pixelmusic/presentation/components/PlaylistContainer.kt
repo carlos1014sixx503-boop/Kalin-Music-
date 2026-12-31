@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.presentation.components
+package com.unshoo.pixelmusic.presentation.components
 
 import com.unshoo.pixelmusic.presentation.navigation.navigateSafely
 
@@ -88,6 +88,10 @@ import com.unshoo.pixelmusic.presentation.viewmodel.PlaylistUiState
 import com.unshoo.pixelmusic.presentation.viewmodel.PlaylistSelectionStateHolder
 import com.unshoo.pixelmusic.utils.formatSongCount
 import com.unshoo.pixelmusic.ui.theme.RoundedSans
+import com.unshoo.pixelmusic.ui.theme.KalinLiquidGlassStyle
+import com.unshoo.pixelmusic.ui.theme.KalinLiquidGlassTier
+import com.unshoo.pixelmusic.ui.theme.kalinLiquidGlass
+import com.unshoo.pixelmusic.data.kalin.KalinVisualPreferences
 import androidx.compose.foundation.combinedClickable
 import kotlinx.coroutines.flow.map
 import kotlinx.collections.immutable.ImmutableList
@@ -390,16 +394,38 @@ fun PlaylistItem(
         label = "playlistBorderColorAnimation"
     )
 
+    val kalinPalette = KalinVisualPreferences.state.collectAsStateWithLifecycle().value.palette
+    val cardShape = RoundedCornerShape(16.dp)
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .scale(selectionScale)
+            .kalinLiquidGlass(
+                shape = cardShape,
+                tier = KalinLiquidGlassTier.CARD_POLISHED,
+                style = KalinLiquidGlassStyle(
+                    tintColor = if (isSelected) kalinPalette.primaryGlow else kalinPalette.deepMid,
+                    tintAlpha = when {
+                        isAddingToPlaylist -> 0.34f
+                        isSelected -> 0.32f
+                        else -> 0.24f
+                    },
+                    milkyVeilAlpha = 0.09f,
+                    cyanEdgeColor = kalinPalette.primaryGlow,
+                    violetEdgeColor = kalinPalette.accentGlow,
+                    magentaEdgeColor = kalinPalette.prismHighlight,
+                    lateralGlowAlpha = if (isSelected) 0.56f else 0.30f,
+                    ambientShadowElevation = 4.dp,
+                    grainAlpha = 0.12f
+                ),
+                dynamicGlow = kalinPalette.primaryGlow
+            )
             .then(
                 if (isSelected && !isAddingToPlaylist) {
                     Modifier.border(
                         width = selectionBorderWidth,
                         color = selectionBorderColor,
-                        shape = RoundedCornerShape(12.dp)
+                        shape = cardShape
                     )
                 } else {
                     Modifier
@@ -417,7 +443,8 @@ fun PlaylistItem(
                     onLongPress()
                 }
             ),
-        colors = CardDefaults.cardColors(containerColor = containerColor)
+        shape = cardShape,
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent)
     ) {
         Row(
             modifier = Modifier.padding(12.dp),

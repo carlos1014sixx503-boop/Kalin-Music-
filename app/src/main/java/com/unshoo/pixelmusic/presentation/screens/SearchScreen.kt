@@ -280,10 +280,28 @@ fun SearchScreen(
                     cursorColor = MaterialTheme.colorScheme.primary
                 )
 
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .background(color = Color.Transparent)
+                val searchPalette = com.unshoo.pixelmusic.data.kalin.KalinVisualPreferences.state.collectAsStateWithLifecycle().value.palette
+                val searchGlassStyle = remember(searchPalette) {
+                    com.unshoo.pixelmusic.ui.theme.KalinLiquidGlassStyle(
+                        tintColor = Color(0xFF1E2230),
+                        tintAlpha = 0.24f,
+                        milkyVeilAlpha = 0.12f,
+                        blurRadius = 14.dp,
+                        saturation = 1.80f,
+                        refractionScaleDp = 5.5f,
+                        cyanEdgeColor = searchPalette.primaryGlow,
+                        violetEdgeColor = searchPalette.accentGlow,
+                        magentaEdgeColor = searchPalette.prismHighlight,
+                        lateralGlowAlpha = 0.42f,
+                        ambientShadowElevation = 10.dp
+                    )
+                }
+
+                com.unshoo.pixelmusic.ui.theme.KalinLiquidGlass(
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(searchbarCornerRadius),
+                    tier = com.unshoo.pixelmusic.ui.theme.KalinLiquidGlassTier.HERO_LIVE,
+                    style = searchGlassStyle
                 ) {
                     DockedSearchBar(
                         inputField = {
@@ -357,7 +375,7 @@ fun SearchScreen(
                         modifier = Modifier
                             .clip(RoundedCornerShape(searchbarCornerRadius)),
                         colors = SearchBarDefaults.colors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f),
+                            containerColor = Color.Transparent,
                             dividerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
                             inputFieldColors = searchBarInputFieldColors
                         ),

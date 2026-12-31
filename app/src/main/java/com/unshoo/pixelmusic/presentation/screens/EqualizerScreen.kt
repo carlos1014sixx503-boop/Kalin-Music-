@@ -151,6 +151,11 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import com.unshoo.pixelmusic.data.kalin.KalinVisualPreferences
+import com.unshoo.pixelmusic.ui.theme.KalinLiquidGlassStyle
+import com.unshoo.pixelmusic.ui.theme.KalinLiquidGlassTier
+import com.unshoo.pixelmusic.ui.theme.kalinLiquidGlass
+import com.unshoo.pixelmusic.ui.theme.rememberKalinGlassRuntimeCaps
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -524,14 +529,32 @@ private fun BandSlidersSection(
 ) {
     val frequencies = remember { EqualizerPreset.BAND_FREQUENCIES.toImmutableList() }
     
+    val palette = KalinVisualPreferences.state.collectAsStateWithLifecycle().value.palette
+    val glassCaps = rememberKalinGlassRuntimeCaps()
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 16.dp)
+            .kalinLiquidGlass(
+                shape = RoundedCornerShape(26.dp),
+                tier = KalinLiquidGlassTier.ELEVATED_REFRACTION,
+                style = KalinLiquidGlassStyle(
+                    tintColor = palette.deepMid,
+                    tintAlpha = 0.28f,
+                    milkyVeilAlpha = 0.11f,
+                    cyanEdgeColor = palette.primaryGlow,
+                    violetEdgeColor = palette.accentGlow,
+                    magentaEdgeColor = palette.prismHighlight,
+                    lateralGlowAlpha = 0.44f,
+                    ambientShadowElevation = 8.dp
+                ),
+                dynamicGlow = palette.primaryGlow,
+                animate = glassCaps.animationsEnabled
+            ),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+            containerColor = Color.Transparent
         ),
-        shape = RoundedCornerShape(24.dp)
+        shape = RoundedCornerShape(26.dp)
     ) {
         Column(
             modifier = Modifier.padding(vertical = 16.dp),
@@ -1201,10 +1224,28 @@ private fun EffectCard(
     onValueChange: (Float) -> Unit,
     onEnabledChange: (Boolean) -> Unit
 ) {
+    val palette = KalinVisualPreferences.state.collectAsStateWithLifecycle().value.palette
     Card(
-        modifier = Modifier.width(150.dp).fillMaxHeight(),
+        modifier = Modifier
+            .width(150.dp)
+            .fillMaxHeight()
+            .kalinLiquidGlass(
+                shape = RoundedCornerShape(24.dp),
+                tier = KalinLiquidGlassTier.CARD_POLISHED,
+                style = KalinLiquidGlassStyle(
+                    tintColor = palette.deepMid,
+                    tintAlpha = if (isEnabled) 0.30f else 0.20f,
+                    milkyVeilAlpha = 0.10f,
+                    cyanEdgeColor = palette.primaryGlow,
+                    violetEdgeColor = palette.accentGlow,
+                    magentaEdgeColor = palette.prismHighlight,
+                    lateralGlowAlpha = if (isEnabled) 0.46f else 0.24f,
+                    ambientShadowElevation = 6.dp
+                ),
+                dynamicGlow = if (isEnabled) palette.primaryGlow else palette.secondaryTone
+            ),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+            containerColor = Color.Transparent
         ),
         shape = RoundedCornerShape(24.dp)
     ) {
@@ -1453,14 +1494,32 @@ private fun VolumeControlCard(
     val haptic = LocalHapticFeedback.current
     var lastHapticValue by remember { mutableStateOf(volume) }
     
+    val palette = KalinVisualPreferences.state.collectAsStateWithLifecycle().value.palette
+    val glassCaps = rememberKalinGlassRuntimeCaps()
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 16.dp)
+            .kalinLiquidGlass(
+                shape = RoundedCornerShape(26.dp),
+                tier = KalinLiquidGlassTier.ELEVATED_REFRACTION,
+                style = KalinLiquidGlassStyle(
+                    tintColor = palette.deepMid,
+                    tintAlpha = 0.26f,
+                    milkyVeilAlpha = 0.11f,
+                    cyanEdgeColor = palette.primaryGlow,
+                    violetEdgeColor = palette.accentGlow,
+                    magentaEdgeColor = palette.prismHighlight,
+                    lateralGlowAlpha = 0.40f,
+                    ambientShadowElevation = 8.dp
+                ),
+                dynamicGlow = palette.primaryGlow,
+                animate = glassCaps.animationsEnabled
+            ),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+            containerColor = Color.Transparent
         ),
-        shape = RoundedCornerShape(24.dp)
+        shape = RoundedCornerShape(26.dp)
     ) {
         Column(
             modifier = Modifier.padding(24.dp),

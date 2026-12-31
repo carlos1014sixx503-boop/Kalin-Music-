@@ -168,7 +168,9 @@ data class KalinVisualState(
     val visualizerStyle: KalinVisualizerStyle = KalinVisualizerStyle.BARS,
     val transitionStyle: KalinTransitionStyle = KalinTransitionStyle.CAROUSEL,
     val dynamicArtworkColorsEnabled: Boolean = true,
-    val reduceAnimationsEnabled: Boolean = false
+    val reduceAnimationsEnabled: Boolean = false,
+    val liquidGlassBlurEnabled: Boolean = true,
+    val liquidGlassRefractionEnabled: Boolean = true
 ) {
     val palette: KalinThemePalette
         get() = themeId.palette
@@ -178,7 +180,8 @@ data class KalinVisualState(
 
 /**
  * Lightweight SharedPreferences + StateFlow store for Kalin Music visual themes,
- * battery-saving animation toggle, dynamic album-art color adaptation, and HD audio visualizer.
+ * battery-saving animation toggle, dynamic album-art color adaptation, Liquid Glass controls,
+ * and HD audio visualizer.
  *
  * Uses zero Room schema changes so existing songs, favorites, downloads, and playlists
  * remain 100% untouched.
@@ -192,6 +195,8 @@ object KalinVisualPreferences {
     private const val KEY_TRANSITION_STYLE = "transition_style"
     private const val KEY_DYNAMIC_ART_COLORS = "dynamic_art_colors_enabled"
     private const val KEY_REDUCE_ANIMATIONS = "reduce_animations_enabled"
+    private const val KEY_LIQUID_GLASS_BLUR = "liquid_glass_blur_enabled"
+    private const val KEY_LIQUID_GLASS_REFRACTION = "liquid_glass_refraction_enabled"
 
     @Volatile
     private var prefs: SharedPreferences? = null
@@ -215,7 +220,9 @@ object KalinVisualPreferences {
                 visualizerStyle = KalinVisualizerStyle.fromKey(sp.getString(KEY_VISUALIZER_STYLE, KalinVisualizerStyle.BARS.storageKey)),
                 transitionStyle = KalinTransitionStyle.fromKey(sp.getString(KEY_TRANSITION_STYLE, KalinTransitionStyle.CAROUSEL.storageKey)),
                 dynamicArtworkColorsEnabled = sp.getBoolean(KEY_DYNAMIC_ART_COLORS, true),
-                reduceAnimationsEnabled = sp.getBoolean(KEY_REDUCE_ANIMATIONS, false)
+                reduceAnimationsEnabled = sp.getBoolean(KEY_REDUCE_ANIMATIONS, false),
+                liquidGlassBlurEnabled = sp.getBoolean(KEY_LIQUID_GLASS_BLUR, true),
+                liquidGlassRefractionEnabled = sp.getBoolean(KEY_LIQUID_GLASS_REFRACTION, true)
             )
         }
     }
@@ -271,5 +278,17 @@ object KalinVisualPreferences {
         init(context)
         prefs?.edit()?.putBoolean(KEY_REDUCE_ANIMATIONS, enabled)?.apply()
         _state.value = _state.value.copy(reduceAnimationsEnabled = enabled)
+    }
+
+    fun setLiquidGlassBlurEnabled(context: Context, enabled: Boolean) {
+        init(context)
+        prefs?.edit()?.putBoolean(KEY_LIQUID_GLASS_BLUR, enabled)?.apply()
+        _state.value = _state.value.copy(liquidGlassBlurEnabled = enabled)
+    }
+
+    fun setLiquidGlassRefractionEnabled(context: Context, enabled: Boolean) {
+        init(context)
+        prefs?.edit()?.putBoolean(KEY_LIQUID_GLASS_REFRACTION, enabled)?.apply()
+        _state.value = _state.value.copy(liquidGlassRefractionEnabled = enabled)
     }
 }

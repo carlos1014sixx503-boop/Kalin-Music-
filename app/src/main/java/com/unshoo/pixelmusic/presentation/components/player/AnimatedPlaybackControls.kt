@@ -44,7 +44,12 @@ import com.unshoo.pixelmusic.presentation.components.LocalMaterialTheme
 import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
 import com.unshoo.pixelmusic.ui.theme.KalinChromaticIcon
 import com.unshoo.pixelmusic.ui.theme.KalinGlassSkipButton
+import com.unshoo.pixelmusic.ui.theme.KalinLiquidGlass
+import com.unshoo.pixelmusic.ui.theme.KalinLiquidGlassStyle
+import com.unshoo.pixelmusic.ui.theme.KalinLiquidGlassTier
 import com.unshoo.pixelmusic.ui.theme.KalinVortexPlayPauseOrb
+import com.unshoo.pixelmusic.data.kalin.KalinVisualPreferences
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 
 private enum class PlaybackButtonType { NONE, PREVIOUS, PLAY_PAUSE, NEXT }
@@ -77,6 +82,8 @@ fun AnimatedPlaybackControls(
     iconSize: Dp = 32.dp,
 ) {
     val isPlaying = isPlayingProvider()
+    val palette = KalinVisualPreferences.state.collectAsStateWithLifecycle().value.palette
+    val dynamicAccent = LocalMaterialTheme.current.primary
     var lastClicked by remember { mutableStateOf<PlaybackButtonType?>(null) }
     val latestIsPlayingProvider by rememberUpdatedState(newValue = isPlayingProvider)
     val latestLastClicked by rememberUpdatedState(newValue = lastClicked)
@@ -117,10 +124,32 @@ fun AnimatedPlaybackControls(
         }
     }
 
-    Box(
+    val controlsGlassStyle = remember(palette, dynamicAccent, isPlaying) {
+        KalinLiquidGlassStyle(
+            tintColor = Color(0xFF1A2034),
+            tintAlpha = if (isPlaying) 0.22f else 0.16f,
+            milkyVeilAlpha = 0.09f,
+            blurRadius = 14.dp,
+            saturation = 1.80f,
+            refractionScaleDp = 5.5f,
+            borderWidth = 1.05.dp,
+            cyanEdgeColor = palette.primaryGlow,
+            violetEdgeColor = palette.accentGlow,
+            magentaEdgeColor = palette.prismHighlight,
+            lateralGlowAlpha = if (isPlaying) 0.46f else 0.30f,
+            ambientShadowElevation = 10.dp,
+            grainAlpha = 0.14f,
+            dynamicAccent = dynamicAccent
+        )
+    }
+
+    KalinLiquidGlass(
         modifier = modifier
             .fillMaxWidth()
             .height(height.coerceAtLeast(86.dp)),
+        shape = CircleShape,
+        tier = KalinLiquidGlassTier.ELEVATED_REFRACTION,
+        style = controlsGlassStyle,
         contentAlignment = Alignment.Center
     ) {
         Row(

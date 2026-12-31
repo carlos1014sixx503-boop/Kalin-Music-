@@ -57,7 +57,10 @@ import com.unshoo.pixelmusic.data.kalin.KalinVisualPreferences
 import com.unshoo.pixelmusic.presentation.viewmodel.KalinPlayerOptionsViewModel
 import com.unshoo.pixelmusic.ui.theme.KalinDisplayFontFamily
 import com.unshoo.pixelmusic.ui.theme.KalinGlassColors
-import com.unshoo.pixelmusic.ui.theme.kalinFrostedGlassPanel
+import com.unshoo.pixelmusic.ui.theme.KalinLiquidGlassStyle
+import com.unshoo.pixelmusic.ui.theme.KalinLiquidGlassTier
+import com.unshoo.pixelmusic.ui.theme.kalinLiquidGlass
+import com.unshoo.pixelmusic.ui.theme.rememberKalinGlassRuntimeCaps
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -82,6 +85,7 @@ fun KalinFunctionalSettingsCard(
     val playbackSpeed by optionsViewModel.playbackSpeed.collectAsStateWithLifecycle()
     val isBusyBackup by optionsViewModel.isBusyBackup.collectAsStateWithLifecycle()
     val accent = visualState.palette.primaryGlow
+    val glassCaps = rememberKalinGlassRuntimeCaps()
 
     LaunchedEffect(Unit) {
         KalinFunctionalPreferences.init(context)
@@ -103,8 +107,23 @@ fun KalinFunctionalSettingsCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .kalinFrostedGlassPanel(cornerRadius = 24.dp)
+            .kalinLiquidGlass(
+                shape = RoundedCornerShape(26.dp),
+                tier = KalinLiquidGlassTier.ELEVATED_REFRACTION,
+                style = KalinLiquidGlassStyle(
+                    tintColor = visualState.palette.deepMid,
+                    tintAlpha = 0.28f,
+                    milkyVeilAlpha = 0.11f,
+                    cyanEdgeColor = visualState.palette.primaryGlow,
+                    violetEdgeColor = visualState.palette.accentGlow,
+                    magentaEdgeColor = visualState.palette.prismHighlight,
+                    lateralGlowAlpha = 0.40f,
+                    ambientShadowElevation = 8.dp,
+                    grainAlpha = 0.18f
+                ),
+                dynamicGlow = accent,
+                animate = glassCaps.animationsEnabled
+            )
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {

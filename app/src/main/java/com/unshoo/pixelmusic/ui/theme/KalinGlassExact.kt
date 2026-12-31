@@ -1301,7 +1301,7 @@ fun Modifier.kalinSheetNeonBorder(
     val h = size.height
     val r = topCornerRadius.toPx()
 
-    // Midnight obsidian translucent glass fill inside the floating sheet
+    // Translucent frosted Liquid Glass fill inside floating bottom sheets
     val sheetPath = Path().apply {
         addRoundRect(
             RoundRect(
@@ -1315,11 +1315,27 @@ fun Modifier.kalinSheetNeonBorder(
         path = sheetPath,
         brush = Brush.verticalGradient(
             colorStops = arrayOf(
-                0.0f to Color(0xFF0F1030).copy(alpha = 0.96f),
-                0.28f to Color(0xFF070618).copy(alpha = 0.98f),
-                1.0f to Color(0xFF04030D)
+                0.0f to Color(0xFF1A1E36).copy(alpha = 0.80f),
+                0.28f to Color(0xFF0E1024).copy(alpha = 0.84f),
+                1.0f to Color(0xFF070817).copy(alpha = 0.90f)
             )
         )
+    )
+    drawPath(
+        path = sheetPath,
+        brush = Brush.verticalGradient(
+            colorStops = arrayOf(
+                0.0f to Color.White.copy(alpha = 0.14f),
+                0.18f to Color.White.copy(alpha = 0.05f),
+                0.70f to Color.Transparent,
+                1.0f to Color.White.copy(alpha = 0.04f)
+            )
+        )
+    )
+    drawPath(
+        path = sheetPath,
+        brush = KalinGrainTileCache.getBrush(),
+        alpha = 0.22f
     )
 
     drawContent()

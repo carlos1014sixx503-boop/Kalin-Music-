@@ -48,7 +48,12 @@ import coil.size.Size
 import com.unshoo.pixelmusic.R
 import com.unshoo.pixelmusic.data.model.Song
 import com.unshoo.pixelmusic.ui.theme.RoundedSans
-import com.unshoo.pixelmusic.ui.theme.kalinLiquidGlassMiniPlayerCapsule
+import com.unshoo.pixelmusic.ui.theme.KalinLiquidGlass
+import com.unshoo.pixelmusic.ui.theme.KalinLiquidGlassStyle
+import com.unshoo.pixelmusic.ui.theme.KalinLiquidGlassTier
+import androidx.compose.foundation.shape.CircleShape
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.unshoo.pixelmusic.data.kalin.KalinVisualPreferences
 
 internal val LocalMaterialTheme = staticCompositionLocalOf<ColorScheme> { error("No ColorScheme provided") }
 
@@ -77,28 +82,53 @@ internal fun MiniPlayerContentInternal(
     val hapticFeedback = LocalHapticFeedback.current
     val controlsEnabled = !isOutputConnecting && !isPreparingPlayback
     val ambientArtworkTint = LocalMaterialTheme.current.primary
+    val visualPalette = KalinVisualPreferences.state.collectAsStateWithLifecycle().value.palette
     val artShape = remember { RoundedCornerShape(11.dp) }
+    val glassStyle = remember(ambientArtworkTint, visualPalette) {
+        KalinLiquidGlassStyle(
+            tintColor = Color(0xFF1E222E),
+            tintAlpha = 0.24f,
+            milkyVeilAlpha = 0.13f,
+            blurRadius = 14.dp,
+            saturation = 1.80f,
+            refractionScaleDp = 6.0f,
+            cyanEdgeColor = visualPalette.primaryGlow,
+            violetEdgeColor = visualPalette.accentGlow,
+            magentaEdgeColor = visualPalette.prismHighlight,
+            lateralGlowAlpha = 0.44f,
+            ambientShadowElevation = 12.dp,
+            grainAlpha = 0.18f,
+            dynamicAccent = ambientArtworkTint
+        )
+    }
 
-    Row(
+    KalinLiquidGlass(
         modifier = modifier
             .fillMaxWidth()
-            .height(MiniPlayerHeight)
-            .kalinLiquidGlassMiniPlayerCapsule(ambientTint = ambientArtworkTint)
-            .padding(start = 12.dp, end = 6.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .height(MiniPlayerHeight),
+        shape = CircleShape,
+        tier = KalinLiquidGlassTier.HERO_LIVE,
+        style = glassStyle
     ) {
-        val albumArtModel = song.albumArtUriString?.takeIf { it.isNotBlank() }
-        Box(
+        Row(
             modifier = Modifier
-                .size(42.dp)
-                .clip(artShape)
-                .border(
-                    width = 0.6.dp,
-                    color = Color.White.copy(alpha = 0.16f),
-                    shape = artShape
-                ),
-            contentAlignment = Alignment.Center
+                .fillMaxWidth()
+                .height(MiniPlayerHeight)
+                .padding(start = 12.dp, end = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
+            val albumArtModel = song.albumArtUriString?.takeIf { it.isNotBlank() }
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(artShape)
+                    .border(
+                        width = 0.6.dp,
+                        color = Color.White.copy(alpha = 0.22f),
+                        shape = artShape
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
             key(song.id) {
                 SmartImage(
                     model = albumArtModel,
@@ -196,6 +226,7 @@ internal fun MiniPlayerContentInternal(
                 tint = Color.White,
                 modifier = Modifier.size(28.dp)
             )
+        }
         }
     }
 }

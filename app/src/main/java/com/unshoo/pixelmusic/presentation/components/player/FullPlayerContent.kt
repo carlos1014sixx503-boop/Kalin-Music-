@@ -64,6 +64,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
@@ -176,6 +177,9 @@ import com.unshoo.pixelmusic.ui.theme.KalinLiquidBackdrop
 import com.unshoo.pixelmusic.ui.theme.KalinWaveformSeekBar
 import com.unshoo.pixelmusic.ui.theme.kalinGlass3DSurface
 import com.unshoo.pixelmusic.ui.theme.kalinGlassSurface
+import com.unshoo.pixelmusic.ui.theme.LocalKalinBackdropCapture
+import com.unshoo.pixelmusic.ui.theme.kalinBackdropSource
+import com.unshoo.pixelmusic.ui.theme.rememberKalinBackdropCaptureState
 import com.unshoo.pixelmusic.ui.theme.kalinNeonGlassOrb
 import com.unshoo.pixelmusic.ui.theme.rememberIridescentSweepAngle
 import com.unshoo.pixelmusic.ui.theme.rememberVortexPhase
@@ -695,6 +699,8 @@ fun FullPlayerContent(
         )
     }
 
+    val playerBackdropCapture = rememberKalinBackdropCaptureState()
+    CompositionLocalProvider(LocalKalinBackdropCapture provides playerBackdropCapture) {
     Scaffold(
         containerColor = Color.Transparent,
         modifier = Modifier.pointerInput(currentSheetState, queueGestureBottomExclusionPx) {
@@ -788,6 +794,7 @@ fun FullPlayerContent(
             )
 
             KalinLiquidBackdrop(
+                modifier = Modifier.kalinBackdropSource(playerBackdropCapture),
                 intensity = 1.0f,
                 dynamicPrimary = dynamicPrimary,
                 dynamicAccent = dynamicAccent
@@ -1132,6 +1139,7 @@ fun FullPlayerContent(
             },
             onDismiss = { relatedSheetState = null }
         )
+    }
     }
 }
 

@@ -91,10 +91,13 @@ fun ProvideKalinAnimationClock(content: @Composable () -> Unit) {
     }
     val visualState = visualStateState.collectAsStateWithLifecycle().value
     val reduceMotion = visualState.reduceAnimationsEnabled
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    val lifecycleState = lifecycleOwner.lifecycle.currentStateFlow.collectAsStateWithLifecycle().value
+    val isScreenVisible = lifecycleState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
     val elapsedMsState = remember { mutableLongStateOf(0L) }
 
-    LaunchedEffect(reduceMotion) {
-        if (reduceMotion) return@LaunchedEffect
+    LaunchedEffect(reduceMotion, isScreenVisible) {
+        if (reduceMotion || !isScreenVisible) return@LaunchedEffect
         var lastFrameNanos = -1L
         var pendingMs = 0L
         while (isActive) {
@@ -113,7 +116,7 @@ fun ProvideKalinAnimationClock(content: @Composable () -> Unit) {
     }
     CompositionLocalProvider(
         LocalKalinFrameMillis provides elapsedMsState,
-        LocalKalinReduceMotion provides reduceMotion
+        LocalKalinReduceMotion provides (reduceMotion || !isScreenVisible)
     ) {
         content()
     }

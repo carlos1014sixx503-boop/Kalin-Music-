@@ -63,6 +63,11 @@ import com.unshoo.pixelmusic.ui.theme.KalinSongPlayOrb
 import com.unshoo.pixelmusic.ui.theme.kalinElectricChip
 import com.unshoo.pixelmusic.ui.theme.kalinGlass3DSurface
 import com.unshoo.pixelmusic.ui.theme.kalinGlassSurface
+import com.unshoo.pixelmusic.ui.theme.KalinLiquidGlassStyle
+import com.unshoo.pixelmusic.ui.theme.KalinLiquidGlassTier
+import com.unshoo.pixelmusic.ui.theme.kalinLiquidGlass
+import com.unshoo.pixelmusic.data.kalin.KalinVisualPreferences
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.unshoo.pixelmusic.ui.theme.kalinIridescentRimBrush
 import com.unshoo.pixelmusic.ui.theme.kalinNeonDoubleBezel
 import com.unshoo.pixelmusic.ui.theme.rememberIridescentSweepAngle
@@ -314,16 +319,28 @@ fun YouTubeSearchPanel(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             QUICK_SEARCH_CHIPS.forEach { chip ->
+                                val chipPalette = KalinVisualPreferences.state.collectAsStateWithLifecycle().value.palette
                                 Surface(
                                     onClick = { onSuggestionClick(chip) },
                                     shape = CircleShape,
                                     color = Color.Transparent,
                                     modifier = Modifier
                                         .heightIn(min = 48.dp)
-                                        .kalinGlassSurface(
+                                        .kalinLiquidGlass(
                                             shape = CircleShape,
-                                            containerColor = KalinGlassColors.GlassFillCard,
-                                            borderWidth = 1.dp
+                                            tier = KalinLiquidGlassTier.CARD_POLISHED,
+                                            style = KalinLiquidGlassStyle(
+                                                tintColor = chipPalette.deepMid,
+                                                tintAlpha = 0.24f,
+                                                milkyVeilAlpha = 0.10f,
+                                                cyanEdgeColor = chipPalette.primaryGlow,
+                                                violetEdgeColor = chipPalette.accentGlow,
+                                                magentaEdgeColor = chipPalette.prismHighlight,
+                                                lateralGlowAlpha = 0.34f,
+                                                ambientShadowElevation = 4.dp,
+                                                grainAlpha = 0.12f
+                                            ),
+                                            dynamicGlow = chipPalette.primaryGlow
                                         )
                                 ) {
                                     Box(
@@ -420,20 +437,27 @@ private fun YouTubeSongResultRow(
     sweepAngle: Float,
     onClick: () -> Unit
 ) {
+    val rowPalette = KalinVisualPreferences.state.collectAsStateWithLifecycle().value.palette
     val shape = RoundedCornerShape(18.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("yt_song_row")
-            .kalinGlassSurface(
+            .kalinLiquidGlass(
                 shape = shape,
-                containerColor = if (isCurrentSong) {
-                    KalinIridescentColors.Violet.copy(alpha = 0.24f)
-                } else {
-                    KalinGlassColors.GlassFillCard
-                },
-                borderWidth = 0.9.dp,
-                highlightGlow = isCurrentSong
+                tier = KalinLiquidGlassTier.CARD_POLISHED,
+                style = KalinLiquidGlassStyle(
+                    tintColor = if (isCurrentSong) rowPalette.accentGlow else rowPalette.deepMid,
+                    tintAlpha = if (isCurrentSong) 0.28f else 0.22f,
+                    milkyVeilAlpha = 0.09f,
+                    cyanEdgeColor = rowPalette.primaryGlow,
+                    violetEdgeColor = rowPalette.accentGlow,
+                    magentaEdgeColor = rowPalette.prismHighlight,
+                    lateralGlowAlpha = if (isCurrentSong) 0.56f else 0.30f,
+                    ambientShadowElevation = if (isCurrentSong) 8.dp else 4.dp,
+                    grainAlpha = 0.12f
+                ),
+                dynamicGlow = if (isCurrentSong) rowPalette.primaryGlow else rowPalette.secondaryTone
             )
             .then(
                 if (isCurrentSong) {
