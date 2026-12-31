@@ -296,6 +296,7 @@ fun FullPlayerContent(
     val isLoadingRelated by optionsViewModel.isLoadingRelated.collectAsStateWithLifecycle()
     val relatedSongs by optionsViewModel.relatedSongs.collectAsStateWithLifecycle()
     val relatedError by optionsViewModel.relatedError.collectAsStateWithLifecycle()
+    val catalogSheetState by optionsViewModel.catalogSheetState.collectAsStateWithLifecycle()
     val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
     val activeTimerValueDisplay by playerViewModel.activeTimerValueDisplay.collectAsStateWithLifecycle()
     val activeTimerDurationMinutes by playerViewModel.activeTimerDurationMinutes.collectAsStateWithLifecycle()
@@ -989,9 +990,7 @@ fun FullPlayerContent(
             if (song.albumId > 0L) {
                 playerViewModel.triggerAlbumNavigationFromPlayer(song.albumId)
             } else {
-                val label = song.album.ifBlank { song.title }
-                relatedSheetState = "Álbum" to label
-                optionsViewModel.fetchRelatedTracks("${song.displayArtist} ${song.album}".trim())
+                optionsViewModel.openAlbumOrSingle(song)
             }
         },
         onOpenArtistClick = {
@@ -1003,8 +1002,7 @@ fun FullPlayerContent(
                 if (localArtistId > 0L) {
                     playerViewModel.triggerArtistNavigationFromPlayer(localArtistId)
                 } else {
-                    relatedSheetState = "Artista" to song.displayArtist
-                    optionsViewModel.fetchRelatedTracks(song.displayArtist)
+                    optionsViewModel.openArtistDiscography(song)
                 }
             }
         },
@@ -1140,6 +1138,24 @@ fun FullPlayerContent(
             onDismiss = { relatedSheetState = null }
         )
     }
+
+    KalinCatalogBottomSheet(
+        state = catalogSheetState,
+        onSongSelected = { selected, list, queueLabel ->
+            playerViewModel.showAndPlaySong(
+                song = selected,
+                contextSongs = list,
+                queueName = queueLabel,
+                indexInQueue = list.indexOf(selected).takeIf { it >= 0 }
+            )
+            optionsViewModel.closeCatalogSheet()
+        },
+        onReleaseSelected = { release ->
+            optionsViewModel.openAlbumRelease(release)
+        },
+        onBack = { optionsViewModel.navigateBackInCatalogSheet() },
+        onDismiss = { optionsViewModel.closeCatalogSheet() }
+    )
     }
 }
 

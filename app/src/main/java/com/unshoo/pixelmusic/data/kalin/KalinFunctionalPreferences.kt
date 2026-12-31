@@ -26,7 +26,7 @@ enum class KalinAudioQuality(
 
 @Immutable
 data class KalinFunctionalState(
-    val mobileAudioQuality: KalinAudioQuality = KalinAudioQuality.MEDIUM,
+    val mobileAudioQuality: KalinAudioQuality = KalinAudioQuality.HIGH,
     val wifiAudioQuality: KalinAudioQuality = KalinAudioQuality.HIGH,
     val wifiOnlyDownloads: Boolean = false,
     val autoDownloadLyrics: Boolean = true,
@@ -73,7 +73,7 @@ object KalinFunctionalPreferences {
             prefs = sp
             _state.value = KalinFunctionalState(
                 mobileAudioQuality = KalinAudioQuality.fromKey(
-                    sp.getString(KEY_MOBILE_QUALITY, KalinAudioQuality.MEDIUM.storageKey)
+                    sp.getString(KEY_MOBILE_QUALITY, KalinAudioQuality.HIGH.storageKey)
                 ),
                 wifiAudioQuality = KalinAudioQuality.fromKey(
                     sp.getString(KEY_WIFI_QUALITY, KalinAudioQuality.HIGH.storageKey)

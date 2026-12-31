@@ -144,6 +144,11 @@ class YouTubeStreamDataSource(
             }
             if (!triedUrls.add(candidate.url)) continue
 
+            if (!candidate.mimeType.lowercase().startsWith("audio/")) {
+                lastReason = "${candidate.clientName}: formato no es solo audio (${candidate.mimeType})"
+                continue
+            }
+
             if (!CloudStreamSecurity.isSafeRemoteStreamUrl(
                     url = candidate.url,
                     allowedHostSuffixes = allowedHosts,

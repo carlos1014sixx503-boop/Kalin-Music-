@@ -84,8 +84,8 @@ import com.unshoo.pixelmusic.data.kalin.KalinVisualPreferences
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /**
- * Floating Liquid Glass options menu anchored to the top-right of the Full Player,
- * implementing every option from the user's reference screenshot except video switching.
+ * Floating Liquid Glass options menu anchored to the top-right of the Full Player
+ * for audio-only playback controls and track actions.
  */
 @Composable
 fun KalinPlayerOptionsMenuOverlay(
@@ -232,7 +232,7 @@ fun KalinPlayerOptionsMenuOverlay(
 
                     MenuSectionDivider()
 
-                    // Revertir al original (video switch intentionally excluded for Kalin Music)
+                    // Revertir al original
                     MenuOptionRow(
                         icon = Icons.AutoMirrored.Rounded.Undo,
                         title = "Revertir al original",
@@ -300,7 +300,11 @@ fun KalinPlayerOptionsMenuOverlay(
                         is KalinDownloadUiState.Downloading -> {
                             val pct = downloadState.progress?.let { "${(it * 100).toInt()}%" } ?: "…"
                             downloadTitle = "Descargando $pct"
-                            downloadSubtitle = null
+                            downloadSubtitle = if (downloadState.speedBytesPerSec > 0L) {
+                                "${KalinPlayerOptionsViewModel.formatBytes(downloadState.speedBytesPerSec)}/s"
+                            } else {
+                                null
+                            }
                             downloadIcon = Icons.Rounded.ArrowCircleDown
                             downloadTint = KalinGlassColors.IceBlueGlint
                             showDownloadProgress = true

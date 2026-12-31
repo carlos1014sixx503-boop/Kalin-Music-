@@ -25,6 +25,9 @@ import com.unshoo.pixelmusic.data.preferences.PlaylistPreferencesRepository
 import com.unshoo.pixelmusic.data.preferences.UserPreferencesRepository
 import com.unshoo.pixelmusic.data.repository.LyricsRepository
 import com.unshoo.pixelmusic.data.repository.MusicRepository
+import com.unshoo.pixelmusic.data.youtube.YouTubeAlbumDetail
+import com.unshoo.pixelmusic.data.youtube.YouTubeAlbumRelease
+import com.unshoo.pixelmusic.data.youtube.YouTubeArtistDiscography
 import com.unshoo.pixelmusic.data.youtube.YouTubeMusicRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -64,9 +67,20 @@ import timber.log.Timber
 sealed interface KalinDownloadUiState {
     data object Idle : KalinDownloadUiState
     data object LocalDevice : KalinDownloadUiState
-    data class Downloading(val progress: Float?) : KalinDownloadUiState
+    data class Downloading(val progress: Float?, val speedBytesPerSec: Long = 0L) : KalinDownloadUiState
     data class Downloaded(val sizeBytes: Long, val localFilePath: String? = null) : KalinDownloadUiState
     data class Failed(val message: String) : KalinDownloadUiState
+}
+
+sealed interface KalinCatalogSheetState {
+    data object Closed : KalinCatalogSheetState
+    data class Loading(val header: String, val subtitle: String) : KalinCatalogSheetState
+    data class ArtistDiscography(val discography: YouTubeArtistDiscography) : KalinCatalogSheetState
+    data class AlbumView(
+        val detail: YouTubeAlbumDetail,
+        val parentDiscography: YouTubeArtistDiscography? = null
+    ) : KalinCatalogSheetState
+    data class Error(val header: String, val subtitle: String, val message: String) : KalinCatalogSheetState
 }
 
 data class PlaylistBatchDownloadState(
@@ -240,6 +254,9 @@ class KalinPlayerOptionsViewModel @Inject constructor(
 
     private val _relatedError = MutableStateFlow<String?>(null)
     val relatedError: StateFlow<String?> = _relatedError.asStateFlow()
+
+    private val _catalogSheetState = MutableStateFlow<KalinCatalogSheetState>(KalinCatalogSheetState.Closed)
+    val catalogSheetState: StateFlow<KalinCatalogSheetState> = _catalogSheetState.asStateFlow()
 
     private val activeDownloads = mutableMapOf<String, Job>()
 
@@ -593,97 +610,126 @@ class KalinPlayerOptionsViewModel @Inject constructor(
         videoId: String,
         onProgress: ((Float) -> Unit)? = null
     ): File = withContext(Dispatchers.IO) {
-        val stream = youTubeMusicRepository.resolveAudioStream(videoId)
-            ?: throw IllegalStateException("No se encontró flujo de audio disponible")
-
-        val ext = when {
-            stream.mimeType.contains("mp4", ignoreCase = true) || stream.mimeType.contains("m4a", ignoreCase = true) -> "m4a"
-            stream.mimeType.contains("webm", ignoreCase = true) -> "webm"
-            stream.mimeType.contains("opus", ignoreCase = true) -> "opus"
-            stream.mimeType.contains("mpeg", ignoreCase = true) -> "mp3"
-            else -> "m4a"
+        val candidates = youTubeMusicRepository.resolveAudioStreamCandidatesForDownload(videoId)
+            .filter { it.mimeType.lowercase(Locale.ROOT).startsWith("audio/") }
+        if (candidates.isEmpty()) {
+            throw IllegalStateException("No se encontró flujo de solo audio disponible")
         }
 
         val dir = youTubeDownloadsDir(context)
         val tempFile = File(dir, "$videoId.part")
-        val targetFile = File(dir, "$videoId.$ext")
-        if (tempFile.exists()) tempFile.delete()
+        var lastError: Exception? = null
 
-        val headers = YouTubeMusicRepository.headersForStreamUrl(stream.url, stream.headers)
-        try {
-            // 1. Discover content length without downloading the full body (clen query param first, then 1-byte range probe)
-            val totalBytes = extractContentLengthFromUrl(stream.url) ?: probeTotalBytes(stream.url, headers)
+        for ((candidateIndex, stream) in candidates.take(4).withIndex()) {
+            if (tempFile.exists()) tempFile.delete()
+            val ext = when {
+                stream.mimeType.contains("mp4", ignoreCase = true) || stream.mimeType.contains("m4a", ignoreCase = true) -> "m4a"
+                stream.mimeType.contains("webm", ignoreCase = true) -> "webm"
+                stream.mimeType.contains("opus", ignoreCase = true) -> "opus"
+                stream.mimeType.contains("mpeg", ignoreCase = true) -> "mp3"
+                else -> "m4a"
+            }
+            val targetFile = File(dir, "$videoId.$ext")
+            val headers = YouTubeMusicRepository.headersForStreamUrl(stream.url, stream.headers)
 
-            val downloadedBytes = if (totalBytes != null && totalBytes > DOWNLOAD_CHUNK_BYTES) {
-                runCatching {
-                    downloadParallelRangeChunks(
-                        songId = song.id,
-                        url = stream.url,
-                        headers = headers,
-                        totalBytes = totalBytes,
-                        tempFile = tempFile,
-                        onProgress = onProgress
-                    )
-                }.getOrElse { rangeError ->
-                    if (rangeError is CancellationException) throw rangeError
-                    Timber.w(rangeError, "Parallel range download failed for %s; falling back to single fast stream", videoId)
-                    if (tempFile.exists()) tempFile.delete()
+            try {
+                // Discover content length without downloading the full body
+                val totalBytes = extractContentLengthFromUrl(stream.url) ?: probeTotalBytes(stream.url, headers)
+                val chunkBytes = if (totalBytes != null && totalBytes <= 4L * 1024L * 1024L) {
+                    DOWNLOAD_CHUNK_SMALL_BYTES
+                } else {
+                    DOWNLOAD_CHUNK_LARGE_BYTES
+                }
+
+                val downloadedBytes = if (totalBytes != null && totalBytes > chunkBytes) {
+                    runCatching {
+                        downloadParallelRangeChunks(
+                            songId = song.id,
+                            url = stream.url,
+                            headers = headers,
+                            totalBytes = totalBytes,
+                            chunkBytes = chunkBytes,
+                            tempFile = tempFile,
+                            onProgress = onProgress
+                        )
+                    }.getOrElse { rangeError ->
+                        if (rangeError is CancellationException) throw rangeError
+                        Timber.w(rangeError, "Parallel range download failed for %s; falling back to single stream", videoId)
+                        if (tempFile.exists()) tempFile.delete()
+                        downloadSingleStreamFast(
+                            songId = song.id,
+                            url = stream.url,
+                            headers = headers,
+                            tempFile = tempFile,
+                            totalBytesHint = totalBytes,
+                            onProgress = onProgress
+                        )
+                    }
+                } else {
                     downloadSingleStreamFast(
                         songId = song.id,
                         url = stream.url,
                         headers = headers,
                         tempFile = tempFile,
-                        totalBytesHint = totalBytes,
+                        totalBytesHint = totalBytes ?: -1L,
                         onProgress = onProgress
                     )
                 }
-            } else {
-                downloadSingleStreamFast(
-                    songId = song.id,
-                    url = stream.url,
-                    headers = headers,
-                    tempFile = tempFile,
-                    totalBytesHint = totalBytes ?: -1L,
-                    onProgress = onProgress
-                )
-            }
 
-            if (downloadedBytes <= 0L) {
-                tempFile.delete()
-                throw IllegalStateException("El archivo descargado está vacío")
-            }
-            if (targetFile.exists()) targetFile.delete()
-            if (!tempFile.renameTo(targetFile)) {
-                tempFile.copyTo(targetFile, overwrite = true)
-                tempFile.delete()
-            }
-            com.unshoo.pixelmusic.data.kalin.KalinCollectionStore.saveDownloadMetadata(
-                context = context,
-                videoId = videoId,
-                song = song,
-                audioFile = targetFile,
-                mimeType = stream.mimeType
-            )
-            // Best-effort automatic synced lyrics caching for offline listening
-            if (KalinFunctionalPreferences.state.value.autoDownloadLyrics) {
-                batchDownloadScope.launch(Dispatchers.IO) {
-                    runCatching {
-                        lyricsRepository.getLyrics(
-                            song = song,
-                            sourcePreference = LyricsSourcePreference.API_FIRST,
-                            forceRefresh = false
-                        )
-                    }.onFailure { e ->
-                        Timber.d(e, "Auto-lyrics save skipped for %s", song.title)
+                if (downloadedBytes <= 0L) {
+                    tempFile.delete()
+                    throw IllegalStateException("El archivo descargado está vacío")
+                }
+                if (totalBytes != null && totalBytes > 0L && downloadedBytes != totalBytes) {
+                    tempFile.delete()
+                    throw IllegalStateException("Descarga incompleta ($downloadedBytes/$totalBytes bytes)")
+                }
+                if (targetFile.exists()) targetFile.delete()
+                if (!tempFile.renameTo(targetFile)) {
+                    tempFile.copyTo(targetFile, overwrite = true)
+                    tempFile.delete()
+                }
+                com.unshoo.pixelmusic.data.kalin.KalinCollectionStore.saveDownloadMetadata(
+                    context = context,
+                    videoId = videoId,
+                    song = song,
+                    audioFile = targetFile,
+                    mimeType = stream.mimeType
+                )
+                // Best-effort automatic synced lyrics caching for offline listening
+                if (KalinFunctionalPreferences.state.value.autoDownloadLyrics) {
+                    batchDownloadScope.launch(Dispatchers.IO) {
+                        runCatching {
+                            lyricsRepository.getLyrics(
+                                song = song,
+                                sourcePreference = LyricsSourcePreference.API_FIRST,
+                                forceRefresh = false
+                            )
+                        }.onFailure { e ->
+                            Timber.d(e, "Auto-lyrics save skipped for %s", song.title)
+                        }
                     }
                 }
+                refreshStorageStats()
+                return@withContext targetFile
+            } catch (e: CancellationException) {
+                tempFile.delete()
+                throw e
+            } catch (e: Exception) {
+                tempFile.delete()
+                lastError = e
+                Timber.w(
+                    e,
+                    "Download candidate %d/%d (%s %dkbps) failed for %s",
+                    candidateIndex + 1,
+                    candidates.size,
+                    stream.clientName,
+                    stream.bitrateKbps,
+                    videoId
+                )
             }
-            refreshStorageStats()
-            targetFile
-        } catch (e: Exception) {
-            tempFile.delete()
-            throw e
         }
+        throw lastError ?: IllegalStateException("No se pudo descargar el audio")
     }
 
     private fun extractContentLengthFromUrl(url: String): Long? {
@@ -714,21 +760,22 @@ class KalinPlayerOptionsViewModel @Inject constructor(
     }
 
     /**
-     * Downloads YouTube audio using parallel byte-range chunks (`~1 MB` each, 4 in flight) to
-     * bypass googlevideo.com's aggressive single-stream full-GET bitrate throttling.
+     * Downloads YouTube audio using adaptive parallel byte-range chunks (`512 KB`–`1 MB`, 3 in flight)
+     * with smoothed EMA speed tracking and exponential retry backoff to keep download speeds steady.
      */
     private suspend fun downloadParallelRangeChunks(
         songId: String,
         url: String,
         headers: Map<String, String>,
         totalBytes: Long,
+        chunkBytes: Long,
         tempFile: File,
         onProgress: ((Float) -> Unit)? = null
     ): Long = coroutineScope {
         val ranges = mutableListOf<LongRange>()
         var offset = 0L
         while (offset < totalBytes) {
-            val end = (offset + DOWNLOAD_CHUNK_BYTES - 1L).coerceAtMost(totalBytes - 1L)
+            val end = (offset + chunkBytes - 1L).coerceAtMost(totalBytes - 1L)
             ranges += offset..end
             offset = end + 1L
         }
@@ -741,6 +788,9 @@ class KalinPlayerOptionsViewModel @Inject constructor(
         val writeLock = Any()
         val totalWritten = AtomicLong(0L)
         val lastReportedPct = AtomicInteger(-1)
+        val speedStartMs = AtomicLong(System.currentTimeMillis())
+        val lastSpeedBytes = AtomicLong(0L)
+        val smoothedSpeed = AtomicLong(0L)
         val semaphore = Semaphore(PARALLEL_DOWNLOAD_THREADS)
 
         RandomAccessFile(tempFile, "rw").use { raf ->
@@ -757,6 +807,9 @@ class KalinPlayerOptionsViewModel @Inject constructor(
                             writeLock = writeLock,
                             totalWritten = totalWritten,
                             lastReportedPct = lastReportedPct,
+                            speedStartMs = speedStartMs,
+                            lastSpeedBytes = lastSpeedBytes,
+                            smoothedSpeed = smoothedSpeed,
                             onProgress = onProgress
                         )
                     }
@@ -764,7 +817,7 @@ class KalinPlayerOptionsViewModel @Inject constructor(
             }.awaitAll()
         }
 
-        updateDownloadState(songId, KalinDownloadUiState.Downloading(1f))
+        updateDownloadState(songId, KalinDownloadUiState.Downloading(1f, smoothedSpeed.get()))
         onProgress?.invoke(1f)
         totalWritten.get()
     }
@@ -779,6 +832,9 @@ class KalinPlayerOptionsViewModel @Inject constructor(
         writeLock: Any,
         totalWritten: AtomicLong,
         lastReportedPct: AtomicInteger,
+        speedStartMs: AtomicLong,
+        lastSpeedBytes: AtomicLong,
+        smoothedSpeed: AtomicLong,
         onProgress: ((Float) -> Unit)? = null
     ) {
         val expectedLength = (range.last - range.first + 1L)
@@ -802,7 +858,7 @@ class KalinPlayerOptionsViewModel @Inject constructor(
                     if (response.code != 206) {
                         throw IllegalStateException("HTTP ${response.code} (se esperaba 206 para descarga paralela)")
                     }
-                    val body = response.body ?: throw IllegalStateException("Respuesta vacía en fragmento")
+                    val body = response.body
                     var chunkWritten = 0L
                     val buffer = ByteArray(DOWNLOAD_BUFFER_BYTES)
                     body.byteStream().use { input ->
@@ -823,14 +879,19 @@ class KalinPlayerOptionsViewModel @Inject constructor(
                                 .coerceIn(0, 99)
                             val prev = lastReportedPct.get()
                             if (pct >= prev + 2 && lastReportedPct.compareAndSet(prev, pct)) {
+                                val speed = updateEmaSpeed(
+                                    currentTotal,
+                                    speedStartMs,
+                                    lastSpeedBytes,
+                                    smoothedSpeed
+                                )
                                 val normalized = pct / 100f
-                                updateDownloadState(songId, KalinDownloadUiState.Downloading(normalized))
+                                updateDownloadState(songId, KalinDownloadUiState.Downloading(normalized, speed))
                                 onProgress?.invoke(normalized)
                             }
                         }
                     }
                     if (chunkWritten != expectedLength) {
-                        // Roll back partial chunk count before retry
                         totalWritten.addAndGet(-chunkWritten)
                         throw IllegalStateException("Fragmento incompleto ($chunkWritten/$expectedLength)")
                     }
@@ -841,7 +902,12 @@ class KalinPlayerOptionsViewModel @Inject constructor(
             } catch (e: Exception) {
                 lastError = e
                 if (attempt < 2) {
-                    Thread.sleep(220L * (attempt + 1))
+                    val backoffMs = when (attempt) {
+                        0 -> 400L
+                        1 -> 950L
+                        else -> 1600L
+                    }
+                    Thread.sleep(backoffMs)
                 }
             }
         }
@@ -863,13 +929,16 @@ class KalinPlayerOptionsViewModel @Inject constructor(
             if (!response.isSuccessful) {
                 throw IllegalStateException("HTTP ${response.code} al descargar audio")
             }
-            val body = response.body ?: throw IllegalStateException("Cuerpo de respuesta vacío")
+            val body = response.body
             val totalBytes = body.contentLength().takeIf { it > 0L } ?: totalBytesHint
 
             var bytesWritten = 0L
             var lastReportedPct = -1
+            val speedStartMs = AtomicLong(System.currentTimeMillis())
+            val lastSpeedBytes = AtomicLong(0L)
+            val smoothedSpeed = AtomicLong(0L)
             body.byteStream().use { input ->
-                FileOutputStream(tempFile).use { output ->
+                FileOutputStream(tempFile).buffered(DOWNLOAD_BUFFER_BYTES).use { output ->
                     val buffer = ByteArray(DOWNLOAD_BUFFER_BYTES)
                     while (true) {
                         if (Thread.currentThread().isInterrupted) {
@@ -884,7 +953,13 @@ class KalinPlayerOptionsViewModel @Inject constructor(
                             val pct = (progress * 100).toInt()
                             if (pct >= lastReportedPct + 2 || pct == 100) {
                                 lastReportedPct = pct
-                                updateDownloadState(songId, KalinDownloadUiState.Downloading(progress))
+                                val speed = updateEmaSpeed(
+                                    bytesWritten,
+                                    speedStartMs,
+                                    lastSpeedBytes,
+                                    smoothedSpeed
+                                )
+                                updateDownloadState(songId, KalinDownloadUiState.Downloading(progress, speed))
                                 onProgress?.invoke(progress)
                             }
                         }
@@ -894,6 +969,28 @@ class KalinPlayerOptionsViewModel @Inject constructor(
             }
             return bytesWritten
         }
+    }
+
+    private fun updateEmaSpeed(
+        currentTotalBytes: Long,
+        windowStartMs: AtomicLong,
+        lastBytes: AtomicLong,
+        smoothedSpeed: AtomicLong
+    ): Long {
+        val now = System.currentTimeMillis()
+        val prevTime = windowStartMs.get()
+        val elapsedMs = now - prevTime
+        if (elapsedMs < 350L) return smoothedSpeed.get()
+        val deltaBytes = (currentTotalBytes - lastBytes.get()).coerceAtLeast(0L)
+        if (windowStartMs.compareAndSet(prevTime, now)) {
+            lastBytes.set(currentTotalBytes)
+            val instantBps = (deltaBytes * 1000L) / elapsedMs.coerceAtLeast(1L)
+            val prevSmooth = smoothedSpeed.get()
+            val nextSmooth = if (prevSmooth <= 0L) instantBps else ((prevSmooth * 7L) + (instantBps * 3L)) / 10L
+            smoothedSpeed.set(nextSmooth)
+            return nextSmooth
+        }
+        return smoothedSpeed.get()
     }
 
     @OptIn(ExperimentalCoilApi::class)
@@ -1075,6 +1172,83 @@ class KalinPlayerOptionsViewModel @Inject constructor(
         }
     }
 
+    fun openArtistDiscography(song: Song) {
+        val artistName = song.displayArtist.replace(" - Topic", "").trim().ifBlank { song.title }
+        val videoId = extractYouTubeVideoId(song)
+        _catalogSheetState.value = KalinCatalogSheetState.Loading("Discografía", artistName)
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                youTubeMusicRepository.getArtistDiscography(artistName, videoId)
+            }
+            if (result != null && (result.topSongs.isNotEmpty() || result.albums.isNotEmpty() || result.singles.isNotEmpty())) {
+                _catalogSheetState.value = KalinCatalogSheetState.ArtistDiscography(result)
+            } else {
+                _catalogSheetState.value = KalinCatalogSheetState.Error(
+                    header = "Discografía",
+                    subtitle = artistName,
+                    message = "No se pudo cargar la discografía de $artistName en este momento."
+                )
+            }
+        }
+    }
+
+    fun openAlbumOrSingle(song: Song) {
+        val videoId = extractYouTubeVideoId(song)
+        val initialLabel = song.album.takeIf { it.isNotBlank() && !it.equals("YouTube Music", true) && !it.equals("YouTube", true) }
+            ?: song.title
+        _catalogSheetState.value = KalinCatalogSheetState.Loading("Álbum", initialLabel)
+        viewModelScope.launch {
+            val detail = withContext(Dispatchers.IO) {
+                youTubeMusicRepository.getAlbumOrSingleForSong(song, videoId)
+            }
+            _catalogSheetState.value = KalinCatalogSheetState.AlbumView(
+                detail = detail,
+                parentDiscography = null
+            )
+        }
+    }
+
+    fun openAlbumRelease(release: YouTubeAlbumRelease) {
+        val parent = (_catalogSheetState.value as? KalinCatalogSheetState.ArtistDiscography)?.discography
+        _catalogSheetState.value = KalinCatalogSheetState.Loading(
+            if (release.isSingle) "Sencillo" else "Álbum",
+            release.title
+        )
+        viewModelScope.launch {
+            val detail = withContext(Dispatchers.IO) {
+                youTubeMusicRepository.getAlbumDetailByUrl(release)
+            }
+            if (detail != null && detail.songs.isNotEmpty()) {
+                _catalogSheetState.value = KalinCatalogSheetState.AlbumView(
+                    detail = detail,
+                    parentDiscography = parent
+                )
+            } else if (parent != null) {
+                showToast("No se pudo abrir «${release.title}»")
+                _catalogSheetState.value = KalinCatalogSheetState.ArtistDiscography(parent)
+            } else {
+                _catalogSheetState.value = KalinCatalogSheetState.Error(
+                    header = "Álbum",
+                    subtitle = release.title,
+                    message = "No se pudo cargar las canciones de este lanzamiento."
+                )
+            }
+        }
+    }
+
+    fun navigateBackInCatalogSheet() {
+        val current = _catalogSheetState.value
+        if (current is KalinCatalogSheetState.AlbumView && current.parentDiscography != null) {
+            _catalogSheetState.value = KalinCatalogSheetState.ArtistDiscography(current.parentDiscography)
+        } else {
+            _catalogSheetState.value = KalinCatalogSheetState.Closed
+        }
+    }
+
+    fun closeCatalogSheet() {
+        _catalogSheetState.value = KalinCatalogSheetState.Closed
+    }
+
     fun shareSong(activityContext: Context, song: Song) {
         val videoId = extractYouTubeVideoId(song)
         try {
@@ -1184,9 +1358,10 @@ class KalinPlayerOptionsViewModel @Inject constructor(
     companion object {
         private const val PREFS_NAME = "kalin_player_prefs"
         private const val KEY_DISLIKED_IDS = "disliked_song_ids"
-        private const val DOWNLOAD_CHUNK_BYTES = 1024L * 1024L // 1 MB per range chunk
+        private const val DOWNLOAD_CHUNK_SMALL_BYTES = 512L * 1024L // 512 KB for smaller tracks
+        private const val DOWNLOAD_CHUNK_LARGE_BYTES = 1024L * 1024L // 1 MB for larger tracks
         private const val DOWNLOAD_BUFFER_BYTES = 128 * 1024 // 128 KB stream buffer
-        private const val PARALLEL_DOWNLOAD_THREADS = 4
+        private const val PARALLEL_DOWNLOAD_THREADS = 3
         private const val PLAYLIST_BATCH_CONCURRENCY = 2
 
         private val batchDownloadScope = kotlinx.coroutines.CoroutineScope(
@@ -1199,13 +1374,14 @@ class KalinPlayerOptionsViewModel @Inject constructor(
         private val fastDownloadClient: OkHttpClient by lazy {
             val dispatcher = Dispatcher().apply {
                 maxRequests = 16
-                maxRequestsPerHost = 12
+                maxRequestsPerHost = 8
             }
             OkHttpClient.Builder()
                 .dispatcher(dispatcher)
-                .connectionPool(ConnectionPool(10, 2, TimeUnit.MINUTES))
-                .connectTimeout(12, TimeUnit.SECONDS)
-                .readTimeout(25, TimeUnit.SECONDS)
+                .connectionPool(ConnectionPool(12, 3, TimeUnit.MINUTES))
+                .connectTimeout(15, TimeUnit.SECONDS)
+                .readTimeout(30, TimeUnit.SECONDS)
+                .callTimeout(180, TimeUnit.SECONDS)
                 .followRedirects(true)
                 .followSslRedirects(true)
                 .retryOnConnectionFailure(true)

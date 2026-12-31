@@ -412,8 +412,7 @@ object KalinExternalPlaylistImporter {
     ): Song? {
         if (query.isBlank()) return null
         val filters = listOf(
-            YoutubeSearchQueryHandlerFactory.MUSIC_SONGS,
-            YoutubeSearchQueryHandlerFactory.VIDEOS
+            YoutubeSearchQueryHandlerFactory.MUSIC_SONGS
         )
         for (filter in filters) {
             val item = runCatching {

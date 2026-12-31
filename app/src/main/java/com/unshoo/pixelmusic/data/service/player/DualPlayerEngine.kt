@@ -980,8 +980,8 @@ class DualPlayerEngine @Inject constructor(
         return if (isLowRam) {
             DefaultLoadControl.Builder()
                 .setBufferDurationsMs(
-                    15_000,
-                    30_000,
+                    18_000,
+                    36_000,
                     2_500,
                     5_000
                 )
@@ -990,8 +990,8 @@ class DualPlayerEngine @Inject constructor(
         } else {
             DefaultLoadControl.Builder()
                 .setBufferDurationsMs(
-                    30_000,
-                    60_000,
+                    40_000,
+                    80_000,
                     2_500,
                     5_000
                 )
@@ -1191,6 +1191,9 @@ class DualPlayerEngine @Inject constructor(
                 .build()
             trackSelectionParameters = trackSelectionParameters.buildUpon()
                 .setAudioOffloadPreferences(offloadPreferences)
+                .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+                .setForceHighestSupportedBitrate(true)
                 .build()
             setHandleAudioBecomingNoisy(true)
             setWakeMode(C.WAKE_MODE_LOCAL)

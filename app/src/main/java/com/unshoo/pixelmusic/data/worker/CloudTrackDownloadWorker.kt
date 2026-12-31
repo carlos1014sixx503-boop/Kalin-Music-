@@ -1,4 +1,4 @@
-﻿package com.unshoo.pixelmusic.data.worker
+package com.unshoo.pixelmusic.data.worker
 
 import android.content.Context
 import androidx.core.net.toUri
@@ -37,8 +37,10 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
     baseOkHttpClient: OkHttpClient
 ) : CoroutineWorker(appContext, workerParams) {
     private val client = baseOkHttpClient.newBuilder()
-        .readTimeout(5, TimeUnit.MINUTES)
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(60, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)
+        .retryOnConnectionFailure(true)
         .build()
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
@@ -68,16 +70,27 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
 
         val tempFile = CloudOfflineRepository.downloadDirectory(applicationContext)
             .resolve("${CloudOfflineRepository.attemptFileStem(downloadId, attemptId)}.part")
-        tempFile.delete()
+        var existingBytes = tempFile.takeIf { it.exists() && it.length() > 0L }?.length() ?: 0L
+        if (existingBytes > CloudStreamSecurity.MAX_STREAM_CONTENT_LENGTH_BYTES) {
+            tempFile.delete()
+            existingBytes = 0L
+        }
         var finalizedFile: File? = null
 
         try {
             val source = resolveSource(sourceUri)
             val requestBuilder = Request.Builder().url(source.url)
             source.headers.forEach { (name, value) -> requestBuilder.header(name, value) }
+            if (existingBytes > 0L) {
+                requestBuilder.header("Range", "bytes=$existingBytes-")
+            }
 
             client.newCall(requestBuilder.get().build()).execute().use { response ->
+                val isResumed = response.code == 206 && existingBytes > 0L
                 if (!response.isSuccessful) {
+                    if (response.code == 416) {
+                        tempFile.delete()
+                    }
                     throw DownloadHttpException(response.code)
                 }
                 if (!CloudStreamSecurity.isSupportedAudioContentType(response.header("Content-Type"))) {
@@ -88,18 +101,27 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
                 }
 
                 val body = response.body
-                val total = body.contentLength().takeIf { it >= 0L }
+                val appendOffset = if (isResumed) existingBytes else 0L
+                if (!isResumed && tempFile.exists()) {
+                    tempFile.delete()
+                }
+                val contentRangeTotal = if (isResumed) {
+                    response.header("Content-Range")?.substringAfter('/')?.trim()?.toLongOrNull()?.takeIf { it > 0L }
+                } else {
+                    null
+                }
+                val total = contentRangeTotal ?: body.contentLength().takeIf { it >= 0L }?.let { it + appendOffset }
                 val extension = extensionFor(response.header("Content-Type"), entity.mimeType)
                 val finalFile = CloudOfflineRepository.downloadDirectory(applicationContext)
                     .resolve(
                         "${CloudOfflineRepository.attemptFileStem(downloadId, attemptId)}.$extension"
                     )
-                var copied = 0L
-                var lastPublished = 0L
+                var copied = appendOffset
+                var lastPublished = appendOffset
 
                 body.byteStream().use { input ->
-                    tempFile.outputStream().buffered().use { output ->
-                        val buffer = ByteArray(DEFAULT_BUFFER_SIZE * 8)
+                    java.io.FileOutputStream(tempFile, isResumed).buffered(DOWNLOAD_BUFFER_BYTES).use { output ->
+                        val buffer = ByteArray(DOWNLOAD_BUFFER_BYTES)
                         while (true) {
                             coroutineContext.ensureActive()
                             val count = input.read(buffer)
@@ -114,6 +136,7 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
                                 lastPublished = copied
                             }
                         }
+                        output.flush()
                     }
                 }
 
@@ -156,11 +179,14 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
             finalizedFile?.delete()
             Result.success()
         } catch (error: Throwable) {
-            tempFile.delete()
             finalizedFile?.delete()
             val shouldRetry = runAttemptCount < MAX_RETRIES &&
                 (error is IOException || (error is DownloadHttpException && error.code >= 500))
+            if (!shouldRetry) {
+                tempFile.delete()
+            }
             Timber.tag(TAG).w(error, "Cloud track download failed for %s", sourceUri)
+            val savedPartial = if (shouldRetry && tempFile.exists()) tempFile.length() else 0L
             val updated = dao.updateState(
                 downloadId = downloadId,
                 attemptId = attemptId,
@@ -169,7 +195,7 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
                 } else {
                     OfflineDownloadStatus.FAILED.storageValue
                 },
-                bytesDownloaded = 0L,
+                bytesDownloaded = savedPartial,
                 totalBytes = null,
                 localPath = null,
                 errorMessage = error.message ?: error.javaClass.simpleName,
@@ -255,7 +281,7 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
             "audio/flac", "audio/x-flac" -> "flac"
             "audio/ogg", "application/ogg" -> "ogg"
             "audio/opus" -> "opus"
-            "audio/mp4", "audio/m4a", "audio/x-m4a", "application/mp4", "video/mp4" -> "m4a"
+            "audio/mp4", "audio/m4a", "audio/x-m4a", "application/mp4" -> "m4a"
             "audio/aac", "audio/aacp" -> "aac"
             "audio/wav", "audio/x-wav" -> "wav"
             "audio/webm" -> "webm"
@@ -280,7 +306,8 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
         const val KEY_BYTES = "bytes"
         const val KEY_TOTAL_BYTES = "total_bytes"
         const val KEY_ERROR = "error"
-        private const val PROGRESS_STEP_BYTES = 512L * 1024L
-        private const val MAX_RETRIES = 3
+        private const val PROGRESS_STEP_BYTES = 256L * 1024L
+        private const val DOWNLOAD_BUFFER_BYTES = 128 * 1024
+        private const val MAX_RETRIES = 4
     }
 }

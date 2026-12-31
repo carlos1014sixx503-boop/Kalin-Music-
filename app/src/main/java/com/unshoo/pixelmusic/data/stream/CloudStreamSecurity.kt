@@ -22,9 +22,7 @@ object CloudStreamSecurity {
     private val EXTRA_ALLOWED_AUDIO_TYPES = setOf(
         "application/octet-stream",
         "binary/octet-stream",
-        "application/mp4",
-        "video/mp4",
-        "video/webm"
+        "application/mp4"
     )
 
     data class RangeHeaderValidation(
