@@ -76,6 +76,36 @@ enum class KalinThemeId(val storageKey: String, val palette: KalinThemePalette) 
             accentGlow = Color(0xFF93C5FD),
             prismHighlight = Color(0xFFE0F2FE)
         )
+    ),
+    ABYSS_PULSE(
+        storageKey = "abyss_pulse",
+        palette = KalinThemePalette(
+            displayName = "Abyss Pulse",
+            subtitle = "Abyss · Nebula · Pulse",
+            baseDark = Color(0xFF011B27),
+            deepMid = Color(0xFF014E6A),
+            secondaryTone = Color(0xFF02384D),
+            primaryGlow = Color(0xFF28AFCB),
+            accentGlow = Color(0xFFFF3D8E),
+            prismHighlight = Color(0xFF8BE4F4),
+            pearlText = Color(0xFFF0F9FC),
+            mutedText = Color(0xFF9AC5D2)
+        )
+    ),
+    CRIMSON_SLATE(
+        storageKey = "crimson_slate",
+        palette = KalinThemePalette(
+            displayName = "Crimson Slate",
+            subtitle = "Greige · Slate · Crimson",
+            baseDark = Color(0xFF1A1919),
+            deepMid = Color(0xFF3A1B1D),
+            secondaryTone = Color(0xFF6B6B6B),
+            primaryGlow = Color(0xFFB3242A),
+            accentGlow = Color(0xFFC6B9AE),
+            prismHighlight = Color(0xFFDCD2C9),
+            pearlText = Color(0xFFF4EFEA),
+            mutedText = Color(0xFFC6B9AE)
+        )
     );
 
     companion object {

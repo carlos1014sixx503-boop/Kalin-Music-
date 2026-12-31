@@ -1536,7 +1536,7 @@ class MusicService : MediaSessionService() {
 
         Timber.tag(TAG).d("Resuming playback after headset/Bluetooth connect (alwaysResume=%s)", alwaysResumeBluetooth)
         clearHeadsetReconnectResume()
-        player.play()
+        (mediaSession?.player ?: engine.masterPlayer).play()
     }
 
     private fun hasReconnectableHeadsetOutput(): Boolean {

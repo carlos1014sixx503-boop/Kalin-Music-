@@ -248,42 +248,25 @@ fun KalinVisualSettingsCard(
             }
         }
 
-        // 4 selectable theme swatch cards (2x2 clean grid)
-        val themes = KalinThemeId.entries
+        // All selectable theme swatch cards in a clean 2-column grid
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                ThemeSwatchTile(
-                    themeId = themes[0],
-                    selected = visualState.themeId == themes[0],
-                    onClick = { KalinVisualPreferences.setTheme(context, themes[0]) },
-                    modifier = Modifier.weight(1f)
-                )
-                ThemeSwatchTile(
-                    themeId = themes[1],
-                    selected = visualState.themeId == themes[1],
-                    onClick = { KalinVisualPreferences.setTheme(context, themes[1]) },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                ThemeSwatchTile(
-                    themeId = themes[2],
-                    selected = visualState.themeId == themes[2],
-                    onClick = { KalinVisualPreferences.setTheme(context, themes[2]) },
-                    modifier = Modifier.weight(1f)
-                )
-                ThemeSwatchTile(
-                    themeId = themes[3],
-                    selected = visualState.themeId == themes[3],
-                    onClick = { KalinVisualPreferences.setTheme(context, themes[3]) },
-                    modifier = Modifier.weight(1f)
-                )
+            KalinThemeId.entries.chunked(2).forEach { rowThemes ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    rowThemes.forEach { theme ->
+                        ThemeSwatchTile(
+                            themeId = theme,
+                            selected = visualState.themeId == theme,
+                            onClick = { KalinVisualPreferences.setTheme(context, theme) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    if (rowThemes.size == 1) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
             }
         }
 

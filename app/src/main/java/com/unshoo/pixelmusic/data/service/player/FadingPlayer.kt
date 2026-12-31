@@ -2,6 +2,8 @@ package com.unshoo.pixelmusic.data.service.player
 
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.Player
+import com.unshoo.pixelmusic.data.kalin.KalinFunctionalPreferences
+import kotlin.math.pow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -10,14 +12,12 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
- * Wraps the session-facing player so play/pause ramp the volume over a short fade instead
- * of cutting the audio hard.
+ * Wraps the session-facing player so play/pause (via [play], [pause], or [setPlayWhenReady]
+ * from UI, lockscreen, notification, or Bluetooth controls) smoothly ramp the volume using a
+ * perceptual ease curve instead of cutting the audio abruptly.
  *
- * The fade target is captured from the inner player at fade start: ReplayGain writes its
- * normalized volume directly on the engine's master player (not through this wrapper), so
- * tracking only wrapper-side [setVolume] calls would make every fade end at full volume and
- * defeat the normalization. [getVolume] reports the logical volume during a fade rather
- * than the transient mid-ramp value.
+ * The target volume is captured from [innerPlayer] only when no fade is active so ReplayGain /
+ * loudness normalization are preserved and rapid play/pause taps never leave volume stuck low.
  */
 class FadingPlayer(
     val innerPlayer: Player,
@@ -27,14 +27,14 @@ class FadingPlayer(
 ) : ForwardingPlayer(innerPlayer) {
 
     private var fadeJob: Job? = null
-    // Volume the player should sit at when no fade is running.
-    private var logicalVolume = innerPlayer.volume
+    // Logical steady-state volume when no fade ramp is currently running.
+    private var logicalVolume = innerPlayer.volume.coerceIn(0f, 1f)
 
     private fun prepareForImmediateSkip() {
         fadeJob?.cancel()
         fadeJob = null
         // Never leave the incoming skipped track stuck at 0f if a fade was interrupted.
-        val restored = logicalVolume.coerceAtLeast(0.01f).coerceAtMost(1f)
+        val restored = logicalVolume.coerceIn(0.01f, 1f)
         if (innerPlayer.volume <= 0.001f) {
             super.setVolume(restored)
         }
@@ -74,9 +74,10 @@ class FadingPlayer(
     }
 
     override fun setVolume(volume: Float) {
-        logicalVolume = volume
+        val clamped = volume.coerceIn(0f, 1f)
+        logicalVolume = clamped
         if (fadeJob?.isActive != true) {
-            super.setVolume(volume)
+            super.setVolume(clamped)
         }
     }
 
@@ -84,68 +85,129 @@ class FadingPlayer(
         return if (fadeJob?.isActive == true) logicalVolume else super.getVolume()
     }
 
-    override fun play() {
-        fadeJob?.cancel()
-        fadeJob = null
-        onPlayRequested?.invoke()
-        if (isPlaying) {
-            super.play()
-            return
-        }
-
-        // Capture the volume ReplayGain (or the user) set directly on the engine player.
-        logicalVolume = innerPlayer.volume
-        val targetVolume = logicalVolume
-
-        // When waking from lockscreen to buffer a remote stream, start at target volume
-        // so the user hears audio immediately the instant the first frame arrives.
-        if (playbackState != Player.STATE_READY) {
-            super.setVolume(targetVolume)
-            super.play()
-            return
-        }
-
-        super.setVolume(0f)
-        super.play()
-
-        fadeJob = scope.launch(Dispatchers.Main) {
-            val stepTime = FADE_DURATION_MS / FADE_STEPS
-            for (i in 1..FADE_STEPS) {
-                if (!isActive) break
-                val volume = (i.toFloat() / FADE_STEPS) * targetVolume
-                super.setVolume(volume)
-                delay(stepTime)
+    override fun setPlayWhenReady(playWhenReady: Boolean) {
+        if (playWhenReady) {
+            if (innerPlayer.playWhenReady && fadeJob?.isActive != true) {
+                super.setPlayWhenReady(true)
+            } else {
+                fadeInAndPlay(usePlayCall = false)
             }
-            super.setVolume(targetVolume)
+        } else {
+            if (!innerPlayer.playWhenReady && fadeJob?.isActive != true) {
+                super.setPlayWhenReady(false)
+            } else {
+                fadeOutAndPause(usePauseCall = false)
+            }
         }
     }
 
+    override fun play() {
+        fadeInAndPlay(usePlayCall = true)
+    }
+
     override fun pause() {
+        fadeOutAndPause(usePauseCall = true)
+    }
+
+    private fun fadeInAndPlay(usePlayCall: Boolean) {
+        val wasFading = fadeJob?.isActive == true
         fadeJob?.cancel()
-        if (!isPlaying) {
-            super.pause()
+        fadeJob = null
+        onPlayRequested?.invoke()
+
+        val fadeEnabled = KalinFunctionalPreferences.state.value.smoothPlayPauseFade
+        // Capture fresh steady-state volume only when NOT interrupting an active fade.
+        if (!wasFading && innerPlayer.volume > 0.01f) {
+            logicalVolume = innerPlayer.volume.coerceIn(0f, 1f)
+        }
+        val targetVolume = logicalVolume.coerceAtLeast(0.01f).coerceAtMost(1f)
+
+        if (!fadeEnabled || (isPlaying && !wasFading)) {
+            super.setVolume(targetVolume)
+            if (usePlayCall) super.play() else super.setPlayWhenReady(true)
             return
         }
 
-        val startVolume = innerPlayer.volume
-        logicalVolume = startVolume
+        // When waking from lockscreen to buffer a remote stream, avoid holding audio at 0f
+        // until the stream is actually ready so the user hears sound right away.
+        if (playbackState != Player.STATE_READY) {
+            super.setVolume(targetVolume)
+            if (usePlayCall) super.play() else super.setPlayWhenReady(true)
+            return
+        }
+
+        val startVolume = if (wasFading) innerPlayer.volume.coerceIn(0f, targetVolume) else 0f
+        super.setVolume(startVolume)
+        if (usePlayCall) super.play() else super.setPlayWhenReady(true)
+
+        val delta = (targetVolume - startVolume).coerceAtLeast(0f)
+        val steps = ((FADE_IN_DURATION_MS * (delta / targetVolume).coerceIn(0.25f, 1f)) / STEP_DELAY_MS)
+            .toInt()
+            .coerceAtLeast(6)
+
         fadeJob = scope.launch(Dispatchers.Main) {
-            val stepTime = FADE_DURATION_MS / FADE_STEPS
-            for (i in 1..FADE_STEPS) {
+            for (i in 1..steps) {
                 if (!isActive) break
-                val volume = ((FADE_STEPS - i).toFloat() / FADE_STEPS) * startVolume
-                super.setVolume(volume)
-                delay(stepTime)
+                val t = i.toFloat() / steps.toFloat()
+                // Perceptual ease-in curve so volume rises gently and naturally
+                val eased = t.pow(1.65f)
+                super.setVolume((startVolume + delta * eased).coerceIn(0f, targetVolume))
+                delay(STEP_DELAY_MS)
+            }
+            super.setVolume(targetVolume)
+            fadeJob = null
+        }
+    }
+
+    private fun fadeOutAndPause(usePauseCall: Boolean) {
+        val wasFading = fadeJob?.isActive == true
+        fadeJob?.cancel()
+        fadeJob = null
+
+        val fadeEnabled = KalinFunctionalPreferences.state.value.smoothPlayPauseFade
+        // Preserve original target volume if pausing mid-fade so next resume restores full level.
+        if (!wasFading && innerPlayer.volume > 0.01f) {
+            logicalVolume = innerPlayer.volume.coerceIn(0f, 1f)
+        }
+        val restoreVolume = logicalVolume.coerceAtLeast(0.01f).coerceAtMost(1f)
+
+        if (!fadeEnabled || (!isPlaying && !wasFading)) {
+            if (usePauseCall) super.pause() else super.setPlayWhenReady(false)
+            super.setVolume(restoreVolume)
+            return
+        }
+
+        val startVolume = innerPlayer.volume.coerceIn(0f, 1f)
+        if (startVolume <= 0.005f) {
+            if (usePauseCall) super.pause() else super.setPlayWhenReady(false)
+            super.setVolume(restoreVolume)
+            return
+        }
+
+        val steps = ((FADE_OUT_DURATION_MS * (startVolume / restoreVolume).coerceIn(0.25f, 1f)) / STEP_DELAY_MS)
+            .toInt()
+            .coerceAtLeast(6)
+
+        fadeJob = scope.launch(Dispatchers.Main) {
+            for (i in 1..steps) {
+                if (!isActive) break
+                val remaining = (1f - i.toFloat() / steps.toFloat()).coerceIn(0f, 1f)
+                // Perceptual curve drops gracefully down to silence instead of feeling abrupt
+                val eased = remaining.pow(1.75f)
+                super.setVolume((startVolume * eased).coerceIn(0f, 1f))
+                delay(STEP_DELAY_MS)
             }
             super.setVolume(0f)
-            super.pause()
-            // Restore the logical volume so the paused player resumes from the right level.
-            super.setVolume(startVolume)
+            if (usePauseCall) super.pause() else super.setPlayWhenReady(false)
+            // Restore the logical volume so the next track or resume starts at the right level.
+            super.setVolume(restoreVolume)
+            fadeJob = null
         }
     }
 
     private companion object {
-        const val FADE_DURATION_MS = 500L
-        const val FADE_STEPS = 25
+        const val FADE_IN_DURATION_MS = 900L
+        const val FADE_OUT_DURATION_MS = 850L
+        const val STEP_DELAY_MS = 25L
     }
 }

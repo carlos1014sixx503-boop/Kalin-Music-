@@ -203,6 +203,16 @@ fun KalinFunctionalSettingsCard(
         )
 
         FunctionalToggleRow(
+            icon = Icons.Rounded.Speed,
+            title = "Fundido suave al pausar / reproducir",
+            subtitle = "Baja el volumen suavemente al pausar y sube al dar play",
+            checked = funcState.smoothPlayPauseFade,
+            accent = accent,
+            testTag = "toggle_smooth_play_pause_fade",
+            onCheckedChange = { KalinFunctionalPreferences.setSmoothPlayPauseFade(context, it) }
+        )
+
+        FunctionalToggleRow(
             icon = Icons.Rounded.Lyrics,
             title = "Guardar letras offline al descargar",
             subtitle = "Baja la letra sincronizada junto con cada canción",

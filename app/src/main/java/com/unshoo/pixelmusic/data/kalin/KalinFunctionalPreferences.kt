@@ -32,6 +32,7 @@ data class KalinFunctionalState(
     val autoDownloadLyrics: Boolean = true,
     val autoResumeBluetooth: Boolean = false,
     val pitchFollowsSpeed: Boolean = false,
+    val smoothPlayPauseFade: Boolean = true,
     val autoDownloadFavoritesOnWifi: Boolean = false,
     val autoDownloadPlaylistIds: Set<String> = emptySet()
 )
@@ -49,6 +50,7 @@ object KalinFunctionalPreferences {
     private const val KEY_AUTO_DOWNLOAD_LYRICS = "auto_download_lyrics"
     private const val KEY_AUTO_RESUME_BLUETOOTH = "auto_resume_bluetooth"
     private const val KEY_PITCH_FOLLOWS_SPEED = "pitch_follows_speed"
+    private const val KEY_SMOOTH_PLAY_PAUSE_FADE = "smooth_play_pause_fade"
     private const val KEY_AUTO_DL_FAVORITES = "auto_download_favorites_wifi"
     private const val KEY_AUTO_DL_PLAYLISTS = "auto_download_playlist_ids"
 
@@ -80,6 +82,7 @@ object KalinFunctionalPreferences {
                 autoDownloadLyrics = sp.getBoolean(KEY_AUTO_DOWNLOAD_LYRICS, true),
                 autoResumeBluetooth = sp.getBoolean(KEY_AUTO_RESUME_BLUETOOTH, false),
                 pitchFollowsSpeed = sp.getBoolean(KEY_PITCH_FOLLOWS_SPEED, false),
+                smoothPlayPauseFade = sp.getBoolean(KEY_SMOOTH_PLAY_PAUSE_FADE, true),
                 autoDownloadFavoritesOnWifi = sp.getBoolean(KEY_AUTO_DL_FAVORITES, false),
                 autoDownloadPlaylistIds = sp.getStringSet(KEY_AUTO_DL_PLAYLISTS, emptySet())
                     ?.toSet()
@@ -160,6 +163,12 @@ object KalinFunctionalPreferences {
         init(context)
         prefs?.edit()?.putBoolean(KEY_PITCH_FOLLOWS_SPEED, enabled)?.apply()
         _state.value = _state.value.copy(pitchFollowsSpeed = enabled)
+    }
+
+    fun setSmoothPlayPauseFade(context: Context, enabled: Boolean) {
+        init(context)
+        prefs?.edit()?.putBoolean(KEY_SMOOTH_PLAY_PAUSE_FADE, enabled)?.apply()
+        _state.value = _state.value.copy(smoothPlayPauseFade = enabled)
     }
 
     fun setAutoDownloadFavoritesOnWifi(context: Context, enabled: Boolean) {
